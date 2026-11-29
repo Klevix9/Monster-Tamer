@@ -3,7 +3,7 @@
 # container, all signed by that CA. Every container trusts ca.crt, so services
 # can check each other's certificates.
 #
-# Run from the repo root:   ./certs/generate-certs.sh
+# Run from the repo root:   bash certs/generate-certs.sh
 # Output goes to certs/out/ (ignored by git, never commit keys).
 #
 # Development only: these are self-signed, as the requirements ask.
@@ -20,12 +20,13 @@ SERVICES=(
   encounter
   ownership
   monsters-db
+  ownership-db
 )
 
-# One database per service (Lab 05). Each gets a random password, stored as a
-# Docker secret file "<name>_db_password". Add ownership etc. here when their DB exists.
+# one database per service, each gets a random password file
 DATABASES=(
   monsters
+  ownership
 )
 
 DAYS=365
@@ -69,9 +70,8 @@ EOF
   rm -f "$name.csr" "$name.ext"
 done
 
-# 3. Database passwords. Made once and then kept: Postgres only reads the password
-# the first time it creates its data volume, so a new password would lock the
-# service out of an existing database (fix: "docker compose down -v").
+# 3. Database passwords. Only made once, because postgres keeps the first one
+# (if you delete them, also run "docker compose down -v").
 for db in "${DATABASES[@]}"; do
   if [[ ! -f "${db}_db_password" ]]; then
     echo "Creating database password for $db"
@@ -79,9 +79,17 @@ for db in "${DATABASES[@]}"; do
   fi
 done
 
+# 4. Key pair for login tokens. Only made once.
+# account uses the private key, the other services only the public one.
+if [[ ! -f jwt_private.pem ]]; then
+  echo "Creating JWT signing key pair"
+  openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out jwt_private.pem 2>/dev/null
+  openssl pkey -in jwt_private.pem -pubout -out jwt_public.pem
+fi
+
 # Containers run as non-root users with a different user id than yours, so they
 # need read access to their key. Acceptable for local self-signed dev certs only.
-chmod 644 ./*.key ./*.crt ./*_db_password
+chmod 644 ./*.key ./*.crt ./*_db_password ./jwt_*.pem
 chmod 600 ca.key
 
 echo "Done. Certificates and secrets are in certs/out/"

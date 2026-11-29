@@ -330,7 +330,9 @@ components:
         access_token:
           type: string
           description: |
-            JWT. Claims: sub (player id), exp, iat, jti.
+            JWT signed with RS256 (private key: certs/out/jwt_private.pem).
+            Claims: sub (player id, UUID), iss = monster-tamer-account,
+            aud = monster-tamer, exp, iat, jti. See docs/decisions/002-player-tokens.md.
         token_type:
           type: string
           enum: [bearer]

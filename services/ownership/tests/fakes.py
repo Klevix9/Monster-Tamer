@@ -1,0 +1,112 @@
+"""Fake database and fake monsters service for the tests."""
+
+import uuid
+from datetime import datetime, timedelta, timezone
+
+from app.monsters_client import MonstersUnavailable
+from dataclasses import replace
+
+from app.repository import NewOwnedMonster, OwnedMonster, Team, TeamMember
+
+STARTERS = ["mon-001", "mon-002", "mon-003"]
+
+
+class InMemoryRepo:
+    def __init__(self) -> None:
+        self.players: set[uuid.UUID] = set()
+        self.owned: dict[uuid.UUID, list[OwnedMonster]] = {}
+        self.teams: dict[uuid.UUID, Team] = {}
+        self._clock = datetime(2026, 11, 1, tzinfo=timezone.utc)
+
+    def _now(self) -> datetime:
+        self._clock += timedelta(seconds=1)
+        return self._clock
+
+    def has_player(self, player_id):
+        return player_id in self.players
+
+    def grant_starters(self, player_id, starters):
+        if player_id in self.players:
+            return False
+        self.players.add(player_id)
+        now = self._now()
+        self.owned.setdefault(player_id, []).extend(
+            OwnedMonster(**vars(m), obtained_at=now) for m in starters
+        )
+        return True
+
+    def collection(self, player_id):
+        return sorted(self.owned.get(player_id, []), key=lambda m: (m.obtained_at, m.monster_id))
+
+    def owned_ids(self, player_id, owned_ids):
+        return {m.owned_id for m in self.owned.get(player_id, []) if m.owned_id in owned_ids}
+
+    def _members(self, player_id, members):
+        species = {m.owned_id: m.monster_id for m in self.owned.get(player_id, [])}
+        return tuple(TeamMember(owned_id=i, monster_id=species[i]) for i in members)
+
+    def list_teams(self, player_id):
+        mine = [t for t in self.teams.values() if t.player_id == player_id]
+        return sorted(mine, key=lambda t: t.created_at)
+
+    def get_team(self, team_id):
+        return self.teams.get(team_id)
+
+    def create_team(self, player_id, name, members, max_teams):
+        count = len(self.list_teams(player_id))
+        if count >= max_teams:
+            return None
+        now = self._now()
+        team = Team(
+            team_id=uuid.uuid4(), player_id=player_id, name=name, active=count == 0,
+            members=self._members(player_id, members), created_at=now, updated_at=now,
+        )
+        self.teams[team.team_id] = team
+        return team
+
+    def update_team(self, team_id, name, members):
+        team = self.teams[team_id]
+        self.teams[team_id] = replace(
+            team, name=name, members=self._members(team.player_id, members), updated_at=self._now(),
+        )
+        return self.teams[team_id]
+
+    def delete_team(self, team_id):
+        team = self.teams.pop(team_id)
+        others = self.list_teams(team.player_id)
+        if team.active and others:
+            self.teams[others[0].team_id] = replace(others[0], active=True)
+
+    def activate_team(self, team_id):
+        player_id = self.teams[team_id].player_id
+        for t in self.list_teams(player_id):
+            self.teams[t.team_id] = replace(t, active=t.team_id == team_id)
+        return self.teams[team_id]
+
+    # add a monster directly, for test setup
+    def add(self, player_id, monster_id, source="encounter"):
+        self.players.add(player_id)
+        owned_id = uuid.uuid4()
+        self.owned.setdefault(player_id, []).append(
+            OwnedMonster(
+                owned_id=owned_id, monster_id=monster_id, source=source,
+                iv_hp=1, iv_attack=2, iv_defence=3, gender="female", obtained_at=self._now(),
+            )
+        )
+        return owned_id
+
+
+class FakeMonsters:
+    def __init__(self, ids=None, fail=False) -> None:
+        self.ids = list(ids or STARTERS)
+        self.fail = fail
+        self.calls = 0
+
+    def starter_ids(self):
+        self.calls += 1
+        if self.fail:
+            raise MonstersUnavailable("monsters is down (fake)")
+        return list(self.ids)
+
+
+__all__ = ["InMemoryRepo", "FakeMonsters", "STARTERS", "NewOwnedMonster"]

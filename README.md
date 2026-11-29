@@ -23,7 +23,7 @@ Some notes on it:
 - the gateway is the only thing you can reach from outside, on https://localhost:8443
 - everything talks HTTPS, also gateway -> service. We have our own CA and each service has its own certificate, the gateway checks them
 - anything under `/internal/` is for service to service calls, the gateway answers 404 if you try from outside
-- one Postgres database per service, each on its own private network so only its owner can reach it. monsters-db is done, the others are coming
+- each service has its own Postgres database and only that service can reach it (done for monsters and ownership so far)
 - frontend will be a separate docker container outside compose, talking only to the gateway (not there yet either)
 
 Who does what:
@@ -49,7 +49,7 @@ All in `docs/`:
 
 The service specs also describe the `/internal/*` endpoints used for service to service calls.
 
-Only monsters can actually be tested right now, the others are the design we are implementing.
+Monsters and ownership can be tested right now, the others are the design we are implementing.
 
 ## 4. Implementation status
 
@@ -59,20 +59,23 @@ Works:
 - HTTPS everywhere with self signed certs (script in `certs/`)
 - gateway routing to all 5 services, `/internal/*` blocked
 - containers run as non root user
-- monsters service (#35): the 15 monsters of `seed/monsters.json` and their images are validated and loaded into its own Postgres database (monsters-db) at startup. `GET /monsters` (with `element`/`rarity` filters), `GET /monsters/{id}`, `GET /monsters/{id}/image`, `/internal/monsters?ids=...` and `/internal/starters` read from it
-- monsters-db: TLS only (certificate checked by the service), password as a Docker secret, data in a named volume, container runs as the `postgres` user
+- monsters: the 15 monsters from `seed/` and their images are loaded into its own database when it starts (#35)
+- the databases use an encrypted connection, the password is a docker secret, and the data stays after a restart
+- ownership: a new player gets the 3 starter monsters the first time they open their collection, only once (#36)
+- ownership teams: make, change and delete teams, pick the active one, and check a team against the rules (#37)
+- ownership checks the login token ([how](docs/decisions/002-player-tokens.md)). Until account can log in, `tools/dev_token.py` makes a test token
 - CI on github actions: unit tests, bandit, pip-audit, trivy on the images, and a smoke test that starts everything and calls the gateway
 
 Designed but not implemented (the endpoints just answer 501 for now):
 
-- account, ownership, encounter, historian
+- account, encounter, historian; ownership rewards (#38)
 - game rules: [docs/game-rules.md](docs/game-rules.md)
 - how an encounter is resolved: [docs/EncounterRules.md](docs/EncounterRules.md)
   
 Missing:
 
-- databases for account, ownership, encounter and historian
-- register / login / JWT, so no auth checks anywhere yet
+- databases for account, encounter and historian
+- register / login in account (token checking is ready in ownership)
 - the frontend
 - Bruno tests and Locust
 
@@ -85,11 +88,11 @@ You need Docker with compose v2, plus bash and openssl for the cert script (on w
 ```bash
 git clone https://github.com/Klevix9/Monster-Tamer.git
 cd Monster-Tamer
-./certs/generate-certs.sh
+bash certs/generate-certs.sh
 docker compose up --build
 ```
 
-The cert script only needs to run the first time. It makes `certs/out/` (not in git) with the certificates and the random database passwords. Running it again keeps the existing passwords; if you ever delete `certs/out/`, also run `docker compose down -v` so the databases are recreated with the new passwords. Gateway is then on https://localhost:8443. Stop with ctrl+c or `docker compose down`.
+The cert script only needs to run the first time. It makes `certs/out/` (not in git) with the certificates, the database passwords and the keys for the login tokens. If you ever delete `certs/out/`, also run `docker compose down -v`. Gateway is then on https://localhost:8443. Stop with ctrl+c or `docker compose down`.
 
 Frontend: nothing to run yet.
 
@@ -119,14 +122,31 @@ curl --cacert certs/out/ca.crt https://localhost:8443/monsters/nope
 # internal paths are blocked -> 404
 curl --cacert certs/out/ca.crt https://localhost:8443/internal/monsters
 
+# my collection without a token -> 401
+curl --cacert certs/out/ca.crt https://localhost:8443/collection
+
+# my collection with a test token -> a new player gets the 3 starters
+# (turn on the ownership venv first, see unit tests below)
+TOKEN=$(python tools/dev_token.py)
+curl --cacert certs/out/ca.crt -H "Authorization: Bearer $TOKEN" https://localhost:8443/collection
+
+# make a team (put an owned_id from your collection)
+curl --cacert certs/out/ca.crt -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"name": "My team", "members": ["<owned_id>"]}' https://localhost:8443/teams
+
 # the other services answer but are not implemented -> 501
 curl --cacert certs/out/ca.crt -X POST https://localhost:8443/auth/register
-curl --cacert certs/out/ca.crt https://localhost:8443/collection
 curl --cacert certs/out/ca.crt https://localhost:8443/encounters
 curl --cacert certs/out/ca.crt https://localhost:8443/history
 ```
 
 The `--cacert` part is needed because the certificate is self signed.
+
+On Windows (git bash):
+
+- run the cert script with `MSYS_NO_PATHCONV=1 bash certs/generate-certs.sh`, otherwise git bash breaks the certificate names
+- if curl says `the revocation status is unknown`, add `--ssl-no-revoke` to the curl command
+- turn on the venv with `source .venv/Scripts/activate`
 
 Unit tests, per service (example with monsters):
 
