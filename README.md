@@ -78,7 +78,7 @@ Missing:
 - databases for account, encounter and historian
 - register / login in account (token checking is ready in ownership)
 - the frontend
-- Bruno tests and Locust
+- Bruno tests for account, encounter and historian, and Locust
 
 Next thing we are doing is account (register + login) and then ownership, so that the loop register -> starters -> team -> encounter -> history works.
 
@@ -164,6 +164,26 @@ python -m pytest
 ```
 
 The same checks run in CI on every pull request, see `.github/workflows/ci.yml`.
+
+Bruno tests are in `tests/bruno` (open the folder in the Bruno app). Every endpoint has a valid and an invalid test. The exported collection is in `docs/bruno/`.
+
+Before running them:
+
+- in Bruno settings, add `certs/out/ca.crt` as a custom CA certificate
+- in the environment, set `playerId` (any uuid), `token` (`python tools/dev_token.py <playerId>`) and `otherToken` (`python tools/dev_token.py`)
+
+Component tests, one service alone (ownership talks to a fake monsters service):
+
+```bash
+docker compose -f tests/component/compose.monsters.yaml up --build -d --wait
+docker compose -f tests/component/compose.ownership.yaml up --build -d --wait
+```
+
+- run the `monsters` and `monsters internal` folders with the `monsters-component` environment
+- run the `ownership` and `ownership internal` folders with the `ownership-component` environment
+- stop with `docker compose -f tests/component/compose.monsters.yaml down` (same for ownership)
+
+Integration tests: start everything with `docker compose up`, then run the `monsters` and `ownership` folders with the `integration` environment. The internal folders can't go through the gateway, it blocks `/internal`.
 
 ## 7. Other stuff
 

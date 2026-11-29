@@ -1,0 +1,15 @@
+meta {
+  name: Missing ids
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/internal/monsters
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 400
+}

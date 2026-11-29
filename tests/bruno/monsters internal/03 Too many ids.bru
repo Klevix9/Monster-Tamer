@@ -1,0 +1,15 @@
+meta {
+  name: Too many ids
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/internal/monsters?ids=mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 400
+}

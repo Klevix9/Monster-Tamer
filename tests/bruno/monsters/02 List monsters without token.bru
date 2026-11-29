@@ -1,0 +1,16 @@
+meta {
+  name: List monsters without token
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/monsters
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+  res.body.error: eq unauthorized
+}

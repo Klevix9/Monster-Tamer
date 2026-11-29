@@ -1,0 +1,94 @@
+# Component test for ownership: the service alone, with its own database
+# and a fake monsters service (monsters-stub) instead of the real one.
+# Start:  docker compose -f tests/component/compose.ownership.yaml up --build -d --wait
+# Stop:   docker compose -f tests/component/compose.ownership.yaml down
+# Bruno environment: ownership-component (https://localhost:6001)
+name: mt-ownership-component
+
+services:
+  ownership:
+    build: ../../services/ownership
+    ports:
+      - "6001:5001"
+    environment:
+      DB_HOST: ownership-db
+      DB_NAME: ownership
+      DB_USER: ownership
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      CA_FILE: /certs/ca.crt
+      MONSTERS_URL: https://monsters:5002
+      JWT_PUBLIC_KEY_FILE: /run/secrets/jwt_public_key
+      JWT_ISSUER: monster-tamer-account
+      JWT_AUDIENCE: monster-tamer
+    secrets:
+      - source: ownership_db_password
+        target: db_password
+      - source: jwt_public_key
+        target: jwt_public_key
+    volumes:
+      - ../../certs/out/ca.crt:/certs/ca.crt:ro
+      - ../../certs/out/ownership.crt:/certs/service.crt:ro
+      - ../../certs/out/ownership.key:/certs/service.key:ro
+    depends_on:
+      ownership-db:
+        condition: service_healthy
+      monsters:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import ssl,urllib.request; urllib.request.urlopen('https://localhost:5001/health', context=ssl.create_default_context(cafile='/certs/ca.crt'), timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  # the stub answers to the name "monsters", so ownership doesn't know it's fake
+  monsters:
+    build: ./monsters-stub
+    volumes:
+      - ../../certs/out/monsters.crt:/certs/service.crt:ro
+      - ../../certs/out/monsters.key:/certs/service.key:ro
+      - ../../certs/out/ca.crt:/certs/ca.crt:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import ssl,urllib.request; urllib.request.urlopen('https://localhost:5002/health', context=ssl.create_default_context(cafile='/certs/ca.crt'), timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  # no named volume here, so every test run starts with an empty database
+  ownership-db:
+    image: postgres:18.6-alpine
+    user: postgres
+    environment:
+      POSTGRES_DB: ownership
+      POSTGRES_USER: ownership
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - source: ownership_db_password
+        target: db_password
+    volumes:
+      - ../../certs/out/ownership-db.crt:/certs/service.crt:ro
+      - ../../certs/out/ownership-db.key:/certs/service.key:ro
+      - ../../db/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        cp /certs/service.key /tmp/server.key && chmod 600 /tmp/server.key &&
+        exec docker-entrypoint.sh postgres
+        -c ssl=on
+        -c ssl_cert_file=/certs/service.crt
+        -c ssl_key_file=/tmp/server.key
+        -c ssl_min_protocol_version=TLSv1.2
+        -c hba_file=/etc/postgresql/pg_hba.conf
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "ownership", "-d", "ownership"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+secrets:
+  ownership_db_password:
+    file: ../../certs/out/ownership_db_password
+  jwt_public_key:
+    file: ../../certs/out/jwt_public.pem

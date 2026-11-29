@@ -1,0 +1,25 @@
+meta {
+  name: Get monster image
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/monsters/mon-001/image
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("is a png", function () {
+    expect(res.getHeader("content-type")).to.equal("image/png");
+  });
+}

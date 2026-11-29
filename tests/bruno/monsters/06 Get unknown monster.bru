@@ -1,0 +1,20 @@
+meta {
+  name: Get unknown monster
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/monsters/does-not-exist
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.error: eq monster_not_found
+}

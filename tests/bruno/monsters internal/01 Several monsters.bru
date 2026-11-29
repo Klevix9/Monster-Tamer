@@ -1,0 +1,17 @@
+meta {
+  name: Several monsters
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/internal/monsters?ids=mon-002,mon-001,mon-002
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.length: eq 3
+  res.body[0].id: eq mon-002
+}

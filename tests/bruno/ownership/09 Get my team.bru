@@ -1,0 +1,20 @@
+meta {
+  name: Get my team
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/teams/{{teamId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.team_id: eq {{teamId}}
+}

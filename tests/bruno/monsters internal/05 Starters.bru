@@ -1,0 +1,16 @@
+meta {
+  name: Starters
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/internal/starters
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.length: eq 3
+}

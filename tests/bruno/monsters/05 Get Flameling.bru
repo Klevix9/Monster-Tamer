@@ -1,0 +1,23 @@
+meta {
+  name: Get Flameling
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/monsters/mon-001
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.name: eq Flameling
+  res.body.stats.hp: eq 60
+  res.body.stats.attack: eq 70
+  res.body.stats.defence: eq 40
+}

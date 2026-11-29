@@ -1,0 +1,32 @@
+meta {
+  name: Make a team for the check
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/teams
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "name": "Check team",
+    "members": [
+      "{{rewardOwnedId}}"
+    ]
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("checkTeamId", res.body.team_id);
+}

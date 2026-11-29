@@ -1,0 +1,42 @@
+meta {
+  name: Reward
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/internal/players/{{playerId}}/rewards
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "run_id": "{{runId}}",
+    "monster_id": "mon-011",
+    "ivs": {
+      "hp": 0,
+      "attack": 10,
+      "defence": 1
+    },
+    "gender": "female"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.monster_id: eq mon-011
+  res.body.source: eq encounter
+}
+
+script:pre-request {
+  const uuid = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+      const r = Math.random() * 16 | 0;
+      return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+    });
+  bru.setVar("runId", uuid());
+}
+
+script:post-response {
+  bru.setVar("rewardOwnedId", res.body.owned_id);
+}

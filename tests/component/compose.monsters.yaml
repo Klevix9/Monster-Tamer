@@ -1,0 +1,79 @@
+# Component test for monsters: the service alone, with its own database.
+# Start:  docker compose -f tests/component/compose.monsters.yaml up --build -d --wait
+# Stop:   docker compose -f tests/component/compose.monsters.yaml down
+# Bruno environment: monsters-component (https://localhost:6002)
+name: mt-monsters-component
+
+services:
+  monsters:
+    build:
+      context: ../../services/monsters
+      additional_contexts:
+        seed: ../../seed
+    ports:
+      - "6002:5002"
+    environment:
+      DB_HOST: monsters-db
+      DB_NAME: monsters
+      DB_USER: monsters
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      CA_FILE: /certs/ca.crt
+      JWT_PUBLIC_KEY_FILE: /run/secrets/jwt_public_key
+      JWT_ISSUER: monster-tamer-account
+      JWT_AUDIENCE: monster-tamer
+    secrets:
+      - source: monsters_db_password
+        target: db_password
+      - source: jwt_public_key
+        target: jwt_public_key
+    volumes:
+      - ../../certs/out/ca.crt:/certs/ca.crt:ro
+      - ../../certs/out/monsters.crt:/certs/service.crt:ro
+      - ../../certs/out/monsters.key:/certs/service.key:ro
+    depends_on:
+      monsters-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import ssl,urllib.request; urllib.request.urlopen('https://localhost:5002/health', context=ssl.create_default_context(cafile='/certs/ca.crt'), timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  # no named volume here, so every test run starts with an empty database
+  monsters-db:
+    image: postgres:18.6-alpine
+    user: postgres
+    environment:
+      POSTGRES_DB: monsters
+      POSTGRES_USER: monsters
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - source: monsters_db_password
+        target: db_password
+    volumes:
+      - ../../certs/out/monsters-db.crt:/certs/service.crt:ro
+      - ../../certs/out/monsters-db.key:/certs/service.key:ro
+      - ../../db/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        cp /certs/service.key /tmp/server.key && chmod 600 /tmp/server.key &&
+        exec docker-entrypoint.sh postgres
+        -c ssl=on
+        -c ssl_cert_file=/certs/service.crt
+        -c ssl_key_file=/tmp/server.key
+        -c ssl_min_protocol_version=TLSv1.2
+        -c hba_file=/etc/postgresql/pg_hba.conf
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "monsters", "-d", "monsters"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+secrets:
+  monsters_db_password:
+    file: ../../certs/out/monsters_db_password
+  jwt_public_key:
+    file: ../../certs/out/jwt_public.pem

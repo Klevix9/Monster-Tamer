@@ -1,0 +1,33 @@
+meta {
+  name: Create team
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/teams
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "name": "Bruno team",
+    "members": [
+      "{{ownedId}}"
+    ]
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.name: eq "Bruno team"
+}
+
+script:post-response {
+  bru.setVar("teamId", res.body.team_id);
+}
