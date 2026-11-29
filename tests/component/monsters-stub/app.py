@@ -47,6 +47,7 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     server = ThreadingHTTPServer(("0.0.0.0", 5002), Handler)
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    tls.minimum_version = ssl.TLSVersion.TLSv1_2
     tls.load_cert_chain("/certs/service.crt", "/certs/service.key")
     server.socket = tls.wrap_socket(server.socket, server_side=True)
     server.serve_forever()
