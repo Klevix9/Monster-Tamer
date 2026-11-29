@@ -1,4 +1,4 @@
-"""Asks the monsters service which monsters are the starters."""
+"""Asks the monsters service about monsters (starters, does a monster exist)."""
 
 import http.client
 import json
@@ -23,7 +23,7 @@ class MonstersClient:
         self._host, self._port = url.hostname, url.port or 443
         self._ca_file = ca_file or os.environ.get("CA_FILE", "/certs/ca.crt")
 
-    def _get_json(self, path: str):
+    def _get(self, path: str) -> tuple[int, object]:
         # https call, the monsters certificate is checked with our CA
         tls = ssl.create_default_context(cafile=self._ca_file)
         conn = http.client.HTTPSConnection(self._host, self._port, context=tls, timeout=TIMEOUT_SECONDS)
@@ -31,13 +31,17 @@ class MonstersClient:
             conn.request("GET", path, headers={"Accept": "application/json"})
             response = conn.getresponse()
             body = response.read(1_000_000)
-            if response.status != 200:
-                raise MonstersUnavailable(f"monsters answered {response.status}")
-            return json.loads(body)
+            return response.status, json.loads(body)
         except (OSError, http.client.HTTPException, json.JSONDecodeError) as exc:
             raise MonstersUnavailable(str(exc)) from exc
         finally:
             conn.close()
+
+    def _get_json(self, path: str):
+        status, data = self._get(path)
+        if status != 200:
+            raise MonstersUnavailable(f"monsters answered {status}")
+        return data
 
     def starter_ids(self) -> list[str]:
         data = self._get_json("/internal/starters")
@@ -48,3 +52,13 @@ class MonstersClient:
         if not all(isinstance(i, str) and MONSTER_ID.fullmatch(i) for i in ids):
             raise MonstersUnavailable("starter list has an invalid monster id")
         return ids
+
+    def monster_exists(self, monster_id: str) -> bool:
+        if not MONSTER_ID.fullmatch(monster_id):
+            return False
+        status, _ = self._get(f"/internal/monsters?ids={monster_id}")
+        if status == 200:
+            return True
+        if status == 404:
+            return False
+        raise MonstersUnavailable(f"monsters answered {status}")

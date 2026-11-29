@@ -9,6 +9,7 @@ from dataclasses import replace
 from app.repository import NewOwnedMonster, OwnedMonster, Team, TeamMember
 
 STARTERS = ["mon-001", "mon-002", "mon-003"]
+CATALOGUE = {f"mon-{i:03d}" for i in range(1, 16)}
 
 
 class InMemoryRepo:
@@ -16,6 +17,7 @@ class InMemoryRepo:
         self.players: set[uuid.UUID] = set()
         self.owned: dict[uuid.UUID, list[OwnedMonster]] = {}
         self.teams: dict[uuid.UUID, Team] = {}
+        self.rewards: dict[uuid.UUID, tuple[uuid.UUID, OwnedMonster]] = {}
         self._clock = datetime(2026, 11, 1, tzinfo=timezone.utc)
 
     def _now(self) -> datetime:
@@ -83,6 +85,18 @@ class InMemoryRepo:
             self.teams[t.team_id] = replace(t, active=t.team_id == team_id)
         return self.teams[team_id]
 
+    def reward_for_run(self, run_id):
+        return self.rewards.get(run_id)
+
+    def add_reward(self, player_id, run_id, monster):
+        if run_id in self.rewards:
+            owner, saved = self.rewards[run_id]
+            return owner, saved, False
+        saved = OwnedMonster(**vars(monster), obtained_at=self._now())
+        self.owned.setdefault(player_id, []).append(saved)
+        self.rewards[run_id] = (player_id, saved)
+        return player_id, saved, True
+
     # add a monster directly, for test setup
     def add(self, player_id, monster_id, source="encounter"):
         self.players.add(player_id)
@@ -107,6 +121,11 @@ class FakeMonsters:
         if self.fail:
             raise MonstersUnavailable("monsters is down (fake)")
         return list(self.ids)
+
+    def monster_exists(self, monster_id):
+        if self.fail:
+            raise MonstersUnavailable("monsters is down (fake)")
+        return monster_id in CATALOGUE
 
 
 __all__ = ["InMemoryRepo", "FakeMonsters", "STARTERS", "NewOwnedMonster"]

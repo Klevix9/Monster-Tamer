@@ -63,12 +63,13 @@ Works:
 - the databases use an encrypted connection, the password is a docker secret, and the data stays after a restart
 - ownership: a new player gets the 3 starter monsters the first time they open their collection, only once
 - ownership teams: make, change and delete teams, pick the active one, and check a team against the rules
+- ownership rewards: when encounter says a player won, the monster is added to their collection, only once per encounter
 - monsters and ownership check the login token ([how](docs/decisions/002-player-tokens.md)), no token gives 401. Until account can log in, `tools/dev_token.py` makes a test token
 - CI on github actions: unit tests, bandit, pip-audit, trivy on the images, and a smoke test that starts everything and calls the gateway
 
 Designed but not implemented (the endpoints just answer 501 for now):
 
-- account, encounter, historian; ownership rewards
+- account, encounter, historian
 - game rules: [docs/game-rules.md](docs/game-rules.md)
 - how an encounter is resolved: [docs/EncounterRules.md](docs/EncounterRules.md)
   

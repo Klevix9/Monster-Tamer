@@ -13,6 +13,7 @@ GENDERS = ("male", "female")
 
 class StarterSource(Protocol):
     def starter_ids(self) -> list[str]: ...
+    def monster_exists(self, monster_id: str) -> bool: ...
 
 
 def new_starter(monster_id: str) -> NewOwnedMonster:

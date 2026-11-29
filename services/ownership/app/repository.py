@@ -51,6 +51,9 @@ class OwnershipRepository(Protocol):
     def update_team(self, team_id: uuid.UUID, name: str, members: list[uuid.UUID]) -> Team: ...
     def delete_team(self, team_id: uuid.UUID) -> None: ...
     def activate_team(self, team_id: uuid.UUID) -> Team: ...
+    def reward_for_run(self, run_id: uuid.UUID) -> tuple[uuid.UUID, OwnedMonster] | None: ...
+    def add_reward(self, player_id: uuid.UUID, run_id: uuid.UUID,
+                   monster: NewOwnedMonster) -> tuple[uuid.UUID, OwnedMonster, bool]: ...
 
 
 # one row per player who got the starters, so they are only given once
@@ -96,6 +99,14 @@ SCHEMA = [
         PRIMARY KEY (team_id, position),
         UNIQUE (team_id, owned_id)
     )
+    """,
+    # rewards: each encounter run can give only one monster
+    """
+    ALTER TABLE owned_monsters ADD COLUMN IF NOT EXISTS run_id UUID
+    """,
+    """
+    CREATE UNIQUE INDEX IF NOT EXISTS owned_monsters_one_per_run
+        ON owned_monsters (run_id)
     """,
     # at most one active team per player
     """
@@ -347,3 +358,51 @@ class PostgresOwnershipRepository:
         finally:
             cur.close()
         return self.get_team(team_id)
+
+    def _reward_row(self, cur, run_id: uuid.UUID):
+        cur.execute(
+            "SELECT player_id, owned_id, monster_id, source, iv_hp, iv_attack, iv_defence, "
+            "gender, obtained_at FROM owned_monsters WHERE run_id = %s::uuid",
+            (str(run_id),),
+        )
+        rows = cur.fetchall()
+        if not rows:
+            return None
+        r = rows[0]
+        return uuid.UUID(str(r[0])), OwnedMonster(
+            owned_id=uuid.UUID(str(r[1])), monster_id=r[2], source=r[3], iv_hp=r[4],
+            iv_attack=r[5], iv_defence=r[6], gender=r[7], obtained_at=r[8],
+        )
+
+    def reward_for_run(self, run_id: uuid.UUID) -> tuple[uuid.UUID, OwnedMonster] | None:
+        # (player_id, monster) if this run already gave a reward
+        cur = self._conn.cursor()
+        try:
+            return self._reward_row(cur, run_id)
+        finally:
+            cur.close()
+            self._conn.commit()
+
+    def add_reward(self, player_id: uuid.UUID, run_id: uuid.UUID,
+                   monster: NewOwnedMonster) -> tuple[uuid.UUID, OwnedMonster, bool]:
+        # returns (player_id, monster, created). if the run already has a reward
+        # (also when two requests come at the same time), nothing new is added
+        cur = self._conn.cursor()
+        try:
+            cur.execute(
+                "INSERT INTO owned_monsters (owned_id, player_id, monster_id, source, iv_hp, "
+                "iv_attack, iv_defence, gender, run_id) "
+                "VALUES (%s::uuid, %s::uuid, %s, %s, %s, %s, %s, %s, %s::uuid) "
+                "ON CONFLICT (run_id) DO NOTHING RETURNING owned_id",
+                (str(monster.owned_id), str(player_id), monster.monster_id, monster.source,
+                 monster.iv_hp, monster.iv_attack, monster.iv_defence, monster.gender, str(run_id)),
+            )
+            created = bool(cur.fetchall())
+            owner, saved = self._reward_row(cur, run_id)
+            self._conn.commit()
+            return owner, saved, created
+        except Exception:
+            self._conn.rollback()
+            raise
+        finally:
+            cur.close()

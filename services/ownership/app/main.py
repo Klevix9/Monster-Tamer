@@ -1,4 +1,4 @@
-"""Ownership service: the monsters each player owns, and their teams."""
+"""Ownership service: the monsters each player owns, their teams and rewards."""
 
 import logging
 import uuid
@@ -16,7 +16,8 @@ from .auth import Player
 from .errors import ApiError, install_error_handlers
 from .monsters_client import MonstersClient, MonstersUnavailable
 from .repository import (
-    OwnedMonster, OwnershipRepository, PostgresOwnershipRepository, Team, init_schema,
+    NewOwnedMonster, OwnedMonster, OwnershipRepository, PostgresOwnershipRepository, Team,
+    init_schema,
 )
 from .rules import MAX_TEAMS, Violation, check_team
 from .starters import StarterSource, ensure_starters
@@ -72,6 +73,21 @@ class OwnedMonsterOut(BaseModel):
     source: Literal["starter", "encounter"]
     obtained_at: datetime
     ivs: IVs
+    gender: Literal["male", "female"]
+
+
+class RewardIVs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    hp: int = Field(ge=0, le=10)
+    attack: int = Field(ge=0, le=10)
+    defence: int = Field(ge=0, le=10)
+
+
+class RewardInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    run_id: uuid.UUID
+    monster_id: str = Field(pattern=r"^[a-z0-9-]{1,40}$")
+    ivs: RewardIVs
     gender: Literal["male", "female"]
 
 
@@ -252,3 +268,42 @@ def internal_grant_starters(
     granted_now = _grant(repo, monsters, player_id)
     response.status_code = 201 if granted_now else 200
     return [_out(m) for m in repo.collection(player_id) if m.source == "starter"]
+
+
+@app.post(
+    "/internal/players/{player_id}/rewards",
+    response_model=OwnedMonsterOut,
+    responses={201: {"description": "Monster added"}},
+)
+def internal_reward(
+    player_id: PlayerIdPath, body: RewardInput, repo: Repo, monsters: Monsters, response: Response
+) -> OwnedMonsterOut:
+    # encounter calls this when a player wins
+    # each run_id gives only one monster: 201 the first time, 200 after that
+    # TODO: check a service token here
+    existing = repo.reward_for_run(body.run_id)
+    if existing is None:
+        _grant(repo, monsters, player_id)
+        try:
+            known = monsters.monster_exists(body.monster_id)
+        except MonstersUnavailable as exc:
+            log.warning("Could not check the monster with Monsters: %s", exc)
+            raise ApiError(503, "service_unavailable", "Please try again in a moment.") from exc
+        if not known:
+            raise ApiError(404, "monster_not_found", "This monster does not exist.")
+        new = NewOwnedMonster(
+            owned_id=uuid.uuid4(), monster_id=body.monster_id, source="encounter",
+            iv_hp=body.ivs.hp, iv_attack=body.ivs.attack, iv_defence=body.ivs.defence,
+            gender=body.gender,
+        )
+        owner, monster, created = repo.add_reward(player_id, body.run_id, new)
+    else:
+        owner, monster = existing
+        created = False
+
+    # the same run_id can't give a reward to someone else or a different monster
+    if owner != player_id or monster.monster_id != body.monster_id:
+        raise ApiError(409, "run_already_rewarded", "This run already gave a different reward.")
+
+    response.status_code = 201 if created else 200
+    return _out(monster)
