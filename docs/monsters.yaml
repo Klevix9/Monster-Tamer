@@ -232,7 +232,11 @@ components:
 
   responses:
     BadRequest:
-      description: Invalid path or query parameter
+      description: |
+        Malformed input: a monster id that does not match `^[a-z0-9-]{1,40}$`, an unknown
+        `element`/`rarity`, a missing or too long `ids`. Always 400 with error `invalid_request`
+        and the message `Invalid value for '<parameter>'.` (the bad value is never echoed back).
+        A well-formed id that does not exist is a different case: 404 `monster_not_found`.
       content:
         application/json:
           schema:
