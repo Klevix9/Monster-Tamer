@@ -26,6 +26,8 @@ Some notes on it:
 - one Postgres database per service, each on its own private network so only its owner can reach it. monsters-db is done, the others are coming
 - frontend will be a separate docker container outside compose, talking only to the gateway (not there yet either)
 
+Why a separate Historian: see [docs/decisions/002-historian.md](docs/decisions/002-historian.md). Security (password hashing, sensitive data, tokens): [docs/security.md](docs/security.md).
+
 Who does what:
 
 | Service | Port (inside docker) | Paths on the gateway | What its for |
@@ -51,6 +53,21 @@ The service specs also describe the `/internal/*` endpoints used for service to 
 
 Only monsters can actually be tested right now, the others are the design we are implementing.
 
+Endpoint status (what answers for real today vs. what is only specified):
+
+| Endpoint | Status |
+|---|---|
+| `GET /monsters` (filters `element`, `rarity`) | available |
+| `GET /monsters/{id}` | available |
+| `GET /monsters/{id}/image` | available |
+| `GET /internal/monsters?ids=...`, `GET /internal/starters` | available (service to service, blocked on the gateway) |
+| `/auth/*`, `/me` (account) | specified only, answers 501 |
+| `/collection`, `/teams` (ownership) | specified only, answers 501 |
+| `/encounters`, `/runs` (encounter) | specified only, answers 501 |
+| `/history` (historian) | specified only, answers 501 |
+
+Malformed input on the catalogue (bad id, unknown `element`/`rarity`) is always `400 {"error": "invalid_request", ...}`. A well formed id that does not exist is `404 {"error": "monster_not_found", ...}`.
+
 ## 4. Implementation status
 
 Works:
@@ -66,7 +83,7 @@ Works:
 Designed but not implemented (the endpoints just answer 501 for now):
 
 - account, ownership, encounter, historian
-- game rules: [docs/game-rules.md](docs/game-rules.md)
+- game rules: [docs/game-rules.md](docs/game-rules.md). One rule settled across docs, API and code: the same owned monster cannot be twice in a team, but two different owned monsters of the same species can
 - how an encounter is resolved: [docs/EncounterRules.md](docs/EncounterRules.md)
   
 Missing:
@@ -85,7 +102,7 @@ You need Docker with compose v2, plus bash and openssl for the cert script (on w
 ```bash
 git clone https://github.com/Klevix9/Monster-Tamer.git
 cd Monster-Tamer
-./certs/generate-certs.sh
+bash certs/generate-certs.sh
 docker compose up --build
 ```
 
@@ -149,5 +166,5 @@ Things we know are not great yet:
 Questions we have, feedback on these would help a lot:
 
 1. For OAuth2 is the password grant on `/auth/token` ok or do you expect a different flow?
-2. "Sensitive data encrypted in the db": is that only the password hashes?
+2. "Sensitive data encrypted in the db": is that only the password hashes? (our current answer is in [docs/security.md](docs/security.md))
 3. The gateway spec references the service specs with `$ref` instead of copying them. Is that ok, or do you want one self contained file?

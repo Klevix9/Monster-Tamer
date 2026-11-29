@@ -28,9 +28,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Test with the same Python as the service image: read it from the Dockerfile
+      # (FROM python:X.Y.Z-...), so the two can never drift apart.
+      - name: Read the Python version from the Dockerfile
+        id: py
+        run: echo "version=$(sed -n 's/^FROM python:\([0-9.]*\)-.*/\1/p' Dockerfile | head -n 1)" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ steps.py.outputs.version }}
 
       - name: Install dependencies
         run: pip install -r requirements.txt -r requirements-dev.txt
@@ -100,7 +106,16 @@ jobs:
           # monsters: the whole seed is served from the database, with images
           count=$($CURL https://localhost:8443/monsters | jq length)
           test "$count" = "$(jq length seed/monsters.json)"
-          $CURL https://localhost:8443/monsters/mon-001 | jq -e '.stats.attack > 0'
+          # a known monster: exact values from seed/monsters.json
+          $CURL https://localhost:8443/monsters/mon-001 \
+            | jq -e '.id == "mon-001" and .name == "Flameling" and .stats.hp == 60 and .stats.attack == 70 and .stats.defence == 40'
+          # a malformed id is a 400, an unknown one a 404
+          code=$(curl --silent --output /dev/null --write-out "%{http_code}" \
+                 --cacert certs/out/ca.crt https://localhost:8443/monsters/BAD_ID)
+          test "$code" = "400"
+          code=$(curl --silent --output /dev/null --write-out "%{http_code}" \
+                 --cacert certs/out/ca.crt https://localhost:8443/monsters/mon-999)
+          test "$code" = "404"
           type=$($CURL --output /dev/null --write-out "%{content_type}" \
                  https://localhost:8443/monsters/mon-001/image)
           test "$type" = "image/png"

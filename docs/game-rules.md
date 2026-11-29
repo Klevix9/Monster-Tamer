@@ -10,7 +10,7 @@
 ### Team rules:
 
 1. Minimum of 1 monster active in the roster, with a maximum of 4(tbd).  
-2. The same particular monster cannot be added more than once to an active roster. However the same type of monster, same species, same level etc, as long as there is no clash of ID's can be added as many times as the player wants to the maximum allowed.  
+2. The same particular monster (same owned ID) cannot be added more than once to a team. Two different owned monsters of the same species can both be in the team, up to the team maximum. This is the rule used by the Ownership API (`duplicate_member` is the only duplicate violation) and its code.  
 3. Up to 2 non-active teams can be created at a time and up to 1 active team.  
 4. 
 
@@ -39,7 +39,8 @@
 | ----- | ----- | ----- | ----- |
 | `TEAM_MIN_SIZE` | 1 monster | US-14, 15, 16 |  |
 | `TEAM_MAX_SIZE` | 4 monsters | US-14, 15, 16 |  |
-| `TEAM_ALLOW_DUPLICATE_MONSTER` | no | US-14, 16 | The same particular monster can’t appear twice in one team |
+| `TEAM_ALLOW_DUPLICATE_MONSTER` | no | US-14, 16 | The same owned monster (same owned ID) can’t appear twice in one team |
+| `TEAM_ALLOW_DUPLICATE_SPECIES` | yes | US-14, 16 | Two different owned monsters of one species may share a team |
 | `MAX_SAVED_TEAMS` | 3 per player | US-14 | 1 active, 2 non-active |
 | `STARTER_MONSTER_COUNT` | 1, fixed set | US-03/starter story | List which 3 |
 | `COLLECTION_ALLOW_DUPLICATES` | yes, shown as separate entries | US-09 | Can multiple instances of the same “species” be caught |

@@ -199,9 +199,9 @@ def internal_get_monsters(
     """
     wanted = ids.split(",")
     if len(wanted) > MAX_INTERNAL_IDS:
-        raise ApiError(400, "invalid_request", f"At most {MAX_INTERNAL_IDS} ids per call.")
+        raise ApiError(400, "invalid_request", "Invalid value for 'ids'.")
     if any(not re.fullmatch(MONSTER_ID_PATTERN, i) for i in wanted):
-        raise ApiError(400, "invalid_request", "Invalid monster id in 'ids'.")
+        raise ApiError(400, "invalid_request", "Invalid value for 'ids'.")
 
     found = repo.get_many(sorted(set(wanted)))
     missing = sorted(set(wanted) - found.keys())

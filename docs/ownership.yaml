@@ -6,11 +6,11 @@ info:
     Each player's monster collection and teams.
     Covers US-06, US-09, US-12, US-14, US-15, US-16 (US-13 is green/optional, not here yet).
 
-    Placeholder game rules (see docs/game-rules.md):
-      - a team has 1 to 3 monsters
-      - the same owned monster cannot be in a team twice
-      - a team cannot hold two monsters of the same species
-      - a player can save at most 5 teams
+    Game rules (single source of truth: docs/game-rules.md):
+      - a team has 1 to 4 monsters
+      - the same owned monster (same owned_id) cannot be in a team twice
+      - two different owned monsters of the same species CAN be in the same team
+      - a player can save at most 3 teams (1 active + 2 non-active)
       - a new player gets every starter monster once
 
     Each owned monster has its own owned_id, so duplicates of a species are separate
@@ -125,7 +125,7 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 error: too_many_teams
-                message: You can save at most 5 teams.
+                message: You can save at most 3 teams.
         '422':
           $ref: '#/components/responses/RuleViolation'
 
@@ -227,7 +227,7 @@ paths:
                     valid: false
                     violations:
                       - rule: team_size
-                        message: A team has 1 to 3 monsters, this one has 4.
+                        message: A team has 1 to 4 monsters, this one has 5.
                       - rule: not_owned
                         message: You do not own monster 11111111-2222-4333-8444-555555555555.
         '400':
@@ -400,7 +400,7 @@ components:
             message: members must be a list of owned monster ids.
     RuleViolation:
       description: |
-        The team breaks one or more game rules (size, monster not owned, duplicates).
+        The team breaks one or more game rules (size, monster not owned, same owned monster twice).
         Nothing is saved.
       content:
         application/json:
@@ -532,7 +532,7 @@ components:
       properties:
         rule:
           type: string
-          enum: [team_size, not_owned, duplicate_member, duplicate_species]
+          enum: [team_size, not_owned, duplicate_member]
         message:
           type: string
 

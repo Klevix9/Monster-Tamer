@@ -161,7 +161,7 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 error: invalid_team
-                message: A team has 1 to 3 monsters.
+                message: A team has 1 to 4 monsters.
 
   /runs/{run_id}:
     get:
