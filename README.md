@@ -23,7 +23,7 @@ Some notes on it:
 - the gateway is the only thing you can reach from outside, on https://localhost:8443
 - everything talks HTTPS, also gateway -> service. We have our own CA and each service has its own certificate, the gateway checks them
 - anything under `/internal/` is for service to service calls, the gateway answers 404 if you try from outside
-- one Postgres database per service, each on its own private network so only its owner can reach it. monsters-db and ownership-db are done, the others are coming
+- each service has its own Postgres database and only that service can reach it (done for monsters and ownership so far)
 - frontend will be a separate docker container outside compose, talking only to the gateway (not there yet either)
 
 Who does what:
@@ -49,7 +49,7 @@ All in `docs/`:
 
 The service specs also describe the `/internal/*` endpoints used for service to service calls.
 
-Only monsters can actually be tested right now, the others are the design we are implementing.
+Monsters and ownership can be tested right now, the others are the design we are implementing.
 
 ## 4. Implementation status
 
@@ -59,15 +59,16 @@ Works:
 - HTTPS everywhere with self signed certs (script in `certs/`)
 - gateway routing to all 5 services, `/internal/*` blocked
 - containers run as non root user
-- monsters service (#35): the 15 monsters of `seed/monsters.json` and their images are validated and loaded into its own Postgres database (monsters-db) at startup. `GET /monsters` (with `element`/`rarity` filters), `GET /monsters/{id}`, `GET /monsters/{id}/image`, `/internal/monsters?ids=...` and `/internal/starters` read from it
-- monsters-db: TLS only (certificate checked by the service), password as a Docker secret, data in a named volume, container runs as the `postgres` user
-- ownership service (#36): `GET /collection` shows your monsters. A new player gets the 3 starters (mon-001, mon-002, mon-003) on the first visit, only once. Data is in its own ownership-db
-- ownership checks the login token (RS256, expiry, issuer, audience), see [docs/decisions/002-player-tokens.md](docs/decisions/002-player-tokens.md). Until account can log in, `tools/dev_token.py` makes test tokens
+- monsters: the 15 monsters from `seed/` and their images are loaded into its own database when it starts (#35)
+- the databases use an encrypted connection, the password is a docker secret, and the data stays after a restart
+- ownership: a new player gets the 3 starter monsters the first time they open their collection, only once (#36)
+- ownership teams: make, change and delete teams, pick the active one, and check a team against the rules (#37)
+- ownership checks the login token ([how](docs/decisions/002-player-tokens.md)). Until account can log in, `tools/dev_token.py` makes a test token
 - CI on github actions: unit tests, bandit, pip-audit, trivy on the images, and a smoke test that starts everything and calls the gateway
 
 Designed but not implemented (the endpoints just answer 501 for now):
 
-- account, encounter, historian; ownership teams (#37) and rewards (#38)
+- account, encounter, historian; ownership rewards (#38)
 - game rules: [docs/game-rules.md](docs/game-rules.md)
 - how an encounter is resolved: [docs/EncounterRules.md](docs/EncounterRules.md)
   
@@ -91,7 +92,7 @@ bash certs/generate-certs.sh
 docker compose up --build
 ```
 
-The cert script only needs to run the first time. It makes `certs/out/` (not in git) with the certificates, the random database passwords and the key pair for login tokens. Running it again keeps the existing passwords; if you ever delete `certs/out/`, also run `docker compose down -v` so the databases are recreated with the new passwords. Gateway is then on https://localhost:8443. Stop with ctrl+c or `docker compose down`.
+The cert script only needs to run the first time. It makes `certs/out/` (not in git) with the certificates, the database passwords and the keys for the login tokens. If you ever delete `certs/out/`, also run `docker compose down -v`. Gateway is then on https://localhost:8443. Stop with ctrl+c or `docker compose down`.
 
 Frontend: nothing to run yet.
 
@@ -124,10 +125,14 @@ curl --cacert certs/out/ca.crt https://localhost:8443/internal/monsters
 # my collection without a token -> 401
 curl --cacert certs/out/ca.crt https://localhost:8443/collection
 
-# my collection with a test token: a new player gets the 3 starters, only once
-# (needs PyJWT, e.g. the ownership venv from "Unit tests" below)
+# my collection with a test token -> a new player gets the 3 starters
+# (turn on the ownership venv first, see unit tests below)
 TOKEN=$(python tools/dev_token.py)
 curl --cacert certs/out/ca.crt -H "Authorization: Bearer $TOKEN" https://localhost:8443/collection
+
+# make a team (put an owned_id from your collection)
+curl --cacert certs/out/ca.crt -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"name": "My team", "members": ["<owned_id>"]}' https://localhost:8443/teams
 
 # the other services answer but are not implemented -> 501
 curl --cacert certs/out/ca.crt -X POST https://localhost:8443/auth/register
@@ -137,25 +142,11 @@ curl --cacert certs/out/ca.crt https://localhost:8443/history
 
 The `--cacert` part is needed because the certificate is self signed.
 
-### Windows notes
+On Windows (git bash):
 
-macOS and Linux need nothing extra: the commands above work as written. On Windows (Git Bash or MSYS2):
-
-- **Generating the certificates.** Run the script like this:
-
-  ```bash
-  MSYS_NO_PATHCONV=1 bash certs/generate-certs.sh
-  ```
-
-  Without `MSYS_NO_PATHCONV=1`, Git Bash turns `/CN=...` inside the script into a Windows path (`C:/Program Files/Git/CN=...`) and the certificates get the wrong names.
-
-- **curl fails with `schannel: the revocation status is unknown`.** Windows curl tries to check whether the certificate was revoked, and our self-signed CA has no revocation list. Add `--ssl-no-revoke`. The certificate is still checked against `ca.crt`; only the revocation lookup is skipped:
-
-  ```bash
-  curl --ssl-no-revoke --cacert certs/out/ca.crt https://localhost:8443/monsters
-  ```
-
-- **Python venv.** Activate it with `source .venv/Scripts/activate` instead of `.venv/bin/activate`.
+- run the cert script with `MSYS_NO_PATHCONV=1 bash certs/generate-certs.sh`, otherwise git bash breaks the certificate names
+- if curl says `the revocation status is unknown`, add `--ssl-no-revoke` to the curl command
+- turn on the venv with `source .venv/Scripts/activate`
 
 Unit tests, per service (example with monsters):
 

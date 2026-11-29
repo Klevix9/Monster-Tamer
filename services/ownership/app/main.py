@@ -1,4 +1,4 @@
-"""Ownership service: the monsters each player owns."""
+"""Ownership service: the monsters each player owns, and their teams."""
 
 import logging
 import uuid
@@ -8,13 +8,17 @@ from datetime import datetime
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, Path, Response
-from pydantic import BaseModel
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
 
 from . import db
 from .auth import Player
 from .errors import ApiError, install_error_handlers
 from .monsters_client import MonstersClient, MonstersUnavailable
-from .repository import OwnedMonster, OwnershipRepository, PostgresOwnershipRepository, init_schema
+from .repository import (
+    OwnedMonster, OwnershipRepository, PostgresOwnershipRepository, Team, init_schema,
+)
+from .rules import MAX_TEAMS, Violation, check_team
 from .starters import StarterSource, ensure_starters
 
 logging.basicConfig(level=logging.INFO)
@@ -53,6 +57,7 @@ def get_monsters() -> StarterSource:
 Repo = Annotated[OwnershipRepository, Depends(get_repo)]
 Monsters = Annotated[StarterSource, Depends(get_monsters)]
 PlayerIdPath = Annotated[uuid.UUID, Path()]
+TeamIdPath = Annotated[uuid.UUID, Path()]
 
 
 class IVs(BaseModel):
@@ -70,12 +75,84 @@ class OwnedMonsterOut(BaseModel):
     gender: Literal["male", "female"]
 
 
+class TeamInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=30)
+    members: list[uuid.UUID] = Field(max_length=10)
+
+
+class TeamMemberOut(BaseModel):
+    owned_id: uuid.UUID
+    monster_id: str
+
+
+class TeamOut(BaseModel):
+    team_id: uuid.UUID
+    name: str
+    active: bool
+    members: list[TeamMemberOut]
+    created_at: datetime
+    updated_at: datetime
+
+
+class ViolationOut(BaseModel):
+    rule: str
+    message: str
+
+
+class ValidationResult(BaseModel):
+    valid: bool
+    violations: list[ViolationOut]
+
+
+class TeamCheckOut(BaseModel):
+    team_id: uuid.UUID
+    player_id: uuid.UUID
+    members: list[TeamMemberOut]
+    valid: bool
+    violations: list[ViolationOut]
+
+
 def _out(m: OwnedMonster) -> OwnedMonsterOut:
     return OwnedMonsterOut(
         owned_id=m.owned_id, monster_id=m.monster_id, source=m.source,
         obtained_at=m.obtained_at, gender=m.gender,
         ivs=IVs(hp=m.iv_hp, attack=m.iv_attack, defence=m.iv_defence),
     )
+
+
+def _team_out(t: Team) -> TeamOut:
+    return TeamOut(
+        team_id=t.team_id, name=t.name, active=t.active,
+        members=[TeamMemberOut(owned_id=m.owned_id, monster_id=m.monster_id) for m in t.members],
+        created_at=t.created_at, updated_at=t.updated_at,
+    )
+
+
+def _result(violations: list[Violation]) -> ValidationResult:
+    return ValidationResult(
+        valid=not violations,
+        violations=[ViolationOut(rule=v.rule, message=v.message) for v in violations],
+    )
+
+
+def _check(repo: OwnershipRepository, player_id: uuid.UUID, members: list[uuid.UUID]) -> list[Violation]:
+    owned = repo.owned_ids(player_id, members) if members else set()
+    return check_team(members, owned)
+
+
+def _rule_error(violations: list[Violation]) -> JSONResponse:
+    # 422: the team breaks the rules, nothing is saved
+    return JSONResponse(status_code=422, content=_result(violations).model_dump())
+
+
+def _my_team(repo: OwnershipRepository, team_id: uuid.UUID, player: uuid.UUID) -> Team:
+    team = repo.get_team(team_id)
+    if team is None:
+        raise ApiError(404, "team_not_found", "This team does not exist.")
+    if team.player_id != player:
+        raise ApiError(403, "forbidden", "This team is not yours.")
+    return team
 
 
 def _grant(repo: OwnershipRepository, monsters: StarterSource, player_id: uuid.UUID) -> bool:
@@ -97,6 +174,68 @@ def get_collection(player: Player, repo: Repo, monsters: Monsters) -> list[Owned
     # first visit: give the starters, then return the collection
     _grant(repo, monsters, player)
     return [_out(m) for m in repo.collection(player)]
+
+
+@app.get("/teams", response_model=list[TeamOut])
+def list_teams(player: Player, repo: Repo) -> list[TeamOut]:
+    return [_team_out(t) for t in repo.list_teams(player)]
+
+
+@app.post("/teams", response_model=TeamOut, status_code=201)
+def create_team(body: TeamInput, player: Player, repo: Repo) -> TeamOut | JSONResponse:
+    violations = _check(repo, player, body.members)
+    if violations:
+        return _rule_error(violations)
+    team = repo.create_team(player, body.name, body.members, MAX_TEAMS)
+    if team is None:
+        raise ApiError(409, "too_many_teams", f"You can save at most {MAX_TEAMS} teams.")
+    return _team_out(team)
+
+
+@app.post("/teams/validate", response_model=ValidationResult)
+def validate_team(body: TeamInput, player: Player, repo: Repo) -> ValidationResult:
+    # only checks the rules, nothing is saved
+    return _result(_check(repo, player, body.members))
+
+
+@app.get("/teams/{team_id}", response_model=TeamOut)
+def get_team(team_id: TeamIdPath, player: Player, repo: Repo) -> TeamOut:
+    return _team_out(_my_team(repo, team_id, player))
+
+
+@app.put("/teams/{team_id}", response_model=TeamOut)
+def update_team(team_id: TeamIdPath, body: TeamInput, player: Player, repo: Repo) -> TeamOut | JSONResponse:
+    _my_team(repo, team_id, player)
+    violations = _check(repo, player, body.members)
+    if violations:
+        return _rule_error(violations)
+    return _team_out(repo.update_team(team_id, body.name, body.members))
+
+
+@app.delete("/teams/{team_id}", status_code=204)
+def delete_team(team_id: TeamIdPath, player: Player, repo: Repo) -> Response:
+    _my_team(repo, team_id, player)
+    repo.delete_team(team_id)
+    return Response(status_code=204)
+
+
+@app.post("/teams/{team_id}/activate", response_model=TeamOut)
+def activate_team(team_id: TeamIdPath, player: Player, repo: Repo) -> TeamOut:
+    _my_team(repo, team_id, player)
+    return _team_out(repo.activate_team(team_id))
+
+
+@app.get("/internal/players/{player_id}/teams/{team_id}", response_model=TeamCheckOut)
+def internal_team_check(player_id: PlayerIdPath, team_id: TeamIdPath, repo: Repo) -> TeamCheckOut:
+    # encounter calls this when a fight starts and keeps the answer
+    # TODO (#39): check a service token here
+    team = _my_team(repo, team_id, player_id)
+    members = [m.owned_id for m in team.members]
+    result = _result(_check(repo, player_id, members))
+    return TeamCheckOut(
+        team_id=team.team_id, player_id=team.player_id,
+        members=_team_out(team).members, valid=result.valid, violations=result.violations,
+    )
 
 
 @app.post(

@@ -4,15 +4,15 @@
 
 1. A player must have a minimum of 1 monster tamed at a time.  
 2. A player can have a maximum of ...(tbd) monsters tamed at the same time.  
-3. A new player receives the whole starter set once: Flameling (mon-001), Aquaris (mon-002) and Stonehorn (mon-003), the monsters marked `is_starter` in the seed. They are granted the first time the player opens their collection, each with IVs 5/5/5 so every player starts equal.  
+3. A new player gets the 3 starter monsters once: Flameling (mon-001), Aquaris (mon-002) and Stonehorn (mon-003). They get them the first time they open their collection, all with IVs 5/5/5 so everyone starts the same.  
 4. 
 
 ### Team rules:
 
-1. Minimum of 1 monster active in the roster, with a maximum of 4(tbd).  
+1. A team has at least 1 and at most 4 monsters, all owned by the player.  
 2. The same particular monster cannot be added more than once to an active roster. However the same type of monster, same species, same level etc, as long as there is no clash of ID's can be added as many times as the player wants to the maximum allowed.  
 3. Up to 2 non-active teams can be created at a time and up to 1 active team.  
-4. 
+4. The first team you make is the active one. You can pick another one. If you delete the active team, your oldest other team becomes active. 
 
 ###   Monster rules:
 

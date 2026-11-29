@@ -135,6 +135,12 @@ jobs:
           second=$($CURL -H "Authorization: Bearer $TOKEN" https://localhost:8443/collection)
           test "$first" = "$second"
 
+          # ownership: make a team with the first starter
+          owned=$(echo "$first" | jq -r '.[0].owned_id')
+          $CURL -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+            -d "{\"name\": \"CI team\", \"members\": [\"$owned\"]}" \
+            https://localhost:8443/teams | jq -e '.active == true and .members[0].monster_id == "mon-001"'
+
           # encounter
           code=$(curl --silent --output /dev/null --write-out "%{http_code}" \
                  --cacert certs/out/ca.crt https://localhost:8443/encounters)
