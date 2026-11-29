@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Monster Tamers - Ownership service
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Each player's monster collection and teams.
     Covers US-06, US-09, US-12, US-14, US-15, US-16 (US-13 is green/optional, not here yet).
@@ -11,12 +11,14 @@ info:
       - the same owned monster cannot be in a team twice
       - a team cannot hold two monsters of the same species
       - a player can save at most 5 teams
-      - a new player gets every starter monster once
+      - a new player gets every starter monster once (mon-001, mon-002, mon-003),
+        the first time they open their collection, each with IVs 5/5/5
 
     Each owned monster has its own owned_id, so duplicates of a species are separate
     entries in the collection (US-09 criterion 3).
 
     The player is always taken from the token (sub claim), never from the request body.
+    Tokens are checked as in docs/decisions/002-player-tokens.md (RS256, exp, iss, aud).
 
     Calls: Monsters GET /internal/monsters (check monsters exist) and
     GET /internal/starters (starter set).
@@ -39,12 +41,16 @@ paths:
   /collection:
     get:
       tags: [collection]
-      summary: List the monsters I own (US-09)
+      summary: List the monsters I own (US-09); a new player gets the starters first (US-06)
+      description: |
+        On a player's very first request, the starter monsters are added to the
+        collection, then the collection is returned. Later requests never add them
+        again. Each owned monster is its own entry, so two of one species appear twice.
       security:
         - oauth2: []
       responses:
         '200':
-          description: Only this player's monsters. Empty list if they own none.
+          description: Only this player's monsters, oldest first.
           content:
             application/json:
               schema:
@@ -53,15 +59,21 @@ paths:
                   $ref: '#/components/schemas/OwnedMonster'
               example:
                 - owned_id: 9b2e4c1a-0f3d-4a7e-8c55-1d2b3c4d5e6f
-                  monster_id: flamepup
+                  monster_id: mon-001
                   source: starter
                   obtained_at: '2026-11-05T10:00:00Z'
+                  ivs: {hp: 5, attack: 5, defence: 5}
+                  gender: female
                 - owned_id: 4a1f7d2b-6c3e-4b8a-9d10-2e3f4a5b6c7d
-                  monster_id: tidefin
+                  monster_id: mon-011
                   source: encounter
                   obtained_at: '2026-11-05T10:20:00Z'
+                  ivs: {hp: 0, attack: 10, defence: 1}
+                  gender: female
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /teams:
     get:
@@ -244,6 +256,8 @@ paths:
       description: |
         Idempotent. The first call grants the starters and returns 201. Any later
         call grants nothing and returns 200 with the monsters granted the first time.
+        Optional for Account: GET /collection grants the same starters on the
+        player's first visit anyway, and never twice.
       security:
         - serviceToken: []
       responses:
@@ -265,6 +279,8 @@ paths:
                   $ref: '#/components/schemas/OwnedMonster'
         '400':
           $ref: '#/components/responses/MalformedRequest'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /internal/players/{player_id}/teams/{team_id}:
     parameters:
@@ -358,7 +374,10 @@ components:
   securitySchemes:
     oauth2:
       type: oauth2
-      description: Player token from the Account service (/auth/token)
+      description: |
+        Player token from the Account service (/auth/token): a JWT signed with
+        RS256. Required claims: sub (player id, UUID), iss = monster-tamer-account,
+        aud = monster-tamer, exp, iat. Any other algorithm is refused.
       flows:
         password:
           tokenUrl: /auth/token
@@ -420,6 +439,17 @@ components:
           example:
             error: unauthorized
             message: Please log in again.
+    ServiceUnavailable:
+      description: |
+        The Monsters service could not be reached while granting the starters.
+        Nothing was saved; trying again later works.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: service_unavailable
+            message: Please try again in a moment.
     Forbidden:
       description: The team belongs to another player
       content:
@@ -442,7 +472,7 @@ components:
   schemas:
     OwnedMonster:
       type: object
-      required: [owned_id, monster_id, source, obtained_at]
+      required: [owned_id, monster_id, source, obtained_at, ivs, gender]
       properties:
         owned_id:
           type: string
@@ -457,6 +487,29 @@ components:
         obtained_at:
           type: string
           format: date-time
+        ivs:
+          description: |
+            Individual values, added to the species stats in encounters
+            (docs/EncounterRules.md). Starters always have 5/5/5.
+          type: object
+          required: [hp, attack, defence]
+          properties:
+            hp:
+              type: integer
+              minimum: 0
+              maximum: 10
+            attack:
+              type: integer
+              minimum: 0
+              maximum: 10
+            defence:
+              type: integer
+              minimum: 0
+              maximum: 10
+        gender:
+          type: string
+          enum: [male, female]
+          description: Does not affect encounters
 
     TeamInput:
       type: object
