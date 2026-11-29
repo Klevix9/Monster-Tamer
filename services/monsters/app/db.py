@@ -1,11 +1,4 @@
 """Connection to the monsters service's own Postgres database.
-
-Lab 05: every persistent store belongs to exactly one service. Only this service
-has the password (a Docker secret) and only this service shares a network with
-monsters-db.
-
-Lab 08: the connection uses TLS, and we check the database's certificate
-(signed by our CA, issued for the name "monsters-db"). Never switch this off.
 """
 
 import logging
