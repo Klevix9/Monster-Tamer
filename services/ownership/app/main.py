@@ -228,7 +228,7 @@ def activate_team(team_id: TeamIdPath, player: Player, repo: Repo) -> TeamOut:
 @app.get("/internal/players/{player_id}/teams/{team_id}", response_model=TeamCheckOut)
 def internal_team_check(player_id: PlayerIdPath, team_id: TeamIdPath, repo: Repo) -> TeamCheckOut:
     # encounter calls this when a fight starts and keeps the answer
-    # TODO (#39): check a service token here
+    # TODO: check a service token here
     team = _my_team(repo, team_id, player_id)
     members = [m.owned_id for m in team.members]
     result = _result(_check(repo, player_id, members))
@@ -248,7 +248,7 @@ def internal_grant_starters(
 ) -> list[OwnedMonsterOut]:
     # account can call this after registration (optional)
     # 201 the first time, 200 after that
-    # TODO (#39): check a service token here
+    # TODO: check a service token here
     granted_now = _grant(repo, monsters, player_id)
     response.status_code = 201 if granted_now else 200
     return [_out(m) for m in repo.collection(player_id) if m.source == "starter"]

@@ -46,9 +46,14 @@ services:
       DB_USER: monsters
       DB_PASSWORD_FILE: /run/secrets/db_password
       CA_FILE: /certs/ca.crt
+      JWT_PUBLIC_KEY_FILE: /run/secrets/jwt_public_key
+      JWT_ISSUER: monster-tamer-account
+      JWT_AUDIENCE: monster-tamer
     secrets:
       - source: monsters_db_password
         target: db_password
+      - source: jwt_public_key
+        target: jwt_public_key
     volumes:
       # Each service only gets ITS OWN key, plus the CA to check the others.
       - ./certs/out/ca.crt:/certs/ca.crt:ro

@@ -206,7 +206,10 @@ components:
   securitySchemes:
     oauth2:
       type: oauth2
-      description: Player token from the Account service (/auth/token)
+      description: |
+        Token from account (/auth/token), a JWT signed with RS256.
+        Needs: sub (player id), iss = monster-tamer-account, aud = monster-tamer, exp, iat.
+        No token or a bad one -> 401. See docs/decisions/002-player-tokens.md.
       flows:
         password:
           tokenUrl: /auth/token

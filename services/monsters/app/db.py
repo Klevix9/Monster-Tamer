@@ -1,12 +1,4 @@
-"""Connection to the monsters service's own Postgres database.
-
-Lab 05: every persistent store belongs to exactly one service. Only this service
-has the password (a Docker secret) and only this service shares a network with
-monsters-db.
-
-Lab 08: the connection uses TLS, and we check the database's certificate
-(signed by our CA, issued for the name "monsters-db"). Never switch this off.
-"""
+"""Connection to the monsters database (monsters-db)."""
 
 import logging
 import os
@@ -24,14 +16,12 @@ def _setting(name: str, default: str) -> str:
 
 
 def _read_secret(path: str) -> str:
-    """Docker secrets are files (/run/secrets/...), not environment variables."""
+    # the password is a docker secret file, not an env variable
     return Path(path).read_text(encoding="utf-8").strip()
 
 
 def connect() -> pg8000.dbapi.Connection:
-    """Open one TLS connection to monsters-db, verifying its certificate."""
-    # create_default_context checks the three things from Lab 08:
-    # trusted signer (our CA), right name (monsters-db), still valid.
+    # encrypted connection, the db certificate is checked with our CA
     tls = ssl.create_default_context(cafile=_setting("CA_FILE", "/certs/ca.crt"))
     return pg8000.dbapi.connect(
         host=_setting("DB_HOST", "monsters-db"),
@@ -45,7 +35,7 @@ def connect() -> pg8000.dbapi.Connection:
 
 
 def connect_with_retry(attempts: int = 10, delay: float = 2.0) -> pg8000.dbapi.Connection:
-    """Used at startup only. Compose waits for the DB healthcheck, but retry anyway."""
+    # used at startup, in case the db is not ready yet
     for attempt in range(1, attempts + 1):
         try:
             return connect()

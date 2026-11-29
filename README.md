@@ -59,16 +59,16 @@ Works:
 - HTTPS everywhere with self signed certs (script in `certs/`)
 - gateway routing to all 5 services, `/internal/*` blocked
 - containers run as non root user
-- monsters: the 15 monsters from `seed/` and their images are loaded into its own database when it starts (#35)
+- monsters: the 15 monsters from `seed/` and their images are loaded into its own database when it starts
 - the databases use an encrypted connection, the password is a docker secret, and the data stays after a restart
-- ownership: a new player gets the 3 starter monsters the first time they open their collection, only once (#36)
-- ownership teams: make, change and delete teams, pick the active one, and check a team against the rules (#37)
-- ownership checks the login token ([how](docs/decisions/002-player-tokens.md)). Until account can log in, `tools/dev_token.py` makes a test token
+- ownership: a new player gets the 3 starter monsters the first time they open their collection, only once
+- ownership teams: make, change and delete teams, pick the active one, and check a team against the rules
+- monsters and ownership check the login token ([how](docs/decisions/002-player-tokens.md)), no token gives 401. Until account can log in, `tools/dev_token.py` makes a test token
 - CI on github actions: unit tests, bandit, pip-audit, trivy on the images, and a smoke test that starts everything and calls the gateway
 
 Designed but not implemented (the endpoints just answer 501 for now):
 
-- account, encounter, historian; ownership rewards (#38)
+- account, encounter, historian; ownership rewards
 - game rules: [docs/game-rules.md](docs/game-rules.md)
 - how an encounter is resolved: [docs/EncounterRules.md](docs/EncounterRules.md)
   
@@ -98,26 +98,33 @@ Frontend: nothing to run yet.
 
 ## 6. How to test
 
-With the backend running, from the repo folder:
+With the backend running, from the repo folder. Most calls need a login token. Until account can log in, make a test one (turn on the ownership venv first, see unit tests below):
+
+```bash
+TOKEN=$(python tools/dev_token.py)
+```
 
 ```bash
 # gateway is alive -> {"status":"ok"}
 curl --cacert certs/out/ca.crt https://localhost:8443/health
 
-# list of monsters
+# no token -> 401
 curl --cacert certs/out/ca.crt https://localhost:8443/monsters
 
+# list of monsters
+curl --cacert certs/out/ca.crt -H "Authorization: Bearer $TOKEN" https://localhost:8443/monsters
+
 # only dark monsters
-curl --cacert certs/out/ca.crt "https://localhost:8443/monsters?element=dark"
+curl --cacert certs/out/ca.crt -H "Authorization: Bearer $TOKEN" "https://localhost:8443/monsters?element=dark"
 
 # one monster with stats
-curl --cacert certs/out/ca.crt https://localhost:8443/monsters/mon-001
+curl --cacert certs/out/ca.crt -H "Authorization: Bearer $TOKEN" https://localhost:8443/monsters/mon-001
 
 # its image
-curl --cacert certs/out/ca.crt https://localhost:8443/monsters/mon-001/image -o mon-001.png
+curl --cacert certs/out/ca.crt -H "Authorization: Bearer $TOKEN" https://localhost:8443/monsters/mon-001/image -o mon-001.png
 
 # monster that doesnt exist -> 404
-curl --cacert certs/out/ca.crt https://localhost:8443/monsters/nope
+curl --cacert certs/out/ca.crt -H "Authorization: Bearer $TOKEN" https://localhost:8443/monsters/nope
 
 # internal paths are blocked -> 404
 curl --cacert certs/out/ca.crt https://localhost:8443/internal/monsters
@@ -125,9 +132,7 @@ curl --cacert certs/out/ca.crt https://localhost:8443/internal/monsters
 # my collection without a token -> 401
 curl --cacert certs/out/ca.crt https://localhost:8443/collection
 
-# my collection with a test token -> a new player gets the 3 starters
-# (turn on the ownership venv first, see unit tests below)
-TOKEN=$(python tools/dev_token.py)
+# my collection -> a new player gets the 3 starters
 curl --cacert certs/out/ca.crt -H "Authorization: Bearer $TOKEN" https://localhost:8443/collection
 
 # make a team (put an owned_id from your collection)

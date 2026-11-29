@@ -1,6 +1,6 @@
 # 002 - Player tokens and starter grant
 
-Issue: #36 (US-06, US-09).
+User stories: US-06, US-09.
 
 ## Player tokens
 
@@ -22,7 +22,9 @@ Both keys are made by `certs/generate-certs.sh`, only the first time.
 We use a key pair (RS256) and not a shared secret, so only account can make
 tokens. The other services can only check them.
 
-If the token is missing or not valid, the answer is 401.
+Monsters and ownership both check the token the same way. If it is missing or
+not valid, the answer is 401. This is always checked first, so for someone else's
+team you get 401 without a token and 403 with a valid one.
 
 Until account can log in, `tools/dev_token.py` makes test tokens with the same
 key and claims (only for local tests and CI).

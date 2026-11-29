@@ -1,11 +1,4 @@
-"""All SQL of the monsters service lives here.
-
-The endpoints in main.py only talk to a MonsterRepository. In the unit tests we
-replace it with an in-memory version (tests/fakes.py), so the tests need no
-database (Lab 06: unit tests run in milliseconds, without Docker).
-
-Every query uses parameters (%s). User input is never pasted into SQL text.
-"""
+"""Database table and queries for the monsters service."""
 
 from dataclasses import dataclass
 from typing import Protocol
@@ -49,8 +42,7 @@ CREATE TABLE IF NOT EXISTS monsters (
 )
 """
 
-# Insert new monsters, update the ones that changed in the seed. Running it twice
-# (every restart) leaves the table the same: the seed is idempotent.
+# add new monsters and update changed ones, running it again changes nothing
 UPSERT = """
 INSERT INTO monsters (id, name, elements, rarity, hp, attack, defence, speed, is_starter, image_png)
 VALUES (%s, %s, %s::text[], %s, %s, %s, %s, %s, %s, %s)
@@ -61,7 +53,7 @@ ON CONFLICT (id) DO UPDATE SET
 """
 
 def init_and_seed(conn, seed: list[tuple[SeedMonster, bytes]]) -> None:
-    """Create the table and load the seed, in one transaction (all or nothing)."""
+    # create the table and load the seed in one transaction
     cur = conn.cursor()
     try:
         cur.execute(SCHEMA)
@@ -87,8 +79,6 @@ def _to_monster(row) -> Monster:
 
 
 class PostgresMonsterRepository:
-    """The real repository, used by the running service."""
-
     def __init__(self, conn) -> None:
         self._conn = conn
 

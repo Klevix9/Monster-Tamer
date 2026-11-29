@@ -1,4 +1,4 @@
-"""An in-memory MonsterRepository, so unit tests run without Postgres."""
+"""Fake database for the tests."""
 
 from app.repository import Monster
 from app.seed import SeedMonster
