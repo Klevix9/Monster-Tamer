@@ -1,5 +1,10 @@
 FROM python:3.15.2-slim-bookworm
 
+# install the latest security updates for the base image
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 

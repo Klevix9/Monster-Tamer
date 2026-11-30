@@ -1,9 +1,4 @@
-"""Reads seed/monsters.json and the images next to it.
-
-The seed is checked with an allow-list (Lab 08: validate at every boundary, even
-data we ship ourselves): known elements and rarities only, stats in range, and
-every image must be a real PNG inside seed/images/ (no "../" tricks).
-"""
+"""Reads seed/monsters.json and the images, and checks them."""
 
 import json
 from pathlib import Path
@@ -20,13 +15,13 @@ MAX_IMAGE_BYTES = 2_000_000
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
+# the service does not start if the seed is broken
 class SeedError(ValueError):
-    """The seed files are broken. The service refuses to start with them."""
+    pass
 
 
 class SeedMonster(BaseModel):
-    """One entry of seed/monsters.json, exactly as written in the file."""
-
+    # one monster from seed/monsters.json
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     id: str = Field(pattern=MONSTER_ID_PATTERN)
@@ -57,7 +52,7 @@ def _read_image(seed_dir: Path, relative: str) -> bytes:
 
 
 def load_seed(seed_dir: Path) -> list[tuple[SeedMonster, bytes]]:
-    """Return every seed monster with its image bytes. Raises SeedError if anything is wrong."""
+    # every monster with its image
     try:
         raw = json.loads((seed_dir / "monsters.json").read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
