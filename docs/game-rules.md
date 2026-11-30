@@ -4,7 +4,7 @@
 
 1. A player must have a minimum of 1 monster tamed at a time.  
 2. A player can have a maximum of ...(tbd) monsters tamed at the same time.  
-3. A player must choose one from a predetermined roster of 3(tbd) monsters when first starting the game.  
+3. A new player receives the whole starter set once: Flameling (mon-001), Aquaris (mon-002) and Stonehorn (mon-003), the monsters marked `is_starter` in the seed. They are granted the first time the player opens their collection, each with IVs 5/5/5 so every player starts equal.  
 4. 
 
 ### Team rules:
@@ -41,7 +41,7 @@
 | `TEAM_MAX_SIZE` | 4 monsters | US-14, 15, 16 |  |
 | `TEAM_ALLOW_DUPLICATE_MONSTER` | no | US-14, 16 | The same particular monster can’t appear twice in one team |
 | `MAX_SAVED_TEAMS` | 3 per player | US-14 | 1 active, 2 non-active |
-| `STARTER_MONSTER_COUNT` | 1, fixed set | US-03/starter story | List which 3 |
+| `STARTER_MONSTER_COUNT` | 3, all starters, granted once | US-06 | mon-001, mon-002, mon-003 (`is_starter` in seed); IVs 5/5/5 |
 | `COLLECTION_ALLOW_DUPLICATES` | yes, shown as separate entries | US-09 | Can multiple instances of the same “species” be caught |
 | `PASSWORD_MIN_LENGTH` | 8 chars, at least 1 special char \+ 1 digit | US-01 |  |
 | `LOGIN_MAX_FAILED_ATTEMPTS` | 5 | US-02 |  |

@@ -44,8 +44,7 @@ jobs:
       - name: Dependency vulnerabilities (pip-audit)
         run: pip-audit -r requirements.txt
 
-      # The monsters image also needs seed/ (a second build context, like in compose).
-      # Other services ignore the extra context.
+      # monsters also needs the seed folder
       - name: Build image
         run: docker build --build-context seed=../../seed -t monster-tamers/${{ matrix.service }}:ci .
 
@@ -91,13 +90,21 @@ jobs:
       - name: Start the backend
         run: docker compose up --build --detach --wait --wait-timeout 120
 
+      # needed for tools/dev_token.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install token tool dependencies
+        run: pip install PyJWT==2.15.0 cryptography==50.0.1
+
       - name: Call the gateway
         run: |
           set -e
           CURL="curl --fail --silent --show-error --cacert certs/out/ca.crt"
           $CURL https://localhost:8443/health
 
-          # monsters: the whole seed is served from the database, with images
+          # monsters: all seed monsters and an image
           count=$($CURL https://localhost:8443/monsters | jq length)
           test "$count" = "$(jq length seed/monsters.json)"
           $CURL https://localhost:8443/monsters/mon-001 | jq -e '.stats.attack > 0'
@@ -115,10 +122,18 @@ jobs:
                   --cacert certs/out/ca.crt https://localhost:8443/auth/register)
           test "$code" = "501"
 
-          # ownership
+          # ownership: no token -> 401
           code=$(curl --silent --output /dev/null --write-out "%{http_code}" \
                  --cacert certs/out/ca.crt https://localhost:8443/collection)
-          test "$code" = "501"
+          test "$code" = "401"
+
+          # ownership: new player gets the 3 starters, only once
+          TOKEN=$(python3 tools/dev_token.py)
+          first=$($CURL -H "Authorization: Bearer $TOKEN" https://localhost:8443/collection)
+          echo "$first" | jq -e '[.[].monster_id] == ["mon-001","mon-002","mon-003"]'
+          echo "$first" | jq -e 'all(.[]; .source == "starter")'
+          second=$($CURL -H "Authorization: Bearer $TOKEN" https://localhost:8443/collection)
+          test "$first" = "$second"
 
           # encounter
           code=$(curl --silent --output /dev/null --write-out "%{http_code}" \
