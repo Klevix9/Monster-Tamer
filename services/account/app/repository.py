@@ -155,7 +155,8 @@ class PostgresAccountRepository:
                             THEN CEIL(EXTRACT(EPOCH FROM (locked_until - now())))::int ELSE 0 END""",
             (display_name, avatar, str(player_id)),
         )
-        assert record is not None
+        if record is None:  # the caller checked that the player exists
+            raise LookupError("player not found")
         return record
 
     def revoke_token(self, jti, expires_at):
