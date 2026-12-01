@@ -22,6 +22,8 @@ SERVICES=(
   monsters-db
   ownership-db
   account-db
+  encounter-db
+  historian-db
 )
 
 # one database per service, each gets a random password file
@@ -29,6 +31,8 @@ DATABASES=(
   monsters
   ownership
   account
+  encounter
+  historian
 )
 
 DAYS=365
