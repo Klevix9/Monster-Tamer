@@ -1,0 +1,51 @@
+# Backlog: implementation status and traceability
+
+Compact view of the Project backlog (full text, acceptance criteria and dependencies:
+`Project_Backlog_with_criteria.xlsx`). **Red** and **yellow** stories are mandatory, **green** are optional.
+
+Bruno folders: `account`, `historian` (component tests of that service), `monsters`, `ownership`
+(component, and also run through the gateway), `integration` (whole backend through the gateway).
+Unit tests are in `services/<name>/tests`.
+
+| Story | Phase | Status | Endpoints (gateway) | Services | Tested by (Bruno) |
+|---|---|---|---|---|---|
+| US-01 register | red | done | `POST /auth/register` | account | `account` 01-08, `integration` 01-03 |
+| US-02 log in | red | done | `POST /auth/token`, `POST /auth/login` | account | `account` 09-16, lockout 28-35, `integration` 04-05 |
+| US-03 progress when I return | red | done | `GET /collection`, `/teams`, `/history` after a new login | account, ownership, encounter, historian | `integration` "Returning player" 42-45 |
+| US-04 name and avatar | green | done | `PATCH /me` | account | `account` 20-24 |
+| US-05 account data protected | yellow | done | tokens (RS256, 1 h), scrypt hashes, `GET /me`, `POST /auth/logout` | account (+ all, token check) | `account` 17-19, 25-27, `integration` 06-07, 48-49 |
+| US-06 starter monsters | red | done | first `GET /collection` grants mon-001..003 once | ownership, monsters | `integration` 08-09, `ownership` 01-02 |
+| US-07, US-08 | green | not done | | | |
+| US-09 view my monsters | red | done | `GET /collection` | ownership | `ownership` 01-02, `integration` 08-09 |
+| US-10 browse the catalogue | red | done | `GET /monsters` | monsters | `monsters` 01-04, `integration` 10 |
+| US-11 monster details | red | done | `GET /monsters/{id}`, `/monsters/{id}/image` | monsters | `monsters` 05-09, `integration` 11 |
+| US-12 reward in my collection | red | done | `POST /runs/{id}/resolve` (reward added by Ownership, `collection_full` skips it) | encounter, ownership | `integration` 30, 33, `ownership internal` 04-07 |
+| US-13 customize monsters | green | not done | | | |
+| US-14 create a team | red | done | `POST /teams`, `POST /teams/{id}/activate` | ownership | `ownership` 06-07, 14-15, `integration` 12-13 |
+| US-15 change or remove monsters | red | done | `PUT/DELETE /teams/{id}`; a run keeps its own snapshot | ownership, encounter | `ownership` 12-13, 17-18 |
+| US-16 check a team | red | done | `POST /teams/validate` | ownership | `ownership` 03-05 |
+| US-17 view encounters | red | done | `GET /encounters`, `GET /encounters/{id}` | encounter | `integration` 14-16 |
+| US-18 start an encounter | red | done | `POST /encounters/{id}/runs` | encounter, ownership, monsters | `integration` 17-20 |
+| US-19 resolve by the rules | red | done | `POST /runs/{id}/resolve` (no body allowed) | encounter | `integration` 28-32 |
+| US-20 result details | red | done | `GET /runs/{id}` | encounter | `integration` 21, 32 |
+| US-21 leave an encounter | green | done | `POST /runs/{id}/abandon` | encounter | `integration` 39-41 |
+| US-22 choose actions | green | not done | | | |
+| US-23 my history | red | done | `GET /history` | historian | `historian` 11-16, `integration` 34, 36, 38 |
+| US-24 history details | red | done | `GET /history/{run_id}` | historian | `historian` 17-22, `integration` 35, 37 |
+| US-25 saved game protected | yellow | done | no write endpoint for collection or history; `/internal/*` blocked; result saved before side effects, retried; `tools/backup.sh` / `restore.sh` | all | `integration` 24-27, 46-47; unit tests of durable delivery in `services/encounter/tests/test_main.py` |
+| US-26, US-27 friends, challenges | green | not done | | | |
+| US-28 simple interface | red | done | the frontend (separate container) | frontend | manual + browser run, see report |
+| US-29 screens and navigation | red | done except criterion 3 | frontend | frontend | back button, failed screens show an error |
+| US-30 main menu | red | done | frontend | frontend | |
+| US-31 hover feedback | green | not done | | | |
+| US-32 loading feedback | green | not done (buttons are disabled while a request runs) | | | |
+| US-33 breadcrumbs | green | not done | | | |
+
+## Interpretations we chose
+
+- **US-06:** all three starters (mon-001, 002, 003) are given, not a choice of one (a choice is US-07, green). Given on the first visit to the collection, so registration does not depend on Ownership being up.
+- **US-14:** "1 to 4 monsters"; the same owned monster cannot be twice in a team, two different owned monsters of one species can. Up to 3 teams, one of them active.
+- **US-12 / full collection:** limit 50; with a full collection the run is still a success but the reward is skipped.
+- **US-19 / expiry:** a run must be resolved within 10 minutes; later it is `expired` (counts as a failure, recorded in the history, nothing is lost).
+- **US-25 criterion 3 (failure half-way):** the result is saved first in one atomic update; the reward and the history entry are delivered afterwards and retried. During an outage the run shows `reward.status = pending`; nothing is lost or duplicated (idempotent on `run_id`).
+- **US-25 criterion 4 (restore):** `tools/backup.sh` / `tools/restore.sh` (pg_dump per database).
