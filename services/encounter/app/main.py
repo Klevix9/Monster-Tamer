@@ -266,7 +266,8 @@ def start_run(encounter_id: EncounterIdPath, body: StartRunRequest, player: Play
             raise ApiError(404, "team_not_found", "This team does not exist.")
         if status == 403:
             raise ApiError(403, "forbidden", "This team is not yours.")
-        assert team is not None
+        if team is None:
+            raise Unavailable("ownership sent no team")
         if not team.get("valid") or not team.get("members"):
             problems = " ".join(v.get("message", "") for v in team.get("violations", []))
             raise ApiError(422, "invalid_team", problems or "This team is not valid.")

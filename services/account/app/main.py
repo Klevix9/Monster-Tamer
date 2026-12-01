@@ -124,7 +124,7 @@ def _authenticate(repo: AccountRepository, username: str, password: str) -> tupl
 
 
 def _token_body(token: str, expires_in: int) -> dict:
-    return {"access_token": token, "token_type": "bearer", "expires_in": expires_in}
+    return {"access_token": token, "token_type": "bearer", "expires_in": expires_in}  # nosec B105 - OAuth2 token type, not a password
 
 
 _NO_STORE = {"Cache-Control": "no-store", "Pragma": "no-cache"}  # RFC 6749: token responses
