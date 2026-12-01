@@ -236,7 +236,7 @@
   <li><b>Advantages:</b> fast, consistent boilerplate across five services (same error format, auth, database access); tests written together with the code; it ran the services, the databases and a real browser to check its own work.</li>
   <li><b>Limitations observed:</b> it initially duplicated feedback fixes that teammates had already made on other branches and overwrote a file with an older version, both caught by reviewing the diff; it cannot run Docker in its sandbox, so compose, nginx and CI were validated only by configuration checks, and are verified by CI instead; some prose needed shortening and correcting against the real code.</li>
   <li><b>Verification:</b> every claim in this report is backed by a test or a command in the repository; the battle was checked against the hand-computed example of the rules; the whole loop was run end to end against real Postgres with TLS and in a real browser; security properties (forged tokens, 403, injection patterns) have tests, and Bandit/pip-audit/Trivy run on every change.</li>
-  <li><b>Agents and context files:</b> the agent was given the professor's checklist and feedback as the specification; no <code>AGENTS.md</code> is committed.</li>
+  <li><b>Agents and context files:</b> the agent was given the professor's checklist and feedback as the specification. <code>AGENTS.md</code> (repository root) holds the rules for AI agents: git etiquette, conventions, what must stay in sync, pitfalls already hit and how to verify; <code>docs/PROJECT_GUIDE.md</code> is the matching overview for humans.</li>
 </ul>
 
 <h2>13. Additional features (beyond the required ones)</h2>

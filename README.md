@@ -223,6 +223,7 @@ seed/                   the 15 monsters and their images
 certs/                  CA and certificate script (output in certs/out, not in git)
 tests/bruno/            Bruno collection (component + integration)   tests/component/ compose files for component tests
 tests/locust/           performance tests
-tools/                  dev tokens, Bruno export, backup/restore
+tools/                  dev tokens, Bruno export, backup/restore, report build, nodocker/ (run without Docker)
+AGENTS.md               rules for AI coding agents; docs/PROJECT_GUIDE.md = overview of everything built
 docs/                   OpenAPI, game rules, decisions, security, backlog, report, copies of CI and Locust files
 ```
