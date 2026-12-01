@@ -1,0 +1,26 @@
+meta {
+  name: US-18 Start with an unknown team
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{baseUrl}}/encounters/river-ambush/runs
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "team_id": "00000000-0000-4000-8000-000000000000"
+  }
+}
+
+assert {
+  res.status: eq 404
+  res.body.error: eq team_not_found
+}

@@ -1,0 +1,19 @@
+meta {
+  name: A logged-out token no longer works
+  type: http
+  seq: 49
+}
+
+get {
+  url: {{baseUrl}}/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token2}}
+}
+
+assert {
+  res.status: eq 401
+}

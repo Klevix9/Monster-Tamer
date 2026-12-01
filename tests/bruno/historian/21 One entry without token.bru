@@ -1,0 +1,15 @@
+meta {
+  name: One entry without token
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{baseUrl}}/history/{{runId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}

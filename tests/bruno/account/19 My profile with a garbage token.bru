@@ -1,0 +1,20 @@
+meta {
+  name: My profile with a garbage token
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{baseUrl}}/me
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer not.a.token
+}
+
+assert {
+  res.status: eq 401
+  res.body.error: eq unauthorized
+}

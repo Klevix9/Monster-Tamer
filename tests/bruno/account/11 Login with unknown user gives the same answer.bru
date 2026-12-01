@@ -1,0 +1,24 @@
+meta {
+  name: Login with unknown user gives the same answer
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "nobody-here",
+    "password": "Pikachu@12"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body.error: eq invalid_credentials
+  res.body.message: eq Invalid username or password.
+}

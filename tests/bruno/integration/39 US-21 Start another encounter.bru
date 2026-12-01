@@ -1,0 +1,29 @@
+meta {
+  name: US-21 Start another encounter
+  type: http
+  seq: 39
+}
+
+post {
+  url: {{baseUrl}}/encounters/pebble-path/runs
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "team_id": "{{teamId}}"
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("runId2", res.body.run_id);
+}

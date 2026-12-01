@@ -1,0 +1,27 @@
+meta {
+  name: US-19 The client cannot send an outcome
+  type: http
+  seq: 28
+}
+
+post {
+  url: {{baseUrl}}/runs/{{runId}}/resolve
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "outcome": "success",
+    "reward": "mon-012"
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.error: eq body_not_allowed
+}

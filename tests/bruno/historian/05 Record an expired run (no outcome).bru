@@ -1,0 +1,37 @@
+meta {
+  name: Record an expired run (no outcome)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/internal/history
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "run_id": "{{runId3}}",
+    "player_id": "{{playerId}}",
+    "encounter_id": "dusk-hunt",
+    "encounter_name": "Dusk hunt",
+    "status": "expired",
+    "team": [{"owned_id": "11111111-2222-4333-8444-555555555555", "monster_id": "mon-001", "elements": ["fire"],
+              "ivs": {"hp": 4, "attack": 2, "defence": 1}, "stats": {"hp": 64, "attack": 72, "defence": 41}}],
+    "wild": {"monster_id": "mon-011", "elements": ["dark"], "enemy_scale": 1.5, "stats": {"hp": 98, "attack": 135, "defence": 75}},
+    "outcome": null,
+    "reward_monster_id": null,
+    "started_at": "2026-12-01T12:00:00+00:00",
+    "ended_at": "2026-12-01T10:00:00+00:00"
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:pre-request {
+  const hex = () => Math.floor(Math.random() * 0x10000).toString(16).padStart(4, "0");
+  bru.setVar("runId3", `${hex()}${hex()}-${hex()}-4${hex().slice(1)}-8${hex().slice(1)}-${hex()}${hex()}${hex()}`);
+}

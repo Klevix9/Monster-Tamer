@@ -1,0 +1,26 @@
+meta {
+  name: US-18 Start with a malformed body
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{baseUrl}}/encounters/river-ambush/runs
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "team": "x"
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.error: eq invalid_request
+}

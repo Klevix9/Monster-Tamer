@@ -1,0 +1,25 @@
+meta {
+  name: Returning player: the collection is still there
+  type: http
+  seq: 43
+}
+
+get {
+  url: {{baseUrl}}/collection
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token2}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the same monsters as before", function () {
+    expect(res.body.length).to.equal(bru.getVar("status") === "success" ? 4 : 3);
+  });
+}

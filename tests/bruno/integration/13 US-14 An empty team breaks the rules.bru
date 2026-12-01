@@ -1,0 +1,28 @@
+meta {
+  name: US-14 An empty team breaks the rules
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/teams
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "name": "Empty",
+    "members": []
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body.valid: eq false
+  res.body.violations[0].rule: eq team_size
+}

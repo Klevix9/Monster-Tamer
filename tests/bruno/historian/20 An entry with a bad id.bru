@@ -1,0 +1,20 @@
+meta {
+  name: An entry with a bad id
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{baseUrl}}/history/not-a-uuid
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 400
+  res.body.error: eq invalid_request
+}

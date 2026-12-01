@@ -1,0 +1,21 @@
+meta {
+  name: Change profile without token
+  type: http
+  seq: 24
+}
+
+patch {
+  url: {{baseUrl}}/me
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "avatar": "default"
+  }
+}
+
+assert {
+  res.status: eq 401
+}

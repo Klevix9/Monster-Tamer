@@ -1,0 +1,20 @@
+meta {
+  name: US-10 The monster catalogue
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/monsters
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.length: eq 15
+}

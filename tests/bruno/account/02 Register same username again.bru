@@ -1,0 +1,23 @@
+meta {
+  name: Register same username again
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "{{user}}",
+    "password": "{{pw}}"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.error: eq username_taken
+}

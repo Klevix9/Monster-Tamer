@@ -1,0 +1,20 @@
+meta {
+  name: An entry of another player
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{baseUrl}}/history/{{runId4}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 403
+  res.body.error: eq forbidden
+}

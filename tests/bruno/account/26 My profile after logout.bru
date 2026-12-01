@@ -1,0 +1,20 @@
+meta {
+  name: My profile after logout
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{baseUrl}}/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 401
+  res.body.error: eq unauthorized
+}

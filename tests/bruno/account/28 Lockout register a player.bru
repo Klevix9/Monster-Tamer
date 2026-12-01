@@ -1,0 +1,26 @@
+meta {
+  name: Lockout: register a player
+  type: http
+  seq: 28
+}
+
+post {
+  url: {{baseUrl}}/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "{{lockuser}}",
+    "password": "{{pw}}"
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:pre-request {
+  bru.setVar("lockuser", "lock" + Date.now().toString(36));
+}

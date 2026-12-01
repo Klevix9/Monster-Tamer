@@ -1,0 +1,22 @@
+meta {
+  name: US-17 One encounter
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/encounters/river-ambush
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.difficulty: eq easy
+  res.body.enemy_scale: eq 0.8
+  res.body.wild_monster_id: eq mon-005
+}

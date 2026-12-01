@@ -1,0 +1,15 @@
+meta {
+  name: Logout without token
+  type: http
+  seq: 27
+}
+
+post {
+  url: {{baseUrl}}/auth/logout
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
