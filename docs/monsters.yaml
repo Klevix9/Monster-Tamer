@@ -18,8 +18,6 @@ info:
     Encounter (get stats for the team and the wild monster).
 
 servers:
-  - url: http://127.0.0.1:4012
-    description: Prism mock server, for trying the API before the real service exists
   - url: https://localhost:8443
     description: API Gateway (player endpoints only, /internal is blocked)
   - url: https://monsters:5002

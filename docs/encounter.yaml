@@ -1,36 +1,38 @@
 openapi: 3.0.3
 info:
   title: Monster Tamers - Encounter service
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Available encounters, starting a run with a team, and resolving it.
-    Covers US-17, US-18, US-19, US-20 (US-21 abandon is green/optional).
+    Covers US-17, US-18, US-19, US-20 and US-21 (abandon, optional).
 
     A "run" is one attempt at an encounter by one player with one team.
 
     Lifecycle of a run:
       in_progress -> success | failure   (POST /runs/{run_id}/resolve)
-      in_progress -> expired             (not resolved within 10 minutes, counts as failure)
+      in_progress -> expired             (not resolved within 10 minutes, counts as a failure)
       in_progress -> abandoned           (POST /runs/{run_id}/abandon, optional US-21)
-    A player can have only one run in_progress at a time.
+    A player can have only one run in progress at a time (enforced by the database,
+    also for two requests at once).
 
-    The outcome is decided ONLY by this service, from the team snapshot taken at
-    start, the stats from the Monsters service and the encounter rules in
-    docs/game-rules.md. The client never sends an outcome, a reward or stats.
-    The random seed of each run is stored so every result can be recomputed.
+    The outcome is decided ONLY by this service, with the battle of docs/EncounterRules.md,
+    from the team snapshot taken at start (species stats from the Monsters service + the IVs
+    from Ownership). The client never sends an outcome, a reward or stats. The random seed
+    (16 letters and digits) is stored with each result, so it can be recomputed.
 
-    When a run ends, this service (not the client):
-      1. asks Ownership to add the reward on success (idempotent on run_id)
-      2. sends the result and team snapshot to Historian (idempotent on run_id)
-    If one of these calls fails, it is retried; the run keeps its result.
+    Durable completion. When a run is resolved, ONE atomic database update stores the
+    result (status, outcome, the reward to give). Only after that:
+      1. Ownership POST /internal/players/{id}/rewards adds the monster (idempotent on run_id)
+      2. Historian POST /internal/history records the run (idempotent on run_id)
+    If one of these calls fails, the run keeps its result and a background loop retries every
+    5 seconds (and GET /runs/{id} retries too). `reward.status` is `pending` until Ownership
+    confirmed, then `granted`. The history entry is sent after the reward is settled.
 
     Calls: Ownership GET /internal/players/{id}/teams/{team_id} and
     POST /internal/players/{id}/rewards, Monsters GET /internal/monsters,
     Historian POST /internal/history.
 
 servers:
-  - url: http://127.0.0.1:4013
-    description: Prism mock server, for trying the API before the real service exists
   - url: https://localhost:8443
     description: API Gateway
   - url: https://encounter:5003
@@ -50,7 +52,7 @@ paths:
         - oauth2: []
       responses:
         '200':
-          description: Available encounters. Empty list if there are none (not an error).
+          description: Available encounters. An empty list (not an error) if there are none.
           content:
             application/json:
               schema:
@@ -58,13 +60,14 @@ paths:
                 items:
                   $ref: '#/components/schemas/Encounter'
               example:
-                - encounter_id: river-ambush
-                  name: River ambush
-                  description: A wild Tidefin blocks the bridge.
-                  difficulty: 2
-                  wild_monster_id: tidefin
-                  reward_monster_id: tidefin
-                  max_team_size: 3
+                - encounter_id: dusk-hunt
+                  name: Dusk hunt
+                  description: A Duskfang stalks you at nightfall.
+                  difficulty: hard
+                  enemy_scale: 1.5
+                  wild_monster_id: mon-011
+                  reward_monster_id: mon-011
+                  max_team_size: 4
                   available: true
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -84,6 +87,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Encounter'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -94,8 +99,9 @@ paths:
       tags: [runs]
       summary: Start an encounter with one of my teams (US-18)
       description: |
-        Checks the team with Ownership (must be the player's and valid), takes a
-        snapshot of it with stats from the Monsters service, and starts a run.
+        Asks Ownership for the team (must be the player's and valid), copies it with its final
+        stats (species stat + IV) and the wild monster scaled by the difficulty, and starts a run.
+        Changing or deleting the team afterwards does not change the run.
       security:
         - oauth2: []
       parameters:
@@ -115,18 +121,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Run'
-              example:
-                run_id: 7e8f9a0b-1c2d-4e3f-8a4b-5c6d7e8f9a0b
-                encounter_id: river-ambush
-                status: in_progress
-                team:
-                  - owned_id: 9b2e4c1a-0f3d-4a7e-8c55-1d2b3c4d5e6f
-                    monster_id: flamepup
-                    stats: {hp: 40, attack: 55, defense: 30, speed: 70}
-                started_at: '2026-11-05T11:00:00Z'
-                expires_at: '2026-11-05T11:10:00Z'
         '400':
-          $ref: '#/components/responses/MalformedRequest'
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -139,13 +135,13 @@ paths:
                 error: forbidden
                 message: This team is not yours.
         '404':
-          description: Encounter or team does not exist
+          description: encounter_not_found or team_not_found
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Encounter not available, or the player already has a run in progress
+          description: The player already has a run in progress
           content:
             application/json:
               schema:
@@ -161,7 +157,9 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 error: invalid_team
-                message: A team has 1 to 3 monsters.
+                message: A team has 1 to 4 monsters, this one has 0.
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /runs/{run_id}:
     get:
@@ -178,6 +176,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Run'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -191,8 +191,8 @@ paths:
       summary: Resolve a run, the backend decides the outcome (US-19)
       description: |
         Takes NO request body. Any body (an outcome, a reward, stats) is rejected
-        with 400 and nothing changes (US-19 criterion 4, US-20 criterion 4).
-        Resolving a run that has already ended returns 409 and the result stays the same.
+        with 400 and nothing changes. Resolving a run that has already ended returns 409 and
+        the result stays the same. Resolving after the 10 minutes marks the run `expired`.
       security:
         - oauth2: []
       parameters:
@@ -206,22 +206,33 @@ paths:
                 $ref: '#/components/schemas/Run'
               example:
                 run_id: 7e8f9a0b-1c2d-4e3f-8a4b-5c6d7e8f9a0b
-                encounter_id: river-ambush
+                encounter_id: dusk-hunt
+                encounter_name: Dusk hunt
                 status: success
                 team:
                   - owned_id: 9b2e4c1a-0f3d-4a7e-8c55-1d2b3c4d5e6f
-                    monster_id: flamepup
-                    stats: {hp: 40, attack: 55, defense: 30, speed: 70}
-                started_at: '2026-11-05T11:00:00Z'
-                expires_at: '2026-11-05T11:10:00Z'
-                ended_at: '2026-11-05T11:01:30Z'
+                    monster_id: mon-001
+                    elements: [fire]
+                    ivs: {hp: 4, attack: 2, defence: 1}
+                    stats: {hp: 64, attack: 72, defence: 41}
+                wild:
+                  monster_id: mon-011
+                  elements: [dark]
+                  enemy_scale: 1.5
+                  stats: {hp: 98, attack: 135, defence: 75}
+                started_at: '2026-12-01T11:00:00Z'
+                expires_at: '2026-12-01T11:10:00Z'
+                ended_at: '2026-12-01T11:01:30Z'
                 outcome:
-                  team_score: 212
-                  encounter_score: 180
-                  seed: 48213
+                  seed: a1b2c3d4e5f60718
+                  won: true
+                  rounds: 9
+                  wild_hp_left: 0
+                  team_defeated: 2
                 reward:
-                  monster_id: tidefin
+                  monster_id: mon-011
                   owned_id: 4a1f7d2b-6c3e-4b8a-9d10-2e3f4a5b6c7d
+                  status: granted
         '400':
           description: The request had a body. Clients cannot send outcomes or stats.
           content:
@@ -238,7 +249,7 @@ paths:
         '404':
           $ref: '#/components/responses/RunNotFound'
         '409':
-          description: The run has already ended (resolved, expired or abandoned)
+          description: The run has already ended (run_already_ended) or its time is over (run_expired)
           content:
             application/json:
               schema:
@@ -262,6 +273,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Run'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -291,7 +304,7 @@ components:
   securitySchemes:
     oauth2:
       type: oauth2
-      description: Player token from the Account service (/auth/token)
+      description: Player token from the Account service (/auth/token), RS256 JWT
       flows:
         password:
           tokenUrl: /auth/token
@@ -305,7 +318,7 @@ components:
       schema:
         type: string
         pattern: '^[a-z0-9-]{1,40}$'
-      example: river-ambush
+      example: dusk-hunt
     RunId:
       name: run_id
       in: path
@@ -315,15 +328,15 @@ components:
         format: uuid
 
   responses:
-    MalformedRequest:
-      description: The request body is missing fields or has the wrong format
+    BadRequest:
+      description: Malformed input (bad id, missing or extra fields). The bad value is never echoed.
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
           example:
             error: invalid_request
-            message: team_id is required.
+            message: Invalid value for 'team_id'.
     Unauthorized:
       description: Missing, invalid or expired token
       content:
@@ -333,6 +346,15 @@ components:
           example:
             error: unauthorized
             message: Please log in again.
+    ServiceUnavailable:
+      description: Ownership or Monsters did not answer. Nothing was started, try again.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: service_unavailable
+            message: Please try again in a moment.
     NotFound:
       description: No encounter with this id
       content:
@@ -364,20 +386,23 @@ components:
   schemas:
     Stats:
       type: object
-      required: [hp, attack, defense, speed]
+      required: [hp, attack, defence]
       properties:
-        hp:
-          type: integer
-        attack:
-          type: integer
-        defense:
-          type: integer
-        speed:
-          type: integer
+        hp: {type: integer}
+        attack: {type: integer}
+        defence: {type: integer}
+
+    IVs:
+      type: object
+      required: [hp, attack, defence]
+      properties:
+        hp: {type: integer, minimum: 0, maximum: 10}
+        attack: {type: integer, minimum: 0, maximum: 10}
+        defence: {type: integer, minimum: 0, maximum: 10}
 
     Encounter:
       type: object
-      required: [encounter_id, name, description, difficulty, wild_monster_id, max_team_size, available]
+      required: [encounter_id, name, description, difficulty, enemy_scale, wild_monster_id, reward_monster_id, max_team_size, available]
       properties:
         encounter_id:
           type: string
@@ -386,16 +411,17 @@ components:
         description:
           type: string
         difficulty:
-          type: integer
-          minimum: 1
-          maximum: 5
+          type: string
+          enum: [easy, medium, hard, boss]
+        enemy_scale:
+          type: number
+          description: easy 0.8, medium 1.2, hard 1.5, boss 1.8 (docs/EncounterRules.md)
         wild_monster_id:
           type: string
           description: The wild monster faced, as in the Monsters service
         reward_monster_id:
           type: string
-          nullable: true
-          description: Monster granted on success, null if the encounter gives no reward
+          description: Monster granted on success (the wild monster)
         max_team_size:
           type: integer
         available:
@@ -412,55 +438,87 @@ components:
 
     SnapshotMember:
       type: object
-      required: [owned_id, monster_id, stats]
+      required: [owned_id, monster_id, elements, ivs, stats]
       properties:
-        owned_id:
-          type: string
-          format: uuid
-        monster_id:
-          type: string
+        owned_id: {type: string, format: uuid}
+        monster_id: {type: string}
+        elements:
+          type: array
+          items: {type: string}
+        ivs:
+          $ref: '#/components/schemas/IVs'
+        stats:
+          $ref: '#/components/schemas/Stats'
+
+    WildSnapshot:
+      type: object
+      required: [monster_id, elements, enemy_scale, stats]
+      properties:
+        monster_id: {type: string}
+        elements:
+          type: array
+          items: {type: string}
+        enemy_scale: {type: number}
         stats:
           $ref: '#/components/schemas/Stats'
 
     Outcome:
       type: object
-      required: [team_score, encounter_score, seed]
+      required: [seed, won, rounds, wild_hp_left, team_defeated]
       description: How the result was computed, so it can be explained and recomputed
       properties:
-        team_score:
-          type: integer
-        encounter_score:
-          type: integer
         seed:
+          type: string
+          pattern: '^[a-z0-9]{16}$'
+        won:
+          type: boolean
+        rounds:
           type: integer
+          minimum: 1
+          maximum: 50
+        wild_hp_left:
+          type: integer
+          description: Battle HP of the wild monster at the end (0 if it was defeated)
+        team_defeated:
+          type: integer
+          description: How many team monsters fainted
 
     Reward:
       type: object
-      required: [monster_id, owned_id]
+      required: [monster_id, owned_id, status]
       properties:
         monster_id:
           type: string
         owned_id:
           type: string
           format: uuid
+          nullable: true
+          description: Null while the reward is still pending
+        status:
+          type: string
+          enum: [pending, granted]
 
     Run:
       type: object
-      required: [run_id, encounter_id, status, team, started_at, expires_at]
+      required: [run_id, encounter_id, encounter_name, status, team, wild, started_at, expires_at]
       properties:
         run_id:
           type: string
           format: uuid
         encounter_id:
           type: string
+        encounter_name:
+          type: string
         status:
           type: string
           enum: [in_progress, success, failure, expired, abandoned]
         team:
           type: array
-          description: Snapshot of the team when the run started, with stats
+          description: Snapshot of the team when the run started, with final stats (species + IV)
           items:
             $ref: '#/components/schemas/SnapshotMember'
+        wild:
+          $ref: '#/components/schemas/WildSnapshot'
         started_at:
           type: string
           format: date-time

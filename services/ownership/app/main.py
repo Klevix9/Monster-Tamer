@@ -19,7 +19,7 @@ from .repository import (
     NewOwnedMonster, OwnedMonster, OwnershipRepository, PostgresOwnershipRepository, Team,
     init_schema,
 )
-from .rules import MAX_TEAMS, Violation, check_team
+from .rules import MAX_COLLECTION, MAX_TEAMS, Violation, check_team
 from .starters import StarterSource, ensure_starters
 
 logging.basicConfig(level=logging.INFO)
@@ -299,6 +299,9 @@ def internal_reward(
     existing = repo.reward_for_run(body.run_id)
     if existing is None:
         _grant(repo, monsters, player_id)
+        if len(repo.collection(player_id)) >= MAX_COLLECTION:
+            # US-12: a full collection gets no reward (the encounter result stays a success)
+            raise ApiError(409, "collection_full", f"The collection is full ({MAX_COLLECTION} monsters).")
         try:
             known = monsters.monster_exists(body.monster_id)
         except MonstersUnavailable as exc:

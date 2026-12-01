@@ -25,8 +25,6 @@ info:
     Called by: Account (starters) and Encounter (team snapshot, rewards).
 
 servers:
-  - url: http://127.0.0.1:4011
-    description: Prism mock server, for trying the API before the real service exists
   - url: https://localhost:8443
     description: API Gateway (player endpoints only, /internal is blocked)
   - url: https://ownership:5001
@@ -352,7 +350,7 @@ paths:
         run_id adds nothing and returns 200 with the same monster.
         Encounter works out the IVs and gender from its seed (docs/EncounterRules.md).
         A new player also gets the starters first.
-        Not done yet: "collection full -> no reward", the max collection size is still tbd.
+        A collection of 50 monsters is full: the answer is 409 collection_full and nothing is added.
         Only Encounter can call this. Players can never trigger it directly.
       security:
         - serviceToken: []
@@ -389,7 +387,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: This run_id already gave a reward to another player or another monster
+          description: |
+            run_already_rewarded (this run_id already gave a different reward) or
+            collection_full (the player already has 50 monsters, nothing is added)
           content:
             application/json:
               schema:

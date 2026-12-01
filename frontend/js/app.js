@@ -87,10 +87,19 @@ for (const [name, selector] of Object.entries({
 let current = screens.login;
 let trail = [];
 async function go(screen) {
-  current.hide();
-  trail.push(current);
+  const previous = current;
+  previous.hide();
   current = screen;
-  await screen.show();
+  try {
+    await screen.show();
+  } catch (error) {
+    // the new screen could not be built (a request failed): show the old one again, with the error
+    screen.hide();
+    current = previous;
+    previous.resume();
+    throw error;
+  }
+  trail.push(previous);
 }
 async function back(reload = false) {
   if (!trail.length) return;

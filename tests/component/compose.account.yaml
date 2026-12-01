@@ -1,0 +1,76 @@
+# Component test for account: the service alone, with its own database (no other service needed).
+# Start:  docker compose -f tests/component/compose.account.yaml up --build -d --wait
+# Stop:   docker compose -f tests/component/compose.account.yaml down
+# Bruno environment: account-component (https://localhost:6000)
+name: mt-account-component
+
+services:
+  account:
+    build: ../../services/account
+    ports:
+      - "6000:5000"
+    environment:
+      DB_HOST: account-db
+      DB_NAME: account
+      DB_USER: account
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      CA_FILE: /certs/ca.crt
+      JWT_PRIVATE_KEY_FILE: /run/secrets/jwt_private_key
+      JWT_ISSUER: monster-tamer-account
+      JWT_AUDIENCE: monster-tamer
+    secrets:
+      - source: account_db_password
+        target: db_password
+      - source: jwt_private_key
+        target: jwt_private_key
+    volumes:
+      - ../../certs/out/ca.crt:/certs/ca.crt:ro
+      - ../../certs/out/account.crt:/certs/service.crt:ro
+      - ../../certs/out/account.key:/certs/service.key:ro
+    depends_on:
+      account-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import ssl,urllib.request; urllib.request.urlopen('https://localhost:5000/health', context=ssl.create_default_context(cafile='/certs/ca.crt'), timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  # no named volume here, so every test run starts with an empty database
+  account-db:
+    image: postgres:18.6-alpine
+    user: postgres
+    environment:
+      POSTGRES_DB: account
+      POSTGRES_USER: account
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - source: account_db_password
+        target: db_password
+    volumes:
+      - ../../certs/out/account-db.crt:/certs/service.crt:ro
+      - ../../certs/out/account-db.key:/certs/service.key:ro
+      - ../../db/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        cp /certs/service.key /tmp/server.key && chmod 600 /tmp/server.key &&
+        exec docker-entrypoint.sh postgres
+        -c ssl=on
+        -c ssl_cert_file=/certs/service.crt
+        -c ssl_key_file=/tmp/server.key
+        -c ssl_min_protocol_version=TLSv1.2
+        -c hba_file=/etc/postgresql/pg_hba.conf
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "account", "-d", "account"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+secrets:
+  account_db_password:
+    file: ../../certs/out/account_db_password
+  jwt_private_key:
+    file: ../../certs/out/jwt_private.pem
