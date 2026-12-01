@@ -1,0 +1,20 @@
+meta {
+  name: US-17 An unknown encounter
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/encounters/nope
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.error: eq encounter_not_found
+}

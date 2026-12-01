@@ -1,0 +1,19 @@
+meta {
+  name: US-24 Another player cannot read my entry
+  type: http
+  seq: 37
+}
+
+get {
+  url: {{baseUrl}}/history/{{runId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{otherToken}}
+}
+
+assert {
+  res.status: eq 403
+}

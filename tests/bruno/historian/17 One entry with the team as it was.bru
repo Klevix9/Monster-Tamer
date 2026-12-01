@@ -1,0 +1,22 @@
+meta {
+  name: One entry with the team as it was
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{baseUrl}}/history/{{runId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.team[0].stats.hp: eq 64
+  res.body.outcome.seed: eq a1b2c3d4e5f60718
+  res.body.wild.enemy_scale: eq 1.5
+}

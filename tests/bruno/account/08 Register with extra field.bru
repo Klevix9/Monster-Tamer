@@ -1,0 +1,24 @@
+meta {
+  name: Register with extra field
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "extrafield",
+    "password": "Pikachu@12",
+    "admin": true
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.error: eq invalid_request
+}

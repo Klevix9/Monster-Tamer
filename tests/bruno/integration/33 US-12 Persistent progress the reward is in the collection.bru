@@ -1,0 +1,33 @@
+meta {
+  name: US-12 Persistent progress: the reward is in the collection
+  type: http
+  seq: 33
+}
+
+get {
+  url: {{baseUrl}}/collection
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("4 monsters after a win with the reward from the encounter, 3 after a loss", function () {
+    if (bru.getVar("status") === "success") {
+      expect(res.body.length).to.equal(4);
+      const reward = res.body.find(m => m.source === "encounter");
+      expect(reward.monster_id).to.equal("mon-005");
+      expect(reward.owned_id).to.equal(bru.getVar("rewardOwned"));
+      expect(reward.ivs.hp).to.be.within(0, 10);
+    } else {
+      expect(res.body.length).to.equal(3);
+    }
+  });
+}

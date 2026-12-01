@@ -1,0 +1,21 @@
+meta {
+  name: US-20 The run is in progress
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{baseUrl}}/runs/{{runId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq in_progress
+  res.body.outcome: isNull
+}

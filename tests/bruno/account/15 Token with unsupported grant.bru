@@ -1,0 +1,22 @@
+meta {
+  name: Token with unsupported grant
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/auth/token
+  body: formUrlEncoded
+  auth: none
+}
+
+body:form-urlencoded {
+  grant_type: client_credentials
+  username: {{user}}
+  password: {{pw}}
+}
+
+assert {
+  res.status: eq 400
+  res.body.error: eq unsupported_grant_type
+}

@@ -1,0 +1,40 @@
+meta {
+  name: US-19 Resolve: the server decides
+  type: http
+  seq: 30
+}
+
+post {
+  url: {{baseUrl}}/runs/{{runId}}/resolve
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("status", res.body.status);
+  bru.setVar("seed", res.body.outcome.seed);
+  bru.setVar("rewardOwned", res.body.reward ? res.body.reward.owned_id : "");
+}
+
+tests {
+  test("a win or a loss with a seed, and a reward only on a win", function () {
+    expect(["success", "failure"]).to.include(res.body.status);
+    expect(res.body.outcome.seed).to.have.lengthOf(16);
+    expect(res.body.outcome.rounds).to.be.within(1, 50);
+    expect(res.body.outcome.won).to.equal(res.body.status === "success");
+    if (res.body.status === "success") {
+      expect(res.body.reward.monster_id).to.equal("mon-005");
+      expect(res.body.reward.status).to.equal("granted");
+    } else {
+      expect(res.body.reward).to.equal(null);
+    }
+  });
+}

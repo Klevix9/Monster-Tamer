@@ -1,0 +1,26 @@
+meta {
+  name: A player cannot use someone else's team
+  type: http
+  seq: 26
+}
+
+post {
+  url: {{baseUrl}}/encounters/river-ambush/runs
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{otherToken}}
+}
+
+body:json {
+  {
+    "team_id": "{{teamId}}"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body.error: eq forbidden
+}

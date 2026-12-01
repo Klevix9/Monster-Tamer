@@ -1,0 +1,21 @@
+meta {
+  name: US-24 One history entry with the team as it was
+  type: http
+  seq: 35
+}
+
+get {
+  url: {{baseUrl}}/history/{{runId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.team.length: eq 3
+  res.body.outcome.seed: eq {{seed}}
+}

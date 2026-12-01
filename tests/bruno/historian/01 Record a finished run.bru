@@ -1,0 +1,39 @@
+meta {
+  name: Record a finished run
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/internal/history
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "run_id": "{{runId}}",
+    "player_id": "{{playerId}}",
+    "encounter_id": "dusk-hunt",
+    "encounter_name": "Dusk hunt",
+    "status": "success",
+    "team": [{"owned_id": "11111111-2222-4333-8444-555555555555", "monster_id": "mon-001", "elements": ["fire"],
+              "ivs": {"hp": 4, "attack": 2, "defence": 1}, "stats": {"hp": 64, "attack": 72, "defence": 41}}],
+    "wild": {"monster_id": "mon-011", "elements": ["dark"], "enemy_scale": 1.5, "stats": {"hp": 98, "attack": 135, "defence": 75}},
+    "outcome": {"seed": "a1b2c3d4e5f60718", "won": true, "rounds": 9, "wild_hp_left": 0, "team_defeated": 2},
+    "reward_monster_id": "mon-011",
+    "started_at": "2026-12-01T12:00:00+00:00",
+    "ended_at": "2026-12-01T12:05:00+00:00"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.status: eq success
+  res.body.reward_monster_id: eq mon-011
+}
+
+script:pre-request {
+  const hex = () => Math.floor(Math.random() * 0x10000).toString(16).padStart(4, "0");
+  bru.setVar("runId", `${hex()}${hex()}-${hex()}-4${hex().slice(1)}-8${hex().slice(1)}-${hex()}${hex()}${hex()}`);
+}

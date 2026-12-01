@@ -1,0 +1,23 @@
+meta {
+  name: Register with too short username
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "ab",
+    "password": "Pikachu@12"
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.error: eq invalid_username
+}

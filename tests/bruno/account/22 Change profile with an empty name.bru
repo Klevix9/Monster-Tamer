@@ -1,0 +1,26 @@
+meta {
+  name: Change profile with an empty name
+  type: http
+  seq: 22
+}
+
+patch {
+  url: {{baseUrl}}/me
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "display_name": ""
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.error: eq invalid_display_name
+}

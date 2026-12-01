@@ -1,0 +1,16 @@
+meta {
+  name: Internal endpoints are not reachable through the gateway
+  type: http
+  seq: 46
+}
+
+get {
+  url: {{baseUrl}}/internal/starters
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.error: eq not_found
+}

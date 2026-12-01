@@ -1,0 +1,20 @@
+meta {
+  name: US-19 The run is unchanged after the rejected request
+  type: http
+  seq: 29
+}
+
+get {
+  url: {{baseUrl}}/runs/{{runId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq in_progress
+}

@@ -1,0 +1,28 @@
+meta {
+  name: US-23 The history has the run
+  type: http
+  seq: 34
+}
+
+get {
+  url: {{baseUrl}}/history
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.length: eq 1
+  res.body[0].run_id: eq {{runId}}
+  res.body[0].encounter_name: eq River ambush
+}
+
+tests {
+  test("the history entry matches the result", function () {
+    expect(res.body[0].status).to.equal(bru.getVar("status"));
+  });
+}

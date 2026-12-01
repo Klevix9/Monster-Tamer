@@ -1,0 +1,26 @@
+meta {
+  name: US-18 Only one encounter at a time
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{baseUrl}}/encounters/pebble-path/runs
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "team_id": "{{teamId}}"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.error: eq run_in_progress
+}

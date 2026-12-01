@@ -1,0 +1,22 @@
+meta {
+  name: Second player registers
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{baseUrl}}/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "{{user2}}",
+    "password": "{{pw}}"
+  }
+}
+
+assert {
+  res.status: eq 201
+}
