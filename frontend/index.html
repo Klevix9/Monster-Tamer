@@ -1,30 +1,36 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
     <head>
+        <meta charset="utf-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1"/>
         <link rel="stylesheet" href="./style.css"/>
-        <title>Monster tamer</title>
+        <title>Monster Tamer</title>
     </head>
     <body>
         <div class="container">
+            <p id="message" class="hidden" role="alert"></p>
+
             <section id="login">
-                <h1>
-                    Monster Tamer
-                </h1>
-                <div class="login-input">
-                    <label for="usrname-ipt">Username:</label>
-                    <input name="usrname-ipt" id="usrname-ipt" type="text"/>
-                </div>
-                <div class="login-input">
-                    <label for="pwd-ipt">Password:</label>
-                    <input name="pwd-ipt" id="pwd-ipt" type="password"/>
-                </div>
-                <div>
-                    <button id="login-btn">Login</button>
-                    <button id="register-btn">Register</button>
-                </div>
+                <h1>Monster Tamer</h1>
+                <form id="login-form" class="login-form">
+                    <div class="login-input">
+                        <label for="usrname-ipt">Username:</label>
+                        <input name="usrname-ipt" id="usrname-ipt" type="text" maxlength="20" autocomplete="username"/>
+                    </div>
+                    <div class="login-input">
+                        <label for="pwd-ipt">Password:</label>
+                        <input name="pwd-ipt" id="pwd-ipt" type="password" maxlength="128" autocomplete="current-password"/>
+                    </div>
+                    <p class="hint">3-20 letters, digits or _. Password: 8+ characters with a digit and a special character.</p>
+                    <div>
+                        <button id="login-btn" type="submit">Login</button>
+                        <button id="register-btn" type="button">Register</button>
+                    </div>
+                </form>
             </section>
 
             <section id="main">
+                <h2 id="welcome"></h2>
                 <div>
                     <button id="coll-btn">Collection</button>
                     <button id="team-btn">Teams</button>
@@ -38,51 +44,53 @@
 
             <section id="collection">
                 <button class="back-btn">&lt;- back</button>
-                <table id="coll-tab">
-                </table>
+                <h2>My monsters</h2>
+                <div id="coll-grid" class="grid"></div>
             </section>
 
             <section id="monster-details">
                 <button class="back-btn">&lt;- back</button>
-                <div class="img-container">
-                </div>
-                <div class="name-container">
-                </div>
-                <div class="stats-container">
-                </div>
+                <div class="img-container"></div>
+                <h2 class="name-container"></h2>
+                <table class="stats-container"></table>
             </section>
 
             <section id="teams">
                 <button class="back-btn">&lt;- back</button>
+                <h2>My teams</h2>
                 <button id="new-team-btn">New team</button>
-                <table id="team-table">
-                </table>
+                <div id="team-list" class="list"></div>
             </section>
 
             <section id="team-editor">
                 <div>
                     <button class="back-btn">&lt;- back</button>
                     <button id="save-team-btn">Save</button>
+                    <button id="activate-team-btn">Make active</button>
+                    <button id="delete-team-btn">Delete</button>
                 </div>
-                <input type="text" id="team-name-ipt"/>
-                <table id="team-selector-table">
-                </table>
+                <label for="team-name-ipt">Team name</label>
+                <input type="text" id="team-name-ipt" maxlength="30"/>
+                <p class="hint" id="team-hint"></p>
+                <div id="team-selector" class="grid"></div>
             </section>
 
             <section id="encounters">
                 <button class="back-btn">&lt;- back</button>
+                <h2>Encounters</h2>
+                <label for="encounter-team-selector">Send this team:</label>
                 <select id="encounter-team-selector"></select>
-                <table id="encounters-table"></table>
+                <div id="encounters-list" class="list"></div>
             </section>
 
             <section id="history">
                 <button class="back-btn">&lt;- back</button>
-                <table id="history-table"></table>
+                <h2>History</h2>
+                <div id="history-list" class="list"></div>
             </section>
 
             <section id="encounter-resolution">
-                <div id="resolution-text">
-                </div>
+                <div id="resolution-text"></div>
                 <button class="back-and-reload">&lt;- back</button>
             </section>
         </div>
