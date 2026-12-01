@@ -279,7 +279,13 @@ def test_internal_team_check(client, repo):
     body = response.json()
     assert body["valid"] is True
     assert body["player_id"] == str(player)
-    assert body["members"] == team["members"]
+    # same members in the same order, now with the IVs and gender encounter needs
+    assert [(m["owned_id"], m["monster_id"]) for m in body["members"]] == \
+        [(m["owned_id"], m["monster_id"]) for m in team["members"]]
+    for member in body["members"]:
+        assert set(member["ivs"]) == {"hp", "attack", "defence"}
+        assert all(0 <= v <= 10 for v in member["ivs"].values())
+        assert member["gender"] in ("male", "female")
 
 
 def test_internal_team_check_wrong_player_is_403(client, repo):

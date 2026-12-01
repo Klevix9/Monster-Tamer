@@ -331,6 +331,8 @@ paths:
                 members:
                   - owned_id: 9b2e4c1a-0f3d-4a7e-8c55-1d2b3c4d5e6f
                     monster_id: mon-001
+                    ivs: {hp: 5, attack: 5, defence: 5}
+                    gender: female
                 valid: true
                 violations: []
         '403':
@@ -607,8 +609,21 @@ components:
           format: uuid
         members:
           type: array
+          description: In team order, with the IVs the encounter battle needs
           items:
-            $ref: '#/components/schemas/TeamMember'
+            type: object
+            required: [owned_id, monster_id, ivs, gender]
+            properties:
+              owned_id: {type: string, format: uuid}
+              monster_id: {type: string}
+              ivs:
+                type: object
+                required: [hp, attack, defence]
+                properties:
+                  hp: {type: integer, minimum: 0, maximum: 10}
+                  attack: {type: integer, minimum: 0, maximum: 10}
+                  defence: {type: integer, minimum: 0, maximum: 10}
+              gender: {type: string, enum: [male, female]}
         valid:
           type: boolean
         violations:

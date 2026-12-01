@@ -121,10 +121,18 @@ class ValidationResult(BaseModel):
     violations: list[ViolationOut]
 
 
+class FighterOut(BaseModel):
+    # a team member with what the encounter service needs to fight: IVs and gender
+    owned_id: uuid.UUID
+    monster_id: str
+    ivs: IVs
+    gender: Literal["male", "female"]
+
+
 class TeamCheckOut(BaseModel):
     team_id: uuid.UUID
     player_id: uuid.UUID
-    members: list[TeamMemberOut]
+    members: list[FighterOut]
     valid: bool
     violations: list[ViolationOut]
 
@@ -248,9 +256,16 @@ def internal_team_check(player_id: PlayerIdPath, team_id: TeamIdPath, repo: Repo
     team = _my_team(repo, team_id, player_id)
     members = [m.owned_id for m in team.members]
     result = _result(_check(repo, player_id, members))
+    owned = {m.owned_id: m for m in repo.collection(player_id)}
+    fighters = [
+        FighterOut(owned_id=m.owned_id, monster_id=m.monster_id, gender=owned[m.owned_id].gender,
+                   ivs=IVs(hp=owned[m.owned_id].iv_hp, attack=owned[m.owned_id].iv_attack,
+                           defence=owned[m.owned_id].iv_defence))
+        for m in team.members if m.owned_id in owned
+    ]
     return TeamCheckOut(
         team_id=team.team_id, player_id=team.player_id,
-        members=_team_out(team).members, valid=result.valid, violations=result.violations,
+        members=fighters, valid=result.valid, violations=result.violations,
     )
 
 
