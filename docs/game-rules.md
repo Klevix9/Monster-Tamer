@@ -3,7 +3,7 @@
 ### Player rules:
 
 1. A player must have a minimum of 1 monster tamed at a time.  
-2. A player can have a maximum of ...(tbd) monsters tamed at the same time.  
+2. A player can have a maximum of 50 monsters at the same time. With a full collection an encounter can still be won, but the reward is skipped.  
 3. A new player gets the 3 starter monsters once: Flameling (mon-001), Aquaris (mon-002) and Stonehorn (mon-003). They get them the first time they open their collection, all with IVs 5/5/5 so everyone starts the same.  
 4. 
 
@@ -40,6 +40,7 @@
 | `TEAM_MIN_SIZE` | 1 monster | US-14, 15, 16 |  |
 | `TEAM_MAX_SIZE` | 4 monsters | US-14, 15, 16 |  |
 | `TEAM_ALLOW_DUPLICATE_MONSTER` | no | US-14, 16 | The same particular monster can’t appear twice in one team |
+| `MAX_COLLECTION` | 50 monsters | US-12 | Full collection: no reward (Ownership answers 409 `collection_full`) |
 | `MAX_SAVED_TEAMS` | 3 per player | US-14 | 1 active, 2 non-active |
 | `STARTER_MONSTER_COUNT` | 3, all starters, granted once | US-06 | mon-001, mon-002, mon-003 (`is_starter` in seed); IVs 5/5/5 |
 | `COLLECTION_ALLOW_DUPLICATES` | yes, shown as separate entries | US-09 | Can multiple instances of the same “species” be caught |

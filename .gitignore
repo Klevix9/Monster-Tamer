@@ -11,3 +11,7 @@ __pycache__/
 .venv/
 venv/
 .DS_Store
+
+# Locust output
+tests/locust/results/
+locust-results*

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 TEAM_MIN_SIZE = 1
 TEAM_MAX_SIZE = 4
 MAX_TEAMS = 3
+MAX_COLLECTION = 50  # MAX_COLLECTION in docs/game-rules.md: a full collection gets no more rewards
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,215 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+
+  # -------------------------------------------------------------------------
+  # One run per service: tests, static analysis, dependency check, image scan.
+  # -------------------------------------------------------------------------
+  service:
+    name: ${{ matrix.service }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [monsters, account, ownership, encounter, historian]
+    defaults:
+      run:
+        working-directory: services/${{ matrix.service }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Test with the same Python as the service image: read it from the Dockerfile
+      # (FROM python:X.Y.Z-...), so the two can never drift apart.
+      - name: Read the Python version from the Dockerfile
+        id: py
+        run: echo "version=$(sed -n 's/^FROM python:\([0-9.]*\)-.*/\1/p' Dockerfile | head -n 1)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ steps.py.outputs.version }}
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Unit tests
+        run: python -m pytest -q
+
+      - name: Static analysis (bandit)
+        run: bandit -r app -ll
+
+      - name: Dependency vulnerabilities (pip-audit)
+        run: pip-audit -r requirements.txt
+
+      # monsters also needs the seed folder
+      - name: Build image
+        run: docker build --build-context seed=../../seed -t monster-tamers/${{ matrix.service }}:ci .
+
+      - name: Image vulnerabilities (Trivy)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: monster-tamers/${{ matrix.service }}:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+  # -------------------------------------------------------------------------
+  # The gateway image gets the same scan.
+  # -------------------------------------------------------------------------
+  gateway:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t monster-tamers/gateway:ci gateway
+
+      - name: Image vulnerabilities (Trivy)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: monster-tamers/gateway:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+  # -------------------------------------------------------------------------
+  # The frontend image (static files + nginx) gets the same scan.
+  # -------------------------------------------------------------------------
+  frontend:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t monster-tamers/frontend:ci frontend
+
+      - name: Image vulnerabilities (Trivy)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: monster-tamers/frontend:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+  # -------------------------------------------------------------------------
+  # Component tests (Bruno): one service alone with its own database.
+  # Same command as in the README: bash tests/run-component.sh <service>
+  # -------------------------------------------------------------------------
+  component:
+    name: component ${{ matrix.service }}
+    runs-on: ubuntu-24.04
+    needs: [service]
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [monsters, ownership, account, historian]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"  # only runs tools/dev_token.py, not part of any image
+
+      - name: Install token tool dependencies
+        run: pip install PyJWT==2.15.0 cryptography==50.0.1
+
+      - name: Generate certificates
+        run: bash certs/generate-certs.sh
+
+      - name: Run the Bruno component tests
+        run: bash tests/run-component.sh ${{ matrix.service }}
+
+  # -------------------------------------------------------------------------
+  # Smoke + integration: start the real stack, call it through the gateway,
+  # run the Bruno integration collection and a short Locust run.
+  # -------------------------------------------------------------------------
+  integration:
+    runs-on: ubuntu-24.04
+    needs: [service, gateway]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"  # tools/dev_token.py and Locust, not part of any image
+
+      - name: Install tool dependencies
+        run: pip install PyJWT==2.15.0 cryptography==50.0.1 -r tests/locust/requirements.txt
+
+      - name: Generate certificates
+        run: bash certs/generate-certs.sh
+
+      - name: Start the backend
+        run: docker compose up --build --detach --wait --wait-timeout 180
+
+      - name: Call the gateway
+        run: |
+          set -e
+          CA="--cacert certs/out/ca.crt"
+          CURL="curl --fail --silent --show-error $CA"
+          status() { curl --silent --output /dev/null --write-out "%{http_code}" $CA "$@"; }
+          $CURL https://localhost:8443/health
+
+          # register and log in for real
+          $CURL -H "Content-Type: application/json" -d '{"username":"ci_smoke","password":"Pikachu@12"}' \
+            https://localhost:8443/auth/register | jq -e '.username == "ci_smoke"'
+          TOKEN=$($CURL -d "grant_type=password&username=ci_smoke&password=Pikachu%4012" \
+            https://localhost:8443/auth/token | jq -r .access_token)
+          AUTH="Authorization: Bearer $TOKEN"
+
+          # monsters: no token -> 401; with token the exact values of a known monster
+          test "$(status https://localhost:8443/monsters)" = "401"
+          count=$($CURL -H "$AUTH" https://localhost:8443/monsters | jq length)
+          test "$count" = "$(jq length seed/monsters.json)"
+          $CURL -H "$AUTH" https://localhost:8443/monsters/mon-001 \
+            | jq -e '.id == "mon-001" and .name == "Flameling" and .stats.hp == 60 and .stats.attack == 70 and .stats.defence == 40'
+          type=$($CURL -H "$AUTH" --output /dev/null --write-out "%{content_type}" https://localhost:8443/monsters/mon-001/image)
+          test "$type" = "image/png"
+          # a malformed id is a 400, an unknown one a 404
+          test "$(status -H "$AUTH" https://localhost:8443/monsters/BAD_ID)" = "400"
+          test "$(status -H "$AUTH" https://localhost:8443/monsters/mon-999)" = "404"
+
+          # internal paths are blocked by the gateway
+          test "$(status https://localhost:8443/internal/monsters)" = "404"
+          test "$(status -X POST https://localhost:8443/internal/history)" = "404"
+
+          # the other services answer for real (no more 501)
+          first=$($CURL -H "$AUTH" https://localhost:8443/collection)
+          echo "$first" | jq -e '[.[].monster_id] == ["mon-001","mon-002","mon-003"]'
+          test "$(status https://localhost:8443/encounters)" = "401"
+          $CURL -H "$AUTH" https://localhost:8443/encounters | jq -e 'length >= 5'
+          $CURL -H "$AUTH" https://localhost:8443/history | jq -e '. == []'
+
+      - name: Bruno integration tests through the gateway
+        run: bash tests/run-integration.sh
+
+      - name: Locust performance test (short run, fails on any error)
+        run: >
+          locust -f tests/locust/locustfile.py --headless -u 10 -r 5 -t 20s
+          --host https://localhost:8443 --csv locust-results
+
+      - name: Show logs if something failed
+        if: failure()
+        run: docker compose logs
+
+      - name: Stop
+        if: always()
+        run: docker compose down --volumes
+
+  # -------------------------------------------------------------------------
+  # docs/ci/ci.yml must be a copy of this file (the hand-in asks for it).
+  # -------------------------------------------------------------------------
+  docs-copy:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: docs/ci/ci.yml is up to date
+        run: diff .github/workflows/ci.yml docs/ci/ci.yml

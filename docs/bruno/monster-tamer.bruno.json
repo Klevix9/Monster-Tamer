@@ -1,0 +1,6199 @@
+{
+  "name": "Monster Tamer",
+  "version": "1",
+  "items": [
+    {
+      "type": "folder",
+      "name": "monsters",
+      "seq": 1,
+      "items": [
+        {
+          "type": "http-request",
+          "name": "List monsters",
+          "seq": 1,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/monsters",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.length",
+                "value": "eq 15",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "List monsters without token",
+          "seq": 2,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/monsters",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq unauthorized",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Filter by element",
+          "seq": 3,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/monsters?element=dark",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.length",
+                "value": "gt 0",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Filter by unknown element",
+          "seq": 4,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/monsters?element=lava",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_request",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Get Flameling",
+          "seq": 5,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/monsters/mon-001",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.name",
+                "value": "eq Flameling",
+                "enabled": true
+              },
+              {
+                "name": "res.body.stats.hp",
+                "value": "eq 60",
+                "enabled": true
+              },
+              {
+                "name": "res.body.stats.attack",
+                "value": "eq 70",
+                "enabled": true
+              },
+              {
+                "name": "res.body.stats.defence",
+                "value": "eq 40",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Get unknown monster",
+          "seq": 6,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/monsters/does-not-exist",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 404",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq monster_not_found",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Get monster with bad id",
+          "seq": 7,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/monsters/BAD_ID",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_request",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Get monster image",
+          "seq": 8,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/monsters/mon-001/image",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              }
+            ],
+            "tests": "test(\"is a png\", function () {\n  expect(res.getHeader(\"content-type\")).to.equal(\"image/png\");\n});",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Get image of unknown monster",
+          "seq": 9,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/monsters/does-not-exist/image",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 404",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        }
+      ]
+    },
+    {
+      "type": "folder",
+      "name": "monsters internal",
+      "seq": 2,
+      "items": [
+        {
+          "type": "http-request",
+          "name": "Several monsters",
+          "seq": 1,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/internal/monsters?ids=mon-002,mon-001,mon-002",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.length",
+                "value": "eq 3",
+                "enabled": true
+              },
+              {
+                "name": "res.body[0].id",
+                "value": "eq mon-002",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Unknown monster id",
+          "seq": 2,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/internal/monsters?ids=mon-001,ghostcat",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 404",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq monster_not_found",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Too many ids",
+          "seq": 3,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/internal/monsters?ids=mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001,mon-001",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Missing ids",
+          "seq": 4,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/internal/monsters",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Starters",
+          "seq": 5,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/internal/starters",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.length",
+                "value": "eq 3",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        }
+      ]
+    },
+    {
+      "type": "folder",
+      "name": "ownership",
+      "seq": 3,
+      "items": [
+        {
+          "type": "http-request",
+          "name": "Collection without token",
+          "seq": 1,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/collection",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq unauthorized",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "My collection",
+          "seq": 2,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/collection",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {
+              "res": "bru.setVar(\"ownedId\", res.body[0].owned_id);\nbru.setVar(\"ownedId2\", res.body[1].owned_id);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.length",
+                "value": "gte 3",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Validate a good team",
+          "seq": 3,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/teams/validate",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"name\": \"Check\",\n  \"members\": [\n    \"{{ownedId}}\"\n  ]\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.valid",
+                "value": "eq true",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Validate a broken team",
+          "seq": 4,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/teams/validate",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"name\": \"Check\",\n  \"members\": [\n    \"{{ownedId}}\",\n    \"{{ownedId}}\"\n  ]\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.valid",
+                "value": "eq false",
+                "enabled": true
+              },
+              {
+                "name": "res.body.violations[0].rule",
+                "value": "eq duplicate_member",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Validate without token",
+          "seq": 5,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/teams/validate",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"name\": \"Check\",\n  \"members\": [\n    \"{{ownedId}}\"\n  ]\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Create team",
+          "seq": 6,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/teams",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"name\": \"Bruno team\",\n  \"members\": [\n    \"{{ownedId}}\"\n  ]\n}",
+              "mode": "json"
+            },
+            "script": {
+              "res": "bru.setVar(\"teamId\", res.body.team_id);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              },
+              {
+                "name": "res.body.name",
+                "value": "eq \"Bruno team\"",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Create broken team",
+          "seq": 7,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/teams",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"name\": \"Too small\",\n  \"members\": []\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 422",
+                "enabled": true
+              },
+              {
+                "name": "res.body.violations[0].rule",
+                "value": "eq team_size",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "List my teams",
+          "seq": 8,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/teams",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.length",
+                "value": "gte 1",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Get my team",
+          "seq": 9,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/teams/{{teamId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.team_id",
+                "value": "eq {{teamId}}",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Get unknown team",
+          "seq": 10,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/teams/00000000-0000-4000-8000-000000000000",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 404",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq team_not_found",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Get team of another player",
+          "seq": 11,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/teams/{{teamId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{otherToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 403",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq forbidden",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Update team",
+          "seq": 12,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/teams/{{teamId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"name\": \"Bruno team 2\",\n  \"members\": [\n    \"{{ownedId}}\",\n    \"{{ownedId2}}\"\n  ]\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.name",
+                "value": "eq \"Bruno team 2\"",
+                "enabled": true
+              },
+              {
+                "name": "res.body.members.length",
+                "value": "eq 2",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Update team with broken team",
+          "seq": 13,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/teams/{{teamId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"name\": \"Bad\",\n  \"members\": [\n    \"00000000-0000-4000-8000-000000000001\"\n  ]\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 422",
+                "enabled": true
+              },
+              {
+                "name": "res.body.violations[0].rule",
+                "value": "eq not_owned",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Activate team",
+          "seq": 14,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/teams/{{teamId}}/activate",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.active",
+                "value": "eq true",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Activate unknown team",
+          "seq": 15,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/teams/00000000-0000-4000-8000-000000000000/activate",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 404",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Delete team of another player",
+          "seq": 16,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/teams/{{teamId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{otherToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 403",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Delete team",
+          "seq": 17,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/teams/{{teamId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 204",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Delete team again",
+          "seq": 18,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/teams/{{teamId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 404",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        }
+      ]
+    },
+    {
+      "type": "folder",
+      "name": "ownership internal",
+      "seq": 4,
+      "items": [
+        {
+          "type": "http-request",
+          "name": "Starters for a new player",
+          "seq": 1,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/internal/players/{{newPlayerId}}/starters",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {
+              "req": "const uuid = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n    const r = Math.random() * 16 | 0;\n    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);\n  });\nbru.setVar(\"newPlayerId\", uuid());"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              },
+              {
+                "name": "res.body.length",
+                "value": "eq 3",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Starters again",
+          "seq": 2,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/internal/players/{{newPlayerId}}/starters",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.length",
+                "value": "eq 3",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Starters with bad player id",
+          "seq": 3,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/internal/players/not-a-uuid/starters",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Reward",
+          "seq": 4,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/internal/players/{{playerId}}/rewards",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"run_id\": \"{{runId}}\",\n  \"monster_id\": \"mon-011\",\n  \"ivs\": {\n    \"hp\": 0,\n    \"attack\": 10,\n    \"defence\": 1\n  },\n  \"gender\": \"female\"\n}",
+              "mode": "json"
+            },
+            "script": {
+              "req": "const uuid = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n    const r = Math.random() * 16 | 0;\n    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);\n  });\nbru.setVar(\"runId\", uuid());",
+              "res": "bru.setVar(\"rewardOwnedId\", res.body.owned_id);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              },
+              {
+                "name": "res.body.monster_id",
+                "value": "eq mon-011",
+                "enabled": true
+              },
+              {
+                "name": "res.body.source",
+                "value": "eq encounter",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Same reward again",
+          "seq": 5,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/internal/players/{{playerId}}/rewards",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"run_id\": \"{{runId}}\",\n  \"monster_id\": \"mon-011\",\n  \"ivs\": {\n    \"hp\": 0,\n    \"attack\": 10,\n    \"defence\": 1\n  },\n  \"gender\": \"female\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.owned_id",
+                "value": "eq {{rewardOwnedId}}",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Reward unknown monster",
+          "seq": 6,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/internal/players/{{playerId}}/rewards",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"run_id\": \"{{runId2}}\",\n  \"monster_id\": \"ghostcat\",\n  \"ivs\": {\n    \"hp\": 0,\n    \"attack\": 0,\n    \"defence\": 0\n  },\n  \"gender\": \"male\"\n}",
+              "mode": "json"
+            },
+            "script": {
+              "req": "const uuid = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n    const r = Math.random() * 16 | 0;\n    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);\n  });\nbru.setVar(\"runId2\", uuid());"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 404",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq monster_not_found",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Reward with bad body",
+          "seq": 7,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/internal/players/{{playerId}}/rewards",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"run_id\": \"not-a-uuid\",\n  \"monster_id\": \"mon-011\",\n  \"ivs\": {\n    \"hp\": 11,\n    \"attack\": 0,\n    \"defence\": 0\n  },\n  \"gender\": \"other\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_request",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Make a team for the check",
+          "seq": 8,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/teams",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"name\": \"Check team\",\n  \"members\": [\n    \"{{rewardOwnedId}}\"\n  ]\n}",
+              "mode": "json"
+            },
+            "script": {
+              "res": "bru.setVar(\"checkTeamId\", res.body.team_id);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Team check",
+          "seq": 9,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/internal/players/{{playerId}}/teams/{{checkTeamId}}",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.valid",
+                "value": "eq true",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Team check for the wrong player",
+          "seq": 10,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/internal/players/{{newPlayerId}}/teams/{{checkTeamId}}",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 403",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Delete the check team",
+          "seq": 11,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/teams/{{checkTeamId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 204",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        }
+      ]
+    },
+    {
+      "type": "folder",
+      "name": "account",
+      "seq": 5,
+      "items": [
+        {
+          "type": "http-request",
+          "name": "Register",
+          "seq": 1,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"{{user}}\",\n  \"password\": \"{{pw}}\"\n}",
+              "mode": "json"
+            },
+            "script": {
+              "req": "bru.setVar(\"user\", \"bruno\" + Date.now().toString(36));\nbru.setVar(\"pw\", \"Pikachu@12\");",
+              "res": "bru.setVar(\"playerId\", res.body.id);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              },
+              {
+                "name": "res.body.username",
+                "value": "eq {{user}}",
+                "enabled": true
+              },
+              {
+                "name": "res.body.display_name",
+                "value": "eq {{user}}",
+                "enabled": true
+              },
+              {
+                "name": "res.body.avatar",
+                "value": "eq default",
+                "enabled": true
+              }
+            ],
+            "tests": "test(\"the password is never returned\", function () {\n  expect(JSON.stringify(res.body)).to.not.include(bru.getVar(\"pw\"));\n  expect(res.body).to.not.have.property(\"password\");\n});",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Register same username again",
+          "seq": 2,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"{{user}}\",\n  \"password\": \"{{pw}}\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 409",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq username_taken",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Register with weak password",
+          "seq": 3,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"weakpw\",\n  \"password\": \"short1!\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_password",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Register password without digit",
+          "seq": 4,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"weakpw\",\n  \"password\": \"NoDigitsHere!\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_password",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Register with bad username",
+          "seq": 5,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"bad name;\",\n  \"password\": \"Pikachu@12\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_username",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Register with too short username",
+          "seq": 6,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"ab\",\n  \"password\": \"Pikachu@12\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_username",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Register with missing password",
+          "seq": 7,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"nopassword\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_request",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Register with extra field",
+          "seq": 8,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"extrafield\",\n  \"password\": \"Pikachu@12\",\n  \"admin\": true\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_request",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Login with JSON",
+          "seq": 9,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"{{user}}\",\n  \"password\": \"{{pw}}\"\n}",
+              "mode": "json"
+            },
+            "script": {
+              "res": "bru.setVar(\"token\", res.body.access_token);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.token_type",
+                "value": "eq bearer",
+                "enabled": true
+              },
+              {
+                "name": "res.body.expires_in",
+                "value": "eq 3600",
+                "enabled": true
+              }
+            ],
+            "tests": "test(\"the token is an RS256 JWT with the player id as sub\", function () {\n  const decode = (part) => JSON.parse(Buffer.from(part.replace(/-/g, \"+\").replace(/_/g, \"/\"), \"base64\").toString());\n  const parts = res.body.access_token.split(\".\");\n  const header = decode(parts[0]);\n  const claims = decode(parts[1]);\n  expect(header.alg).to.equal(\"RS256\");\n  expect(claims.sub).to.equal(bru.getVar(\"playerId\"));\n  expect(claims.exp - claims.iat).to.equal(3600);\n});",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Login with wrong password",
+          "seq": 10,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"{{user}}\",\n  \"password\": \"Wrong@12345\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_credentials",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Login with unknown user gives the same answer",
+          "seq": 11,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"nobody-here\",\n  \"password\": \"Pikachu@12\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_credentials",
+                "enabled": true
+              },
+              {
+                "name": "res.body.message",
+                "value": "eq Invalid username or password.",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Login with missing password",
+          "seq": 12,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"x\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_request",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Token with the password grant",
+          "seq": 13,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/token",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "formUrlEncoded": [
+                {
+                  "name": "grant_type",
+                  "value": "password",
+                  "enabled": true
+                },
+                {
+                  "name": "username",
+                  "value": "{{user}}",
+                  "enabled": true
+                },
+                {
+                  "name": "password",
+                  "value": "{{pw}}",
+                  "enabled": true
+                }
+              ],
+              "mode": "formUrlEncoded"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.token_type",
+                "value": "eq bearer",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Token with wrong password",
+          "seq": 14,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/token",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "formUrlEncoded": [
+                {
+                  "name": "grant_type",
+                  "value": "password",
+                  "enabled": true
+                },
+                {
+                  "name": "username",
+                  "value": "{{user}}",
+                  "enabled": true
+                },
+                {
+                  "name": "password",
+                  "value": "Wrong@12345",
+                  "enabled": true
+                }
+              ],
+              "mode": "formUrlEncoded"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_grant",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Token with unsupported grant",
+          "seq": 15,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/token",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "formUrlEncoded": [
+                {
+                  "name": "grant_type",
+                  "value": "client_credentials",
+                  "enabled": true
+                },
+                {
+                  "name": "username",
+                  "value": "{{user}}",
+                  "enabled": true
+                },
+                {
+                  "name": "password",
+                  "value": "{{pw}}",
+                  "enabled": true
+                }
+              ],
+              "mode": "formUrlEncoded"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq unsupported_grant_type",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Token with missing fields",
+          "seq": 16,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/token",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "formUrlEncoded": [
+                {
+                  "name": "grant_type",
+                  "value": "password",
+                  "enabled": true
+                }
+              ],
+              "mode": "formUrlEncoded"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_request",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "My profile",
+          "seq": 17,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/me",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.username",
+                "value": "eq {{user}}",
+                "enabled": true
+              },
+              {
+                "name": "res.body.id",
+                "value": "eq {{playerId}}",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "My profile without token",
+          "seq": 18,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/me",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq unauthorized",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "My profile with a garbage token",
+          "seq": 19,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/me",
+            "headers": [
+              {
+                "name": "Authorization",
+                "value": "Bearer not.a.token",
+                "enabled": true
+              }
+            ],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq unauthorized",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Change display name and avatar",
+          "seq": 20,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/me",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"display_name\": \"Ash Ketchum\",\n  \"avatar\": \"avatar_03\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.display_name",
+                "value": "eq Ash Ketchum",
+                "enabled": true
+              },
+              {
+                "name": "res.body.avatar",
+                "value": "eq avatar_03",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Change profile with a bad avatar",
+          "seq": 21,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/me",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"avatar\": \"../../etc/passwd\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_avatar",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Change profile with an empty name",
+          "seq": 22,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/me",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"display_name\": \"\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_display_name",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "A failed change keeps the old values",
+          "seq": 23,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/me",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.display_name",
+                "value": "eq Ash Ketchum",
+                "enabled": true
+              },
+              {
+                "name": "res.body.avatar",
+                "value": "eq avatar_03",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Change profile without token",
+          "seq": 24,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/me",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"avatar\": \"default\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Logout",
+          "seq": 25,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/logout",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 204",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "My profile after logout",
+          "seq": 26,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/me",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq unauthorized",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Logout without token",
+          "seq": 27,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/logout",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Lockout: register a player",
+          "seq": 28,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"{{lockuser}}\",\n  \"password\": \"{{pw}}\"\n}",
+              "mode": "json"
+            },
+            "script": {
+              "req": "bru.setVar(\"lockuser\", \"lock\" + Date.now().toString(36));"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Lockout: wrong password 1",
+          "seq": 29,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"{{lockuser}}\",\n  \"password\": \"Wrong@12345\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_credentials",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Lockout: wrong password 2",
+          "seq": 30,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"{{lockuser}}\",\n  \"password\": \"Wrong@12345\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_credentials",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Lockout: wrong password 3",
+          "seq": 31,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"{{lockuser}}\",\n  \"password\": \"Wrong@12345\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_credentials",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Lockout: wrong password 4",
+          "seq": 32,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"{{lockuser}}\",\n  \"password\": \"Wrong@12345\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_credentials",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Lockout: fifth wrong password locks the account",
+          "seq": 33,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"{{lockuser}}\",\n  \"password\": \"Wrong@12345\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 429",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq too_many_attempts",
+                "enabled": true
+              }
+            ],
+            "tests": "test(\"Retry-After tells how long to wait (max 15 minutes)\", function () {\n  const wait = Number(res.headers[\"retry-after\"]);\n  expect(wait).to.be.within(1, 900);\n});",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Lockout: even the right password is refused",
+          "seq": 34,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"{{lockuser}}\",\n  \"password\": \"{{pw}}\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 429",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq too_many_attempts",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Lockout: the OAuth2 token endpoint is locked too",
+          "seq": 35,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/token",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "formUrlEncoded": [
+                {
+                  "name": "grant_type",
+                  "value": "password",
+                  "enabled": true
+                },
+                {
+                  "name": "username",
+                  "value": "{{lockuser}}",
+                  "enabled": true
+                },
+                {
+                  "name": "password",
+                  "value": "{{pw}}",
+                  "enabled": true
+                }
+              ],
+              "mode": "formUrlEncoded"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 429",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq too_many_attempts",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        }
+      ]
+    },
+    {
+      "type": "folder",
+      "name": "historian",
+      "seq": 6,
+      "items": [
+        {
+          "type": "http-request",
+          "name": "Record a finished run",
+          "seq": 1,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/internal/history",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"run_id\": \"{{runId}}\",\n  \"player_id\": \"{{playerId}}\",\n  \"encounter_id\": \"dusk-hunt\",\n  \"encounter_name\": \"Dusk hunt\",\n  \"status\": \"success\",\n  \"team\": [{\"owned_id\": \"11111111-2222-4333-8444-555555555555\", \"monster_id\": \"mon-001\", \"elements\": [\"fire\"],\n            \"ivs\": {\"hp\": 4, \"attack\": 2, \"defence\": 1}, \"stats\": {\"hp\": 64, \"attack\": 72, \"defence\": 41}}],\n  \"wild\": {\"monster_id\": \"mon-011\", \"elements\": [\"dark\"], \"enemy_scale\": 1.5, \"stats\": {\"hp\": 98, \"attack\": 135, \"defence\": 75}},\n  \"outcome\": {\"seed\": \"a1b2c3d4e5f60718\", \"won\": true, \"rounds\": 9, \"wild_hp_left\": 0, \"team_defeated\": 2},\n  \"reward_monster_id\": \"mon-011\",\n  \"started_at\": \"2026-12-01T12:00:00+00:00\",\n  \"ended_at\": \"2026-12-01T12:05:00+00:00\"\n}",
+              "mode": "json"
+            },
+            "script": {
+              "req": "const hex = () => Math.floor(Math.random() * 0x10000).toString(16).padStart(4, \"0\");\nbru.setVar(\"runId\", `${hex()}${hex()}-${hex()}-4${hex().slice(1)}-8${hex().slice(1)}-${hex()}${hex()}${hex()}`);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              },
+              {
+                "name": "res.body.status",
+                "value": "eq success",
+                "enabled": true
+              },
+              {
+                "name": "res.body.reward_monster_id",
+                "value": "eq mon-011",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Record the same run again changes nothing",
+          "seq": 2,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/internal/history",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"run_id\": \"{{runId}}\",\n  \"player_id\": \"{{playerId}}\",\n  \"encounter_id\": \"dusk-hunt\",\n  \"encounter_name\": \"Dusk hunt\",\n  \"status\": \"success\",\n  \"team\": [{\"owned_id\": \"11111111-2222-4333-8444-555555555555\", \"monster_id\": \"mon-001\", \"elements\": [\"fire\"],\n            \"ivs\": {\"hp\": 4, \"attack\": 2, \"defence\": 1}, \"stats\": {\"hp\": 64, \"attack\": 72, \"defence\": 41}}],\n  \"wild\": {\"monster_id\": \"mon-011\", \"elements\": [\"dark\"], \"enemy_scale\": 1.5, \"stats\": {\"hp\": 98, \"attack\": 135, \"defence\": 75}},\n  \"outcome\": {\"seed\": \"a1b2c3d4e5f60718\", \"won\": true, \"rounds\": 9, \"wild_hp_left\": 0, \"team_defeated\": 2},\n  \"reward_monster_id\": \"mon-011\",\n  \"started_at\": \"2026-12-01T12:00:00+00:00\",\n  \"ended_at\": \"2026-12-01T12:05:00+00:00\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.run_id",
+                "value": "eq {{runId}}",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Record a different result for the same run",
+          "seq": 3,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/internal/history",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"run_id\": \"{{runId}}\",\n  \"player_id\": \"{{playerId}}\",\n  \"encounter_id\": \"dusk-hunt\",\n  \"encounter_name\": \"Dusk hunt\",\n  \"status\": \"failure\",\n  \"team\": [{\"owned_id\": \"11111111-2222-4333-8444-555555555555\", \"monster_id\": \"mon-001\", \"elements\": [\"fire\"],\n            \"ivs\": {\"hp\": 4, \"attack\": 2, \"defence\": 1}, \"stats\": {\"hp\": 64, \"attack\": 72, \"defence\": 41}}],\n  \"wild\": {\"monster_id\": \"mon-011\", \"elements\": [\"dark\"], \"enemy_scale\": 1.5, \"stats\": {\"hp\": 98, \"attack\": 135, \"defence\": 75}},\n  \"outcome\": {\"seed\": \"a1b2c3d4e5f60718\", \"won\": true, \"rounds\": 9, \"wild_hp_left\": 0, \"team_defeated\": 2},\n  \"reward_monster_id\": null,\n  \"started_at\": \"2026-12-01T12:00:00+00:00\",\n  \"ended_at\": \"2026-12-01T12:05:00+00:00\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 409",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq conflict",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Record a second, older run",
+          "seq": 4,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/internal/history",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"run_id\": \"{{runId2}}\",\n  \"player_id\": \"{{playerId}}\",\n  \"encounter_id\": \"dusk-hunt\",\n  \"encounter_name\": \"Dusk hunt\",\n  \"status\": \"failure\",\n  \"team\": [{\"owned_id\": \"11111111-2222-4333-8444-555555555555\", \"monster_id\": \"mon-001\", \"elements\": [\"fire\"],\n            \"ivs\": {\"hp\": 4, \"attack\": 2, \"defence\": 1}, \"stats\": {\"hp\": 64, \"attack\": 72, \"defence\": 41}}],\n  \"wild\": {\"monster_id\": \"mon-011\", \"elements\": [\"dark\"], \"enemy_scale\": 1.5, \"stats\": {\"hp\": 98, \"attack\": 135, \"defence\": 75}},\n  \"outcome\": {\"seed\": \"a1b2c3d4e5f60718\", \"won\": true, \"rounds\": 9, \"wild_hp_left\": 0, \"team_defeated\": 2},\n  \"reward_monster_id\": null,\n  \"started_at\": \"2026-12-01T12:00:00+00:00\",\n  \"ended_at\": \"2026-12-01T11:00:00+00:00\"\n}",
+              "mode": "json"
+            },
+            "script": {
+              "req": "const hex = () => Math.floor(Math.random() * 0x10000).toString(16).padStart(4, \"0\");\nbru.setVar(\"runId2\", `${hex()}${hex()}-${hex()}-4${hex().slice(1)}-8${hex().slice(1)}-${hex()}${hex()}${hex()}`);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Record an expired run (no outcome)",
+          "seq": 5,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/internal/history",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"run_id\": \"{{runId3}}\",\n  \"player_id\": \"{{playerId}}\",\n  \"encounter_id\": \"dusk-hunt\",\n  \"encounter_name\": \"Dusk hunt\",\n  \"status\": \"expired\",\n  \"team\": [{\"owned_id\": \"11111111-2222-4333-8444-555555555555\", \"monster_id\": \"mon-001\", \"elements\": [\"fire\"],\n            \"ivs\": {\"hp\": 4, \"attack\": 2, \"defence\": 1}, \"stats\": {\"hp\": 64, \"attack\": 72, \"defence\": 41}}],\n  \"wild\": {\"monster_id\": \"mon-011\", \"elements\": [\"dark\"], \"enemy_scale\": 1.5, \"stats\": {\"hp\": 98, \"attack\": 135, \"defence\": 75}},\n  \"outcome\": null,\n  \"reward_monster_id\": null,\n  \"started_at\": \"2026-12-01T12:00:00+00:00\",\n  \"ended_at\": \"2026-12-01T10:00:00+00:00\"\n}",
+              "mode": "json"
+            },
+            "script": {
+              "req": "const hex = () => Math.floor(Math.random() * 0x10000).toString(16).padStart(4, \"0\");\nbru.setVar(\"runId3\", `${hex()}${hex()}-${hex()}-4${hex().slice(1)}-8${hex().slice(1)}-${hex()}${hex()}${hex()}`);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Record a run of another player",
+          "seq": 6,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/internal/history",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"run_id\": \"{{runId4}}\",\n  \"player_id\": \"{{otherPlayerId}}\",\n  \"encounter_id\": \"dusk-hunt\",\n  \"encounter_name\": \"Dusk hunt\",\n  \"status\": \"success\",\n  \"team\": [{\"owned_id\": \"11111111-2222-4333-8444-555555555555\", \"monster_id\": \"mon-001\", \"elements\": [\"fire\"],\n            \"ivs\": {\"hp\": 4, \"attack\": 2, \"defence\": 1}, \"stats\": {\"hp\": 64, \"attack\": 72, \"defence\": 41}}],\n  \"wild\": {\"monster_id\": \"mon-011\", \"elements\": [\"dark\"], \"enemy_scale\": 1.5, \"stats\": {\"hp\": 98, \"attack\": 135, \"defence\": 75}},\n  \"outcome\": {\"seed\": \"a1b2c3d4e5f60718\", \"won\": true, \"rounds\": 9, \"wild_hp_left\": 0, \"team_defeated\": 2},\n  \"reward_monster_id\": \"mon-011\",\n  \"started_at\": \"2026-12-01T12:00:00+00:00\",\n  \"ended_at\": \"2026-12-01T12:05:00+00:00\"\n}",
+              "mode": "json"
+            },
+            "script": {
+              "req": "const hex = () => Math.floor(Math.random() * 0x10000).toString(16).padStart(4, \"0\");\nbru.setVar(\"runId4\", `${hex()}${hex()}-${hex()}-4${hex().slice(1)}-8${hex().slice(1)}-${hex()}${hex()}${hex()}`);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Record with a wrong status",
+          "seq": 7,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/internal/history",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"run_id\": \"{{runId}}\",\n  \"player_id\": \"{{playerId}}\",\n  \"encounter_id\": \"dusk-hunt\",\n  \"encounter_name\": \"Dusk hunt\",\n  \"status\": \"won\",\n  \"team\": [{\"owned_id\": \"11111111-2222-4333-8444-555555555555\", \"monster_id\": \"mon-001\", \"elements\": [\"fire\"],\n            \"ivs\": {\"hp\": 4, \"attack\": 2, \"defence\": 1}, \"stats\": {\"hp\": 64, \"attack\": 72, \"defence\": 41}}],\n  \"wild\": {\"monster_id\": \"mon-011\", \"elements\": [\"dark\"], \"enemy_scale\": 1.5, \"stats\": {\"hp\": 98, \"attack\": 135, \"defence\": 75}},\n  \"outcome\": {\"seed\": \"a1b2c3d4e5f60718\", \"won\": true, \"rounds\": 9, \"wild_hp_left\": 0, \"team_defeated\": 2},\n  \"reward_monster_id\": \"mon-011\",\n  \"started_at\": \"2026-12-01T12:00:00+00:00\",\n  \"ended_at\": \"2026-12-01T12:05:00+00:00\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_request",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Record with an empty team",
+          "seq": 8,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/internal/history",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"run_id\": \"{{runId}}\",\n  \"player_id\": \"{{playerId}}\",\n  \"encounter_id\": \"dusk-hunt\",\n  \"encounter_name\": \"Dusk hunt\",\n  \"status\": \"success\",\n  \"team\": [],\n  \"wild\": {\"monster_id\": \"mon-011\", \"elements\": [\"dark\"], \"enemy_scale\": 1.5, \"stats\": {\"hp\": 98, \"attack\": 135, \"defence\": 75}},\n  \"outcome\": {\"seed\": \"a1b2c3d4e5f60718\", \"won\": true, \"rounds\": 9, \"wild_hp_left\": 0, \"team_defeated\": 2},\n  \"reward_monster_id\": \"mon-011\",\n  \"started_at\": \"2026-12-01T12:00:00+00:00\",\n  \"ended_at\": \"2026-12-01T12:05:00+00:00\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_request",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Record with a bad run id",
+          "seq": 9,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/internal/history",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"run_id\": \"not-a-uuid\",\n  \"player_id\": \"{{playerId}}\",\n  \"encounter_id\": \"dusk-hunt\",\n  \"encounter_name\": \"Dusk hunt\",\n  \"status\": \"success\",\n  \"team\": [{\"owned_id\": \"11111111-2222-4333-8444-555555555555\", \"monster_id\": \"mon-001\", \"elements\": [\"fire\"],\n            \"ivs\": {\"hp\": 4, \"attack\": 2, \"defence\": 1}, \"stats\": {\"hp\": 64, \"attack\": 72, \"defence\": 41}}],\n  \"wild\": {\"monster_id\": \"mon-011\", \"elements\": [\"dark\"], \"enemy_scale\": 1.5, \"stats\": {\"hp\": 98, \"attack\": 135, \"defence\": 75}},\n  \"outcome\": {\"seed\": \"a1b2c3d4e5f60718\", \"won\": true, \"rounds\": 9, \"wild_hp_left\": 0, \"team_defeated\": 2},\n  \"reward_monster_id\": \"mon-011\",\n  \"started_at\": \"2026-12-01T12:00:00+00:00\",\n  \"ended_at\": \"2026-12-01T12:05:00+00:00\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_request",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Record with a missing time zone",
+          "seq": 10,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/internal/history",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"run_id\": \"{{runId}}\",\n  \"player_id\": \"{{playerId}}\",\n  \"encounter_id\": \"dusk-hunt\",\n  \"encounter_name\": \"Dusk hunt\",\n  \"status\": \"success\",\n  \"team\": [{\"owned_id\": \"11111111-2222-4333-8444-555555555555\", \"monster_id\": \"mon-001\", \"elements\": [\"fire\"],\n            \"ivs\": {\"hp\": 4, \"attack\": 2, \"defence\": 1}, \"stats\": {\"hp\": 64, \"attack\": 72, \"defence\": 41}}],\n  \"wild\": {\"monster_id\": \"mon-011\", \"elements\": [\"dark\"], \"enemy_scale\": 1.5, \"stats\": {\"hp\": 98, \"attack\": 135, \"defence\": 75}},\n  \"outcome\": {\"seed\": \"a1b2c3d4e5f60718\", \"won\": true, \"rounds\": 9, \"wild_hp_left\": 0, \"team_defeated\": 2},\n  \"reward_monster_id\": \"mon-011\",\n  \"started_at\": \"2026-12-01T12:00:00+00:00\",\n  \"ended_at\": \"2026-12-01T12:05:00\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_request",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "My history, newest first",
+          "seq": 11,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/history",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.length",
+                "value": "eq 3",
+                "enabled": true
+              },
+              {
+                "name": "res.body[0].run_id",
+                "value": "eq {{runId}}",
+                "enabled": true
+              },
+              {
+                "name": "res.body[1].run_id",
+                "value": "eq {{runId2}}",
+                "enabled": true
+              },
+              {
+                "name": "res.body[2].status",
+                "value": "eq expired",
+                "enabled": true
+              }
+            ],
+            "tests": "test(\"only my entries, with the summary fields\", function () {\n  expect(res.body.map(e => e.run_id)).to.not.include(bru.getVar(\"runId4\"));\n  expect(Object.keys(res.body[0]).sort()).to.eql([\"encounter_id\", \"encounter_name\", \"ended_at\", \"reward_monster_id\", \"run_id\", \"status\"]);\n});",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "History paging",
+          "seq": 12,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/history?limit=1&offset=1",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.length",
+                "value": "eq 1",
+                "enabled": true
+              },
+              {
+                "name": "res.body[0].run_id",
+                "value": "eq {{runId2}}",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "History of a player without entries is empty",
+          "seq": 13,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/history",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{emptyToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.length",
+                "value": "eq 0",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "History with a bad limit",
+          "seq": 14,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/history?limit=0",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_request",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "History with a too big limit",
+          "seq": 15,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/history?limit=101",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_request",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "History without token",
+          "seq": 16,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/history",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq unauthorized",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "One entry with the team as it was",
+          "seq": 17,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/history/{{runId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.team[0].stats.hp",
+                "value": "eq 64",
+                "enabled": true
+              },
+              {
+                "name": "res.body.outcome.seed",
+                "value": "eq a1b2c3d4e5f60718",
+                "enabled": true
+              },
+              {
+                "name": "res.body.wild.enemy_scale",
+                "value": "eq 1.5",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "An entry of another player",
+          "seq": 18,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/history/{{runId4}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 403",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq forbidden",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "An unknown entry",
+          "seq": 19,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/history/00000000-0000-4000-8000-000000000000",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 404",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq not_found",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "An entry with a bad id",
+          "seq": 20,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/history/not-a-uuid",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_request",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "One entry without token",
+          "seq": 21,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/history/{{runId}}",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "The recorded result did not change",
+          "seq": 22,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/history/{{runId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.status",
+                "value": "eq success",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        }
+      ]
+    },
+    {
+      "type": "folder",
+      "name": "integration",
+      "seq": 7,
+      "items": [
+        {
+          "type": "http-request",
+          "name": "US-01 Register a player",
+          "seq": 1,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"{{user}}\",\n  \"password\": \"{{pw}}\"\n}",
+              "mode": "json"
+            },
+            "script": {
+              "req": "bru.setVar(\"user\", \"bruno\" + Date.now().toString(36));\nbru.setVar(\"user2\", \"bruno2\" + Date.now().toString(36).slice(-8));\nbru.setVar(\"pw\", \"Pikachu@12\");",
+              "res": "bru.setVar(\"playerId\", res.body.id);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              },
+              {
+                "name": "res.body.username",
+                "value": "eq {{user}}",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-01 Register with the same username",
+          "seq": 2,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"{{user}}\",\n  \"password\": \"{{pw}}\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 409",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq username_taken",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-01 Register with a weak password",
+          "seq": 3,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"weakpass\",\n  \"password\": \"abc\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_password",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-02 Login with a wrong password",
+          "seq": 4,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"{{user}}\",\n  \"password\": \"Wrong@12345\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_credentials",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-02 Login (OAuth2 password grant)",
+          "seq": 5,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/token",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "formUrlEncoded": [
+                {
+                  "name": "grant_type",
+                  "value": "password",
+                  "enabled": true
+                },
+                {
+                  "name": "username",
+                  "value": "{{user}}",
+                  "enabled": true
+                },
+                {
+                  "name": "password",
+                  "value": "{{pw}}",
+                  "enabled": true
+                }
+              ],
+              "mode": "formUrlEncoded"
+            },
+            "script": {
+              "res": "bru.setVar(\"token\", res.body.access_token);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.token_type",
+                "value": "eq bearer",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-05 Who am I",
+          "seq": 6,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/me",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.id",
+                "value": "eq {{playerId}}",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-05 A protected call without a token is refused",
+          "seq": 7,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/collection",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq unauthorized",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-06 First collection holds the three starters",
+          "seq": 8,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/collection",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {
+              "res": "bru.setVar(\"ownedIds\", JSON.stringify(res.body.map(m => m.owned_id)));"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.length",
+                "value": "eq 3",
+                "enabled": true
+              }
+            ],
+            "tests": "test(\"the starters are mon-001, mon-002 and mon-003 with IVs 5/5/5\", function () {\n  expect(res.body.map(m => m.monster_id).sort()).to.eql([\"mon-001\", \"mon-002\", \"mon-003\"]);\n  expect(res.body.every(m => m.source === \"starter\" && m.ivs.hp === 5 && m.ivs.attack === 5 && m.ivs.defence === 5)).to.equal(true);\n});",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-06 Asking again does not grant the starters twice",
+          "seq": 9,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/collection",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.length",
+                "value": "eq 3",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-10 The monster catalogue",
+          "seq": 10,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/monsters",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.length",
+                "value": "eq 15",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-11 One monster with its stats",
+          "seq": 11,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/monsters/mon-011",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.name",
+                "value": "eq Duskfang",
+                "enabled": true
+              },
+              {
+                "name": "res.body.stats.attack",
+                "value": "eq 90",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-14 Create a team with the three starters",
+          "seq": 12,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/teams",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"name\": \"Starters\",\n  \"members\": []\n}",
+              "mode": "json"
+            },
+            "script": {
+              "req": "const ids = JSON.parse(bru.getVar(\"ownedIds\"));\nreq.setBody({ name: \"Starters\", members: ids });",
+              "res": "bru.setVar(\"teamId\", res.body.team_id);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              },
+              {
+                "name": "res.body.name",
+                "value": "eq Starters",
+                "enabled": true
+              },
+              {
+                "name": "res.body.members.length",
+                "value": "eq 3",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-14 An empty team breaks the rules",
+          "seq": 13,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/teams",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"name\": \"Empty\",\n  \"members\": []\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 422",
+                "enabled": true
+              },
+              {
+                "name": "res.body.valid",
+                "value": "eq false",
+                "enabled": true
+              },
+              {
+                "name": "res.body.violations[0].rule",
+                "value": "eq team_size",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-17 List the encounters",
+          "seq": 14,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/encounters",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.length",
+                "value": "gte 5",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-17 One encounter",
+          "seq": 15,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/encounters/river-ambush",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.difficulty",
+                "value": "eq easy",
+                "enabled": true
+              },
+              {
+                "name": "res.body.enemy_scale",
+                "value": "eq 0.8",
+                "enabled": true
+              },
+              {
+                "name": "res.body.wild_monster_id",
+                "value": "eq mon-005",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-17 An unknown encounter",
+          "seq": 16,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/encounters/nope",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 404",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq encounter_not_found",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-18 Start with an unknown team",
+          "seq": 17,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/encounters/river-ambush/runs",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"team_id\": \"00000000-0000-4000-8000-000000000000\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 404",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq team_not_found",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-18 Start with a malformed body",
+          "seq": 18,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/encounters/river-ambush/runs",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"team\": \"x\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_request",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-18 Start river-ambush with my team",
+          "seq": 19,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/encounters/river-ambush/runs",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"team_id\": \"{{teamId}}\"\n}",
+              "mode": "json"
+            },
+            "script": {
+              "res": "bru.setVar(\"runId\", res.body.run_id);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              },
+              {
+                "name": "res.body.status",
+                "value": "eq in_progress",
+                "enabled": true
+              },
+              {
+                "name": "res.body.team.length",
+                "value": "eq 3",
+                "enabled": true
+              },
+              {
+                "name": "res.body.team[0].stats.hp",
+                "value": "eq 65",
+                "enabled": true
+              },
+              {
+                "name": "res.body.wild.stats.hp",
+                "value": "eq 52",
+                "enabled": true
+              }
+            ],
+            "tests": "test(\"the team is a snapshot with final stats (species + IV)\", function () {\n  const m = res.body.team.find(x => x.monster_id === \"mon-001\");\n  expect(m.stats).to.eql({ hp: 65, attack: 75, defence: 45 });\n});",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-18 Only one encounter at a time",
+          "seq": 20,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/encounters/pebble-path/runs",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"team_id\": \"{{teamId}}\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 409",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq run_in_progress",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-20 The run is in progress",
+          "seq": 21,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/runs/{{runId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.status",
+                "value": "eq in_progress",
+                "enabled": true
+              },
+              {
+                "name": "res.body.outcome",
+                "value": "isNull",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Second player registers",
+          "seq": 22,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"{{user2}}\",\n  \"password\": \"{{pw}}\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Second player logs in",
+          "seq": 23,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"{{user2}}\",\n  \"password\": \"{{pw}}\"\n}",
+              "mode": "json"
+            },
+            "script": {
+              "res": "bru.setVar(\"otherToken\", res.body.access_token);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "A player cannot read someone else's run",
+          "seq": 24,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/runs/{{runId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{otherToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 403",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq forbidden",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "A player cannot resolve someone else's run",
+          "seq": 25,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/runs/{{runId}}/resolve",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{otherToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 403",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "A player cannot use someone else's team",
+          "seq": 26,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/encounters/river-ambush/runs",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{otherToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"team_id\": \"{{teamId}}\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 403",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq forbidden",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "A player cannot read someone else's team",
+          "seq": 27,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/teams/{{teamId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{otherToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 403",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-19 The client cannot send an outcome",
+          "seq": 28,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/runs/{{runId}}/resolve",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"outcome\": \"success\",\n  \"reward\": \"mon-012\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq body_not_allowed",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-19 The run is unchanged after the rejected request",
+          "seq": 29,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/runs/{{runId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.status",
+                "value": "eq in_progress",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-19 Resolve: the server decides",
+          "seq": 30,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/runs/{{runId}}/resolve",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {
+              "res": "bru.setVar(\"status\", res.body.status);\nbru.setVar(\"seed\", res.body.outcome.seed);\nbru.setVar(\"rewardOwned\", res.body.reward ? res.body.reward.owned_id : \"\");"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              }
+            ],
+            "tests": "test(\"a win or a loss with a seed, and a reward only on a win\", function () {\n  expect([\"success\", \"failure\"]).to.include(res.body.status);\n  expect(res.body.outcome.seed).to.have.lengthOf(16);\n  expect(res.body.outcome.rounds).to.be.within(1, 50);\n  expect(res.body.outcome.won).to.equal(res.body.status === \"success\");\n  if (res.body.status === \"success\") {\n    expect(res.body.reward.monster_id).to.equal(\"mon-005\");\n    expect(res.body.reward.status).to.equal(\"granted\");\n  } else {\n    expect(res.body.reward).to.equal(null);\n  }\n});",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-19 Resolving again is refused",
+          "seq": 31,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/runs/{{runId}}/resolve",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 409",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq run_already_ended",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-20 The result stays the same",
+          "seq": 32,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/runs/{{runId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.outcome.seed",
+                "value": "eq {{seed}}",
+                "enabled": true
+              },
+              {
+                "name": "res.body.status",
+                "value": "eq {{status}}",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-12 Persistent progress: the reward is in the collection",
+          "seq": 33,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/collection",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              }
+            ],
+            "tests": "test(\"4 monsters after a win with the reward from the encounter, 3 after a loss\", function () {\n  if (bru.getVar(\"status\") === \"success\") {\n    expect(res.body.length).to.equal(4);\n    const reward = res.body.find(m => m.source === \"encounter\");\n    expect(reward.monster_id).to.equal(\"mon-005\");\n    expect(reward.owned_id).to.equal(bru.getVar(\"rewardOwned\"));\n    expect(reward.ivs.hp).to.be.within(0, 10);\n  } else {\n    expect(res.body.length).to.equal(3);\n  }\n});",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-23 The history has the run",
+          "seq": 34,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/history",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.length",
+                "value": "eq 1",
+                "enabled": true
+              },
+              {
+                "name": "res.body[0].run_id",
+                "value": "eq {{runId}}",
+                "enabled": true
+              },
+              {
+                "name": "res.body[0].encounter_name",
+                "value": "eq River ambush",
+                "enabled": true
+              }
+            ],
+            "tests": "test(\"the history entry matches the result\", function () {\n  expect(res.body[0].status).to.equal(bru.getVar(\"status\"));\n});",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-24 One history entry with the team as it was",
+          "seq": 35,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/history/{{runId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.team.length",
+                "value": "eq 3",
+                "enabled": true
+              },
+              {
+                "name": "res.body.outcome.seed",
+                "value": "eq {{seed}}",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-23 Another player has no history",
+          "seq": 36,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/history",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{otherToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.length",
+                "value": "eq 0",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-24 Another player cannot read my entry",
+          "seq": 37,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/history/{{runId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{otherToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 403",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-23 History without a token",
+          "seq": 38,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/history",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-21 Start another encounter",
+          "seq": 39,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/encounters/pebble-path/runs",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"team_id\": \"{{teamId}}\"\n}",
+              "mode": "json"
+            },
+            "script": {
+              "res": "bru.setVar(\"runId2\", res.body.run_id);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-21 Abandon it",
+          "seq": 40,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/runs/{{runId2}}/abandon",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.status",
+                "value": "eq abandoned",
+                "enabled": true
+              },
+              {
+                "name": "res.body.reward",
+                "value": "isNull",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-21 An abandoned run cannot be resolved",
+          "seq": 41,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/runs/{{runId2}}/resolve",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 409",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Returning player: log in again",
+          "seq": 42,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"{{user}}\",\n  \"password\": \"{{pw}}\"\n}",
+              "mode": "json"
+            },
+            "script": {
+              "res": "bru.setVar(\"token2\", res.body.access_token);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Returning player: the collection is still there",
+          "seq": 43,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/collection",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token2}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              }
+            ],
+            "tests": "test(\"the same monsters as before\", function () {\n  expect(res.body.length).to.equal(bru.getVar(\"status\") === \"success\" ? 4 : 3);\n});",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Returning player: the team is still there",
+          "seq": 44,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/teams",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token2}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.length",
+                "value": "eq 1",
+                "enabled": true
+              },
+              {
+                "name": "res.body[0].name",
+                "value": "eq Starters",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Returning player: the history is still there",
+          "seq": 45,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/history",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token2}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.length",
+                "value": "eq 2",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Internal endpoints are not reachable through the gateway",
+          "seq": 46,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/internal/starters",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 404",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq not_found",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Internal history cannot be written from outside",
+          "seq": 47,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/internal/history",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 404",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Logout",
+          "seq": 48,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/logout",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token2}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 204",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "A logged-out token no longer works",
+          "seq": 49,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/me",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token2}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        }
+      ]
+    }
+  ],
+  "environments": [
+    {
+      "name": "account-component",
+      "variables": [
+        {
+          "name": "baseUrl",
+          "value": "https://localhost:6000",
+          "enabled": true,
+          "secret": false,
+          "type": "text"
+        },
+        {
+          "name": "playerId",
+          "value": "",
+          "enabled": true,
+          "secret": false,
+          "type": "text"
+        },
+        {
+          "name": "token",
+          "value": "",
+          "enabled": true,
+          "secret": false,
+          "type": "text"
+        },
+        {
+          "name": "otherToken",
+          "value": "",
+          "enabled": true,
+          "secret": false,
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "historian-component",
+      "variables": [
+        {
+          "name": "baseUrl",
+          "value": "https://localhost:6004",
+          "enabled": true,
+          "secret": false,
+          "type": "text"
+        },
+        {
+          "name": "playerId",
+          "value": "",
+          "enabled": true,
+          "secret": false,
+          "type": "text"
+        },
+        {
+          "name": "otherPlayerId",
+          "value": "",
+          "enabled": true,
+          "secret": false,
+          "type": "text"
+        },
+        {
+          "name": "token",
+          "value": "",
+          "enabled": true,
+          "secret": false,
+          "type": "text"
+        },
+        {
+          "name": "emptyToken",
+          "value": "",
+          "enabled": true,
+          "secret": false,
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "integration",
+      "variables": [
+        {
+          "name": "baseUrl",
+          "value": "https://localhost:8443",
+          "enabled": true,
+          "secret": false,
+          "type": "text"
+        },
+        {
+          "name": "playerId",
+          "value": "",
+          "enabled": true,
+          "secret": false,
+          "type": "text"
+        },
+        {
+          "name": "token",
+          "value": "",
+          "enabled": true,
+          "secret": false,
+          "type": "text"
+        },
+        {
+          "name": "otherToken",
+          "value": "",
+          "enabled": true,
+          "secret": false,
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "monsters-component",
+      "variables": [
+        {
+          "name": "baseUrl",
+          "value": "https://localhost:6002",
+          "enabled": true,
+          "secret": false,
+          "type": "text"
+        },
+        {
+          "name": "playerId",
+          "value": "",
+          "enabled": true,
+          "secret": false,
+          "type": "text"
+        },
+        {
+          "name": "token",
+          "value": "",
+          "enabled": true,
+          "secret": false,
+          "type": "text"
+        },
+        {
+          "name": "otherToken",
+          "value": "",
+          "enabled": true,
+          "secret": false,
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "ownership-component",
+      "variables": [
+        {
+          "name": "baseUrl",
+          "value": "https://localhost:6001",
+          "enabled": true,
+          "secret": false,
+          "type": "text"
+        },
+        {
+          "name": "playerId",
+          "value": "",
+          "enabled": true,
+          "secret": false,
+          "type": "text"
+        },
+        {
+          "name": "token",
+          "value": "",
+          "enabled": true,
+          "secret": false,
+          "type": "text"
+        },
+        {
+          "name": "otherToken",
+          "value": "",
+          "enabled": true,
+          "secret": false,
+          "type": "text"
+        }
+      ]
+    }
+  ],
+  "brunoConfig": {
+    "version": "1",
+    "name": "Monster Tamer",
+    "type": "collection",
+    "ignore": [
+      "node_modules",
+      ".git"
+    ]
+  }
+}

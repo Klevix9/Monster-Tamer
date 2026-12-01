@@ -130,3 +130,17 @@ def test_missing_field_is_400(client):
 
 def test_bad_player_id_is_400(client):
     assert client.post("/internal/players/not-a-uuid/rewards", json=reward()).status_code == 400
+
+
+def test_full_collection_gets_no_reward_but_old_rewards_stay_repeatable(client, repo):
+    from app.rules import MAX_COLLECTION
+    player = uuid.uuid4()
+    first = reward()
+    assert give(client, player, first).status_code == 201
+    while len(repo.collection(player)) < MAX_COLLECTION:
+        repo.add(player, "mon-004")
+    refused = give(client, player, reward())
+    assert refused.status_code == 409 and refused.json()["error"] == "collection_full"
+    assert len(repo.collection(player)) == MAX_COLLECTION
+    # asking again for a reward that was already given still answers 200 (idempotent)
+    assert give(client, player, first).status_code == 200
