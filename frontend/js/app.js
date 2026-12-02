@@ -152,12 +152,12 @@ class Screen {
 
     async build() {}
 
-    async show() {
+    async buildAndShow() {
         await this.build()
-        this.resume()
+        this.show()
     }
 
-    resume() {
+    show() {
         this.element.classList.remove(["hidden"])
     }
 
@@ -182,7 +182,7 @@ class ScreenTransitions {
         }
         this.#navigation_locked = true;
         try {
-            await screen.show()
+            await screen.buildAndShow()
             this.#current_screen.hide()
             this.#history.push(this.#current_screen)
             this.#current_screen = screen
@@ -197,7 +197,7 @@ class ScreenTransitions {
         }
         this.#current_screen.hide()
         this.#current_screen = this.#history.pop()
-        this.#current_screen.resume()
+        this.#current_screen.show()
     }
 
     async previousReload() {
@@ -206,7 +206,7 @@ class ScreenTransitions {
         }
         this.#navigation_locked = true
         try {
-            await this.#history[this.#history.length-1].show()
+            await this.#history[this.#history.length-1].buildAndShow()
             this.#current_screen.hide()
             this.#current_screen = this.#history.pop()
         } finally {
@@ -235,7 +235,7 @@ let screens =
     bestiary             : new Screen("section#bestiary")
 }
 
-await screens.login.show();
+await screens.login.buildAndShow();
   
 let transitions = new ScreenTransitions(screens.login)
 document.querySelectorAll("button.back-btn").forEach((v)=>{v.addEventListener("click", ()=>{transitions.previous()})})
