@@ -150,10 +150,10 @@ class Screen {
         this[name] = this.element.querySelector(selector)
     }
 
-    async onShow() {}
+    async build() {}
 
     async show() {
-        await this.onShow()
+        await this.build()
         this.resume()
     }
 
@@ -363,7 +363,7 @@ screens.main.bestiary_btn.addEventListener("click", bestiary_btn_callback)
 /*COLLECTION SCREEN*/
 /*******************/
 screens.collection.set("table", "table#coll-tab")
-screens.collection.onShow = async function() {
+screens.collection.build = async function() {
     const collection = await proxy.getCollection()
 
     this.table.remove()
@@ -398,7 +398,7 @@ screens.monster_details.set("img_container","div.img-container")
 screens.monster_details.set("name_container","div.name-container")
 screens.monster_details.set("stats_container","div.stats-container")
 screens.monster_details.set_monster_id = function(id){this.monster_id = id}
-screens.monster_details.onShow = async function() {
+screens.monster_details.build = async function() {
     const monster = await proxy.getMonster(this.monster_id)
 
     this.img_container.remove()
@@ -432,7 +432,7 @@ screens.monster_details.onShow = async function() {
 /**************/
 screens.teams.set("new_team_btn", "button#new-team-btn")
 screens.teams.set("table", "table#team-table")
-screens.teams.onShow = async function() {
+screens.teams.build = async function() {
     const teams = await proxy.getTeams()
 
     this.table.remove()
@@ -484,7 +484,7 @@ screens.team_editor.set_team = function(team){
     }
 }
 
-screens.team_editor.onShow = async function() {
+screens.team_editor.build = async function() {
     const coll = await proxy.getCollection()
     this.team_name_ipt.value = this.team_name
 
@@ -543,7 +543,7 @@ screens.team_editor.save_btn.addEventListener("click", save_btn_callback.bind(sc
 /*HISTORY*/
 /*********/
 screens.history.set("table", "table#history-table")
-screens.history.onShow = async function(){
+screens.history.build = async function(){
     const hist = await proxy.getHistory()
 
     this.table.remove()
@@ -576,7 +576,7 @@ screens.history.onShow = async function(){
 /************/
 screens.encounters.set("table", "table#encounters-table")
 screens.encounters.set("selector", "select#encounter-team-selector")
-screens.encounters.onShow = async function() {
+screens.encounters.build = async function() {
     const teams      = await proxy.getTeams()
     const encounters = await proxy.getEncounters()
 
@@ -640,7 +640,7 @@ screens.encounter_resolution.set("text", "div#resolution-text")
 screens.encounter_resolution.set("backr_btn", "button.back-and-reload")
 screens.encounter_resolution.set_team_id      = function(team_id) {this.team_id = team_id}
 screens.encounter_resolution.set_encounter_id = function(enc_id) {this.encounter_id = enc_id}
-screens.encounter_resolution.onShow = async function() {
+screens.encounter_resolution.build = async function() {
     this.backr_btn.classList.add(["hidden"])
     this.backr_btn.disabled = true
 
@@ -666,7 +666,7 @@ screens.encounter_resolution.backr_btn.addEventListener("click", ()=>{try{transi
 /*BESTIARY*/
 /**********/
 screens.bestiary.set("table","table#bestiary-table")
-screens.bestiary.onShow = async function() {
+screens.bestiary.build = async function() {
     const monsters = await proxy.getMonsters()
 
     this.table.remove()
