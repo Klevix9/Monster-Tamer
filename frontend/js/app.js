@@ -15,6 +15,16 @@ function el(tag, { cls = [], text = "", attrs = {} } = {}, ...children) {
   return node;
 }
 
+// A card or row that acts like a button: clickable, reachable with Tab, and Enter/Space press it (US-31).
+function onActivate(node, handler) {
+  node.setAttribute("tabindex", "0");
+  node.setAttribute("role", "button");
+  node.addEventListener("click", handler);
+  node.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); handler(event); }
+  });
+}
+
 const messageBox = document.querySelector("#message");
 function say(text = "", ok = false) {
   messageBox.textContent = text;
@@ -246,7 +256,7 @@ function monsterCard(owned, onClick) {
     el("span", { cls: "tag", text: `IV ${owned.ivs.hp}/${owned.ivs.attack}/${owned.ivs.defence}` }),
     el("span", { cls: "tag", text: `${owned.gender}, ${owned.source}` }));
   image(owned.monster_id, 80).then((img) => card.prepend(img));
-  card.addEventListener("click", onClick);
+  onActivate(card, onClick);
   return card;
 }
 
@@ -316,7 +326,7 @@ screens.teams.onShow = async () => {
     const row = el("div", { cls: "row" },
       el("span", {}, el("b", { text: team.name }), " ", team.active ? el("span", { cls: "tag", text: "active" }) : ""),
       members);
-    row.addEventListener("click", guarded(() => openEditor(team)));
+    onActivate(row, guarded(() => openEditor(team)));
     return row;
   }));
 };
@@ -398,7 +408,7 @@ screens.encounters.onShow = async () => {
         el("br"), el("small", { text: enc.description }),
         el("br"), el("small", { text: `Wild: ${nameOf(enc.wild_monster_id)}. You win it if you win.` })));
     image(enc.wild_monster_id, 64).then((img) => row.append(img));
-    row.addEventListener("click", guarded(() => fight(enc)));
+    onActivate(row, guarded(() => fight(enc)));
     return row;
   }));
 };
@@ -616,7 +626,7 @@ screens.history.onShow = async () => {
       el("span", {}, el("b", { text: e.encounter_name }), " ", el("span", { cls: ["tag", e.status === "success" ? "win" : "lose"], text: e.status }),
         el("br"), el("small", { text: new Date(e.ended_at).toLocaleString() })));
     if (e.reward_monster_id) image(e.reward_monster_id, 48).then((img) => row.append(img));
-    row.addEventListener("click", guarded(() => showEntry(e.run_id)));
+    onActivate(row, guarded(() => showEntry(e.run_id)));
     return row;
   }));
 };

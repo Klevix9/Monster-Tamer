@@ -150,7 +150,7 @@ button:disabled { cursor: wait; opacity: 0.6; }
 /* US-31: what can be clicked reacts to the mouse and to the keyboard focus */
 button:hover:not(:disabled), .moves button:hover:not(:disabled) { filter: brightness(1.25); }
 .row:not(.friend):hover, .card:hover, .choice:hover { border-color: #ffd88c; background: rgba(255, 255, 255, 0.06); }
-button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #ffd88c; outline-offset: 2px; }
+button:focus-visible, input:focus-visible, select:focus-visible, .card:focus-visible, .row:focus-visible { outline: 3px solid #ffd88c; outline-offset: 2px; }
 
 /* US-32: loading line, shown when a request takes a while */
 .loading { margin: 4px auto; }
