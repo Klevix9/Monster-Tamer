@@ -2,7 +2,7 @@
 
 The rules are in docs/EncounterRules.md. A battle is played one turn at a time
 (US-22): the player picks a move for the active monster, the wild monster picks
-one too, and the faster one acts first. All randomness (hits, luck, the wild
+one too, and the player's monster always acts first. All randomness (hits, luck, the wild
 monster's choice) comes from the seed and the turn number, so the same seed and
 the same chosen moves always give the same battle. Auto-battle (/resolve) uses
 the same turn function and picks the player's moves with auto_move().
@@ -33,7 +33,7 @@ class Fighter:
     hp: int       # final HP (before x3)
     attack: int
     defence: int
-    speed: int = 0  # runs started before speed was copied have 0 on both sides: the team goes first
+    speed: int = 0  # kept in the snapshot, but the team always acts first
     moves: tuple[str, ...] = DEFAULT_MOVES
 
 
@@ -167,15 +167,11 @@ def play_turn(team: list[Fighter], wild: Fighter, state: BattleState, move_id: s
                                "fainted_in": list(state.fainted_in), "last_turn": []})
     s.turn += 1
     rnd = s.turn
-    order = [TEAM, WILD] if fighter.speed >= wild.speed else [WILD, TEAM]
     chosen = {TEAM: move_id, WILD: wild_move(wild, s.seed, rnd)}
-    acting = s.active  # if the wild monster knocks it out first, the next monster only comes in
     result = None
-    for side in order:
+    for side in (TEAM, WILD):  # the player's monster always acts first
         move = MOVES[chosen[side]]
         if side == TEAM:
-            if s.active != acting:
-                continue
             attacker, defender = team[s.active], wild
         else:
             attacker, defender = wild, team[s.active]

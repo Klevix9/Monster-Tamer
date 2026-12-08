@@ -50,7 +50,7 @@
 | `JWT_LIFETIME` | 60 min | US-05 | Expired login |
 | `ENCOUNTER_TIMEOUT` | 10 min without a turn | US-18, 19, 22 | An encounter with no turn or resolve for this long expires |
 | `MAX_TURNS` | 50 | US-19, 22 | No winner after 50 turns: the player loses |
-| `MOVES_PER_MONSTER` | 4 | US-22 | Chosen each turn; the faster monster acts first |
+| `MOVES_PER_MONSTER` | 4 | US-22 | Chosen each turn; the player's monster always acts first |
 | `MAX_ACTIVE_ENCOUNTERS` | 1 per player | US-18 |  |
 | `MONSTER_STATS` | HP, attack, defence, element(s), gender, IV(individual values) | US-11, 13 | Plus which stats US-13 lets players edit |
 |  |  |  |  |

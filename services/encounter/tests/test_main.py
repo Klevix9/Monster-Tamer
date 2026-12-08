@@ -11,7 +11,7 @@ OTHER = uuid.uuid4()
 # the worked example of docs/EncounterRules.md section 9
 EXAMPLE_TEAM = ["mon-001", "mon-002", "mon-003"]
 EXAMPLE_IVS = [(4, 2, 1), (1, 6, 3), (7, 0, 5)]
-WIN_SEED, LOSE_SEED = "a1b2c3d4e5f60004", "0123456789abcdef"
+WIN_SEED, LOSE_SEED = "a1b2c3d4e5f60004", "0000000000000005"
 
 
 def headers(player=PLAYER):
@@ -157,8 +157,8 @@ def test_resolve_win_gives_outcome_reward_and_history(client, world, monkeypatch
     assert response.status_code == 200
     run = response.json()
     assert run["status"] == "success" and run["ended_at"]
-    assert run["outcome"] == {"seed": WIN_SEED, "won": True, "rounds": 11, "wild_hp_left": 0, "team_defeated": 2,
-                              "moves": ["blaze-lunge"] * 4 + ["riptide"] * 4 + ["rockfall"] * 3}
+    assert run["outcome"] == {"seed": WIN_SEED, "won": True, "rounds": 6, "wild_hp_left": 0, "team_defeated": 1,
+                              "moves": ["blaze-lunge"] * 4 + ["riptide"] * 2}
     assert run["reward"]["monster_id"] == "mon-011" and run["reward"]["status"] == "granted"
     # Ownership got the reward with the IVs from the seed (EncounterRules section 7)
     given = world.ownership.rewards[uuid.UUID(run["run_id"])]
@@ -174,7 +174,7 @@ def test_resolve_win_gives_outcome_reward_and_history(client, world, monkeypatch
 def test_resolve_loss_has_no_reward(client, world, monkeypatch):
     run = play(client, world, LOSE_SEED, monkeypatch).json()
     assert run["status"] == "failure" and run["reward"] is None
-    assert run["outcome"]["won"] is False and run["outcome"]["wild_hp_left"] == 68
+    assert run["outcome"]["won"] is False and run["outcome"]["wild_hp_left"] == 58
     assert world.ownership.rewards == {} and world.ownership.reward_calls == 0
     entry = world.historian.entries[run["run_id"]]
     assert entry["status"] == "failure" and entry["reward_monster_id"] is None

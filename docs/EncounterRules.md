@@ -35,7 +35,7 @@ The battle uses these monster stats:
 - HP 
 - Attack
 - Defence
-- Speed (decides who acts first)
+- Speed (copied with the team, but it does not change the turn order)
 - Elements
 - Moves (up to 4 per species)
 Gender does not affect the battle.
@@ -83,10 +83,10 @@ Stronger moves miss more often. The element bonus (section 3) uses the **move's*
 2. Battle HP of a monster = final HP x 3.
 3. The player chooses one move of the active monster. A move it does not know is refused (422) and nothing changes.
 4. The wild monster chooses its move from the seed (label `<turn>:wild-move`).
-5. The faster monster acts first. On equal speed the team acts first.
+5. The player's monster always acts first, then the wild monster (if it is still standing).
 6. Each action: first the hit check (label `<turn>:<side>:hit`, hits if `U x 100 < accuracy`), then the damage.
 7. If the wild monster's HP reaches 0, the player wins at once.
-8. If the team monster's HP reaches 0, the next team monster comes in. It does not act in that turn.
+8. If the team monster's HP reaches 0, the next team monster comes in. It acts from the next turn.
 9. If all team monsters are defeated, the player loses.
 10. If there is no winner after 50 turns, the player loses.
 11. Every turn gives the player 10 more minutes (section 8).
@@ -156,30 +156,25 @@ The wild monster is Duskfang (Dark, speed 80), difficulty 1.5:
 | Aquaris | Water | 71/61/63 | 50 | 213 |
 | Stonehorn | Earth | 87/45/85 | 25 | 261 |
 
-Duskfang is faster than all of them, so it acts first every turn. Dark is neutral, so every bonus is x1.00 and auto-battle picks each monster's 75-power move.
+The team always acts first. Dark is neutral, so every bonus is x1.00 and auto-battle picks each monster's 75-power move.
 
 ### Seed `a1b2c3d4e5f60004` (auto-battle)
 
-| Turn | Duskfang | Team | HP after (team / Duskfang) |
+| Turn | Team | Duskfang | HP after (team / Duskfang) |
 |---:|---|---|---|
-| 1 | Shade Claw, 114 | Flameling: Blaze Lunge, 61 | 78 / 233 |
-| 2 | Rush misses | Blaze Lunge, 54 | 78 / 179 |
-| 3 | Night Bite misses | Blaze Lunge, 62 | 78 / 117 |
-| 4 | Void Pulse, 191: Flameling faints | (Aquaris comes in) | 213 / 117 |
-| 5 | Void Pulse misses | Aquaris: Riptide misses | 213 / 117 |
-| 6 | Night Bite, 122 | Riptide, 55 | 91 / 62 |
-| 7 | Shade Claw, 81 | Riptide, 55 | 10 / 7 |
-| 8 | Night Bite, 134: Aquaris faints | (Stonehorn comes in) | 261 / 7 |
-| 9 | Void Pulse, 118 | Stonehorn: Rockfall misses | 143 / 7 |
-| 10 | Rush misses | Rockfall misses | 143 / 7 |
-| 11 | Shade Claw, 81 | Rockfall, 34: Duskfang faints | 62 / 0 |
+| 1 | Flameling: Blaze Lunge, 61 | Shade Claw, 114 | 78 / 233 |
+| 2 | Blaze Lunge, 54 | Rush misses | 78 / 179 |
+| 3 | Blaze Lunge, 62 | Night Bite misses | 78 / 117 |
+| 4 | Blaze Lunge, 63 | Void Pulse, 191: Flameling faints, Aquaris comes in | 213 / 54 |
+| 5 | Aquaris: Riptide misses | Void Pulse misses | 213 / 54 |
+| 6 | Riptide, 55: Duskfang faints | (does not act) | 213 / 0 |
 
-The player wins in 11 turns and gets Duskfang with IVs 6/3/5, female.
+The player wins in 6 turns and gets Duskfang with IVs 6/3/5, female.
 
-### Seed `0123456789abcdef` (auto-battle)
+### Seed `0000000000000005` (auto-battle)
 
-Same team, same Duskfang, different luck: Flameling faints in turn 2, Aquaris in turn 5 and Stonehorn in turn 8. Duskfang still has 68 HP. The player loses and gets no reward.
+Same team, same Duskfang, different luck: Flameling faints in turn 3, Aquaris in turn 6 and Stonehorn in turn 9. Duskfang still has 58 HP. The player loses and gets no reward.
 
 ### Balance
 
-With the 3 starters (IVs 5/5/5) and auto-battle, over 2,000 seeds: easy and medium encounters are won almost always, hard ones about 20 to 27% of the time, the boss never. A team of caught rare monsters wins the hard ones about 95% of the time and the boss about 7%.
+With the 3 starters (IVs 5/5/5) and auto-battle, over 2,000 seeds: easy and medium encounters are always won, dusk-hunt about 88% and storm-coast about 75% of the time, the boss never. A team of the four strongest species wins every hard encounter and the boss about 89% of the time.

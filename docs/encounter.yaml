@@ -266,7 +266,7 @@ paths:
       summary: Play one turn of the battle with the chosen move (US-22, optional/green)
       description: |
         The player sends only the move of their active monster. The server plays the whole
-        turn: the faster monster acts first, the wild monster picks its own move, hits, misses
+        turn: the player's monster always acts first, the wild monster picks its own move, hits, misses
         and damage come from the run's secret seed and the turn number. A fainted team monster
         is replaced by the next one. When the wild monster or the whole team faints, or after
         50 turns, the run ends exactly like `/resolve` (outcome, reward, history).
@@ -452,7 +452,7 @@ components:
         hp: {type: integer}
         attack: {type: integer}
         defence: {type: integer}
-        speed: {type: integer, description: The faster monster acts first in a turn}
+        speed: {type: integer, description: Copied with the team; it does not change the turn order (the team always acts first)}
 
     IVs:
       type: object
