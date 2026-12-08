@@ -14,7 +14,7 @@ TEAM = [
     Fighter("mon-002", ("water",), 70 + 1, 55 + 6, 60 + 3, 50, tuple(moves_of("mon-002"))),
     Fighter("mon-003", ("earth",), 80 + 7, 45 + 0, 80 + 5, 25, tuple(moves_of("mon-003"))),
 ]
-WIN_SEED, LOSE_SEED = "a1b2c3d4e5f60004", "0123456789abcdef"
+WIN_SEED, LOSE_SEED = "a1b2c3d4e5f60004", "0000000000000005"
 
 
 def test_difficulty_scaling_example():
@@ -58,11 +58,11 @@ def test_random_values_come_from_the_seed():
 
 def test_worked_example_win():
     result = simulate(TEAM, DUSKFANG, WIN_SEED)
-    assert result.won and result.rounds == 11
-    assert result.defeated_in_round == [4, 8]  # Flameling in turn 4, Aquaris in turn 8
-    assert result.team_defeated == 2 and result.wild_hp_left == 0
+    assert result.won and result.rounds == 6
+    assert result.defeated_in_round == [4]  # Flameling in turn 4, Aquaris wins in turn 6
+    assert result.team_defeated == 1 and result.wild_hp_left == 0
     # auto-battle picks each monster's strongest expected move
-    assert result.moves == ["blaze-lunge"] * 4 + ["riptide"] * 4 + ["rockfall"] * 3
+    assert result.moves == ["blaze-lunge"] * 4 + ["riptide"] * 2
 
 
 def test_worked_example_reward_rolls():
@@ -72,9 +72,9 @@ def test_worked_example_reward_rolls():
 
 def test_worked_example_loss():
     result = simulate(TEAM, DUSKFANG, LOSE_SEED)
-    assert not result.won and result.rounds == 8
-    assert result.defeated_in_round == [2, 5, 8]
-    assert result.wild_hp_left == 68
+    assert not result.won and result.rounds == 9
+    assert result.defeated_in_round == [3, 6, 9]
+    assert result.wild_hp_left == 58
 
 
 def test_same_seed_same_result():
@@ -113,19 +113,19 @@ def test_a_move_the_active_monster_does_not_know_is_refused():
         play_turn(TEAM, DUSKFANG, start(TEAM, DUSKFANG, LOSE_SEED), "deluge")  # a water move, Flameling is first
 
 
-def test_one_turn_records_both_moves_and_the_faster_one_goes_first():
+def test_one_turn_records_both_moves_and_the_team_goes_first():
     state, result = play_turn(TEAM, DUSKFANG, start(TEAM, DUSKFANG, LOSE_SEED), "spark-burst")
     assert result is None and state.turn == 1 and state.moves == ["spark-burst"]
     sides = [e["side"] for e in state.last_turn]
-    assert sides == ["wild", "team"]  # Duskfang (speed 120) is faster than Flameling (75)
-    team_event = state.last_turn[1]
+    assert sides == ["team", "wild"]  # even though Duskfang (speed 120) is faster than Flameling (75)
+    team_event = state.last_turn[0]
     assert team_event["move_id"] == "spark-burst" and team_event["monster_id"] == "mon-001"
     assert state.wild_hp == 98 * HP_FACTOR - team_event["damage"]
 
 
-def test_the_faster_team_goes_first():
-    slow = Fighter("slow", ("dark",), 100, 10, 10, 1, ("strike",))
-    state, _ = play_turn(TEAM, slow, start(TEAM, slow, LOSE_SEED), "strike")
+def test_the_team_goes_first_even_when_slower():
+    slow = [Fighter("slow", ("dark",), 100, 10, 10, 1, ("strike",))]
+    state, _ = play_turn(slow, DUSKFANG, start(slow, DUSKFANG, LOSE_SEED), "strike")
     assert state.last_turn[0]["side"] == "team"
 
 
@@ -137,13 +137,12 @@ def test_turns_are_repeatable_with_the_same_seed_and_moves():
 
 def test_a_fainted_monster_is_replaced_by_the_next_one():
     glass = [Fighter("glass", ("dark",), 1, 10, 0, 1, ("strike",)), TEAM[1]]
-    state, result = play_turn(glass, DUSKFANG, start(glass, DUSKFANG, LOSE_SEED), "strike")
-    hit = state.last_turn[0]
-    assert hit["side"] == "wild" and hit["hit"]  # with this seed the wild monster hits in turn 1
+    state, result = play_turn(glass, DUSKFANG, start(glass, DUSKFANG, WIN_SEED), "strike")
+    assert [e["side"] for e in state.last_turn] == ["team", "wild"]  # it still acts first
+    hit = state.last_turn[1]
+    assert hit["hit"]  # with this seed the wild monster hits in turn 1
     assert result is None and state.active == 1 and state.fainted_in == [1]
     assert hit["fainted"] and hit["next_monster_id"] == "mon-002"
-    # the fainted monster was knocked out before it could act
-    assert [e["side"] for e in state.last_turn] == ["wild"]
 
 
 def test_the_battle_is_won_when_the_wild_monster_falls():
