@@ -15,6 +15,7 @@ from urllib.parse import parse_qs
 from fastapi import Depends, FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import db
@@ -215,7 +216,8 @@ async def token(request: Request, repo: Repo) -> JSONResponse:
     if grant_type != "password":
         return _oauth_error(400, "unsupported_grant_type", "Only the password grant is supported.")
     try:
-        access_token, expires_in = _authenticate(repo, username, password)
+        # scrypt and the DB calls block: run them off the event loop like the sync endpoints
+        access_token, expires_in = await run_in_threadpool(_authenticate, repo, username, password)
     except LoginFailed:
         return _oauth_error(400, "invalid_grant", "Invalid username or password.")
     except LockedOut as exc:
