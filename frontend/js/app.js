@@ -23,12 +23,17 @@ function say(text = "", ok = false) {
 }
 
 // One request at a time: buttons are disabled while a request is running (no double clicks).
+// US-32: if it takes longer than LOADING_AFTER_MS, a "Loading..." line shows (not before, so fast answers do not flicker).
 let busy = false;
+const LOADING_AFTER_MS = 300;
+const loadingBox = document.querySelector("#loading");
 function guarded(fn) {
   return async (...args) => {
     if (busy) return;
     busy = true;
     document.querySelectorAll("button").forEach((b) => (b.disabled = true));
+    document.body.setAttribute("aria-busy", "true");
+    const timer = setTimeout(() => loadingBox.classList.remove("hidden"), LOADING_AFTER_MS);
     try {
       await fn(...args);
     } catch (error) {
@@ -41,6 +46,9 @@ function guarded(fn) {
       }
     } finally {
       busy = false;
+      clearTimeout(timer);
+      loadingBox.classList.add("hidden");
+      document.body.removeAttribute("aria-busy");
       document.querySelectorAll("button").forEach((b) => (b.disabled = false));
     }
   };
@@ -63,8 +71,9 @@ const nameOf = (id) => names[id] || id;
 // Screens
 // ---------------------------------------------------------------------------
 class Screen {
-  constructor(selector) {
+  constructor(selector, title) {
     this.element = document.querySelector(selector);
+    this.title = title;
     this.hide();
   }
   async onShow() {}
@@ -78,15 +87,31 @@ class Screen {
 }
 
 const screens = {};
-for (const [name, selector] of Object.entries({
-  login: "section#login", main: "section#main", collection: "section#collection",
-  monster: "section#monster-details", teams: "section#teams", editor: "section#team-editor",
-  encounters: "section#encounters", history: "section#history", result: "section#encounter-resolution",
-  battle: "section#battle", friends: "section#friends",
-})) screens[name] = new Screen(selector);
+for (const [name, [selector, title]] of Object.entries({
+  login: ["section#login", "Login"], main: ["section#main", "Main menu"],
+  collection: ["section#collection", "Collection"], monster: ["section#monster-details", "Monster"],
+  teams: ["section#teams", "Teams"], editor: ["section#team-editor", "Team editor"],
+  encounters: ["section#encounters", "Encounters"], history: ["section#history", "History"],
+  result: ["section#encounter-resolution", "Result"], battle: ["section#battle", "Battle"],
+  friends: ["section#friends", "Friends"],
+})) screens[name] = new Screen(selector, title);
 
 let current = screens.login;
 let trail = [];
+
+// US-33: the way from the main menu to this screen. Earlier steps are buttons that go back to them.
+const crumbs = document.querySelector("#breadcrumbs");
+function showTrail() {
+  crumbs.classList.toggle("hidden", current === screens.login);
+  crumbs.replaceChildren(...trail.filter((s) => s !== screens.login).flatMap((s) => {
+    const b = el("button", { cls: "crumb", text: s.title });
+    b.addEventListener("click", guarded(() => backTo(s)));
+    return [b, el("span", { text: " / ", attrs: { "aria-hidden": "true" } })];
+  }), el("span", { cls: "crumb-here", text: current.title, attrs: { "aria-current": "page" } }));
+}
+async function backTo(screen) {
+  while (trail.length && current !== screen) await back();
+}
 async function go(screen) {
   const previous = current;
   previous.hide();
@@ -101,18 +126,21 @@ async function go(screen) {
     throw error;
   }
   trail.push(previous);
+  showTrail();
 }
 // like go(), but the current screen is not kept for "back" (a finished battle is not a place to return to)
 async function replace(screen) {
   current.hide();
   current = screen;
   await screen.show();
+  showTrail();
 }
 async function back(reload = false) {
   if (!trail.length) return;
   current.hide();
   current = trail.pop();
   if (reload) await current.show(); else { say(); current.resume(); }
+  showTrail();
 }
 async function goToLogin() {
   current.hide();
@@ -120,6 +148,7 @@ async function goToLogin() {
   names = {};
   current = screens.login;
   await screens.login.show();
+  showTrail();
 }
 document.querySelectorAll("button.back-btn").forEach((b) => b.addEventListener("click", guarded(() => back())));
 

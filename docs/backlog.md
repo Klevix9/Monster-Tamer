@@ -39,9 +39,9 @@ Unit tests are in `services/<name>/tests`.
 | US-28 simple interface | red | done | the frontend (separate container) | frontend | manual + browser run, see report |
 | US-29 screens and navigation | red | done except criterion 3 | frontend | frontend | back button, failed screens show an error |
 | US-30 main menu | red | done | frontend | frontend | |
-| US-31 hover feedback | green | not done | | | |
-| US-32 loading feedback | green | not done (buttons are disabled while a request runs) | | | |
-| US-33 breadcrumbs | green | not done | | | |
+| US-31 hover feedback | green | done | `frontend/style.css` (hover and keyboard focus styles) | frontend | manual, browser run |
+| US-32 loading feedback | green | done | `guarded()` in `frontend/js/app.js`: buttons disabled, `aria-busy`, "Loading..." after 300 ms | frontend | manual, browser run |
+| US-33 breadcrumbs | green | done | `#breadcrumbs` in the frontend, built from the screen trail | frontend | manual, browser run |
 
 ## Interpretations we chose
 
@@ -51,6 +51,9 @@ Unit tests are in `services/<name>/tests`.
 - **US-13:** the allowed attribute is the nickname (1-20 letters, digits, spaces, ' or -). Every other attribute (IVs, species, gender) cannot be changed: such a request is refused (400) and nothing changes. Someone else's monster: 403.
 - **US-26:** friends are found by username. A request waits until the other player accepts or declines; if both ask each other, the second request accepts the first. Removing works from both sides and also cancels a request I sent.
 - **US-27:** a challenge does not wait for the friend to be online: their **active team** defends and the server plays the battle at once with the encounter rules (both sides auto-pick moves, the challenger acts first, a draw after 50 turns). The result is stored once and both players see it in their challenge list. Nothing is won or lost, so a challenge is not in the history of encounters.
+- **US-31:** every button, monster card, list row and choice reacts to the mouse (lighter, yellow border) and to the keyboard focus (yellow outline). Disabled buttons do not react.
+- **US-32:** while a request runs every button is disabled and the page is `aria-busy`; if it takes longer than 300 ms a "Loading..." line with a spinner shows (the spinner stands still with reduced motion). Fast answers show nothing, so the page does not flicker.
+- **US-33:** a breadcrumb line shows the way from the main menu to the current screen (e.g. Main menu / Teams / Team editor). Earlier steps are buttons that go straight back to that screen. Hidden on the login screen.
 - **US-14:** "1 to 4 monsters"; the same owned monster cannot be twice in a team, two different owned monsters of one species can. Up to 3 teams, one of them active.
 - **US-12 / full collection:** limit 50; with a full collection the run is still a success but the reward is skipped.
 - **US-19 / expiry:** a run ends after 10 minutes without a turn or a resolve (each turn restarts the timer); then it is `expired` (counts as a failure, recorded in the history, nothing is lost).
