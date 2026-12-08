@@ -43,7 +43,7 @@ All mandatory (red and yellow) user stories are implemented. The compact table w
 
 Not implemented, on purpose:
 
-- green stories US-13, 26, 27, 31, 32, 33 (US-04 profile, US-07 starter choice, US-08 factions, US-21 abandon and US-22 turn-based battles **are** done)
+- green stories US-26, 27, 31, 32, 33 (US-04 profile, US-07 starter choice, US-13 nicknames, US-08 factions, US-21 abandon and US-22 turn-based battles **are** done)
 - US-29 criterion 3 (do not rebuild a screen if nothing changed): the frontend always reloads
 - service to service calls are not authenticated (see section 9)
 

@@ -20,6 +20,7 @@ class NewOwnedMonster:
 @dataclass(frozen=True)
 class OwnedMonster(NewOwnedMonster):
     obtained_at: datetime
+    nickname: str | None = None  # US-13
 
 
 @dataclass(frozen=True)
@@ -54,6 +55,8 @@ class OwnershipRepository(Protocol):
     def reward_for_run(self, run_id: uuid.UUID) -> tuple[uuid.UUID, OwnedMonster] | None: ...
     def add_reward(self, player_id: uuid.UUID, run_id: uuid.UUID,
                    monster: NewOwnedMonster) -> tuple[uuid.UUID, OwnedMonster, bool]: ...
+    def rename(self, player_id: uuid.UUID, owned_id: uuid.UUID, nickname: str | None) -> str:
+        """US-13: "ok", "missing" (no such monster) or "forbidden" (someone else's). Changes only on "ok"."""
     def chosen_starter(self, player_id: uuid.UUID) -> str | None: ...
     def choose_starter(self, player_id: uuid.UUID, monster: NewOwnedMonster, max_collection: int) -> str:
         """US-07: "ok", "already" (a starter was chosen before) or "full". Adds the monster only on "ok"."""
@@ -119,6 +122,10 @@ SCHEMA = [
     # US-07: the starter the player chose (once), on top of the three US-06 starters
     """
     ALTER TABLE players ADD COLUMN IF NOT EXISTS starter_choice TEXT
+    """,
+    # US-13: the one attribute a player may change
+    """
+    ALTER TABLE owned_monsters ADD COLUMN IF NOT EXISTS nickname TEXT
     """,
 ]
 
@@ -187,7 +194,7 @@ class PostgresOwnershipRepository:
         try:
             cur.execute(
                 "SELECT owned_id, monster_id, source, iv_hp, iv_attack, iv_defence, gender, "
-                "obtained_at FROM owned_monsters WHERE player_id = %s::uuid "
+                "obtained_at, nickname FROM owned_monsters WHERE player_id = %s::uuid "
                 "ORDER BY obtained_at, monster_id, owned_id",
                 (str(player_id),),
             )
@@ -198,7 +205,7 @@ class PostgresOwnershipRepository:
         return [
             OwnedMonster(
                 owned_id=uuid.UUID(str(r[0])), monster_id=r[1], source=r[2], iv_hp=r[3],
-                iv_attack=r[4], iv_defence=r[5], gender=r[6], obtained_at=r[7],
+                iv_attack=r[4], iv_defence=r[5], gender=r[6], obtained_at=r[7], nickname=r[8],
             )
             for r in rows
         ]
@@ -447,6 +454,27 @@ class PostgresOwnershipRepository:
             )
             self._conn.commit()
             return "ok"
+        except Exception:
+            self._conn.rollback()
+            raise
+        finally:
+            cur.close()
+
+    def rename(self, player_id: uuid.UUID, owned_id: uuid.UUID, nickname: str | None) -> str:
+        cur = self._conn.cursor()
+        try:
+            cur.execute(
+                "UPDATE owned_monsters SET nickname = %s WHERE owned_id = %s::uuid AND player_id = %s::uuid "
+                "RETURNING owned_id",
+                (nickname, str(owned_id), str(player_id)),
+            )
+            if cur.fetchall():
+                self._conn.commit()
+                return "ok"
+            cur.execute("SELECT 1 FROM owned_monsters WHERE owned_id = %s::uuid", (str(owned_id),))
+            found = bool(cur.fetchall())
+            self._conn.commit()
+            return "forbidden" if found else "missing"
         except Exception:
             self._conn.rollback()
             raise

@@ -206,9 +206,13 @@ document.querySelector("#logout-btn").addEventListener("click", guarded(async ()
 // ---------------------------------------------------------------------------
 let collection = []; // the player's owned monsters, loaded when the collection or the editor opens
 
+// a monster's display name: its nickname (US-13) or the species name
+const ownedName = (owned) => owned.nickname || nameOf(owned.monster_id);
+
 function monsterCard(owned, onClick) {
   const card = el("div", { cls: "card" },
-    el("span", { text: nameOf(owned.monster_id) }),
+    el("span", { text: ownedName(owned) }),
+    owned.nickname ? el("small", { text: nameOf(owned.monster_id) }) : "",
     el("span", { cls: "tag", text: `IV ${owned.ivs.hp}/${owned.ivs.attack}/${owned.ivs.defence}` }),
     el("span", { cls: "tag", text: `${owned.gender}, ${owned.source}` }));
   image(owned.monster_id, 80).then((img) => card.prepend(img));
@@ -230,7 +234,10 @@ async function showMonster(owned) {
   const s = screens.monster;
   s.onShow = async () => {
     s.element.querySelector(".img-container").replaceChildren(await image(owned.monster_id, 160));
-    s.element.querySelector(".name-container").textContent = details.name;
+    s.element.querySelector(".name-container").textContent =
+      owned.nickname ? `${owned.nickname} (${details.name})` : details.name;
+    document.querySelector("#nickname-ipt").value = owned.nickname || "";
+    shownMonster = { owned, details };
     const rows = [
       ["Elements", details.elements.join(", ")], ["Rarity", details.rarity],
       ["HP", `${details.stats.hp} (+${owned.ivs.hp} IV)`], ["Attack", `${details.stats.attack} (+${owned.ivs.attack} IV)`],
@@ -242,6 +249,25 @@ async function showMonster(owned) {
   };
   await go(s);
 }
+
+// US-13: rename the monster on the details screen
+let shownMonster = null;
+async function saveNickname(nickname) {
+  const updated = await api.renameMonster(shownMonster.owned.owned_id, nickname);
+  Object.assign(shownMonster.owned, updated);
+  const { details } = shownMonster;
+  document.querySelector("#monster-details .name-container").textContent =
+    updated.nickname ? `${updated.nickname} (${details.name})` : details.name;
+  document.querySelector("#nickname-ipt").value = updated.nickname || "";
+  await screens.collection.onShow(); // the collection behind this screen shows the new name too
+  say(updated.nickname ? `Renamed to ${updated.nickname}.` : "Nickname removed.", true);
+}
+document.querySelector("#nickname-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const value = document.querySelector("#nickname-ipt").value.trim();
+  guarded(() => saveNickname(value || null))();
+});
+document.querySelector("#nickname-clear-btn").addEventListener("click", guarded(() => saveNickname(null)));
 
 // ---------------------------------------------------------------------------
 // Teams

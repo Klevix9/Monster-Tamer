@@ -21,7 +21,7 @@ Unit tests are in `services/<name>/tests`.
 | US-10 browse the catalogue | red | done | `GET /monsters` | monsters | `monsters` 01-04, `integration` 10 |
 | US-11 monster details | red | done | `GET /monsters/{id}`, `/monsters/{id}/image` | monsters | `monsters` 05-09, `integration` 11 |
 | US-12 reward in my collection | red | done | `POST /runs/{id}/resolve` (reward added by Ownership, `collection_full` skips it) | encounter, ownership | `integration` 30, 33, `ownership internal` 04-07 |
-| US-13 customize monsters | green | not done | | | |
+| US-13 customize monsters | green | done | `PATCH /collection/{owned_id}` (nickname only); rename on the monster details screen | ownership | `ownership` 23-27; `services/ownership/tests/test_nickname.py` |
 | US-14 create a team | red | done | `POST /teams`, `POST /teams/{id}/activate` | ownership | `ownership` 06-07, 14-15, `integration` 12-13 |
 | US-15 change or remove monsters | red | done | `PUT/DELETE /teams/{id}`; a run keeps its own snapshot | ownership, encounter | `ownership` 12-13, 17-18 |
 | US-16 check a team | red | done | `POST /teams/validate` | ownership | `ownership` 03-05 |
@@ -47,6 +47,7 @@ Unit tests are in `services/<name>/tests`.
 - **US-06:** all three starters (mon-001, 002, 003) are given, not a choice of one (a choice is US-07, green). Given on the first visit to the collection, so registration does not depend on Ownership being up.
 - **US-07:** US-06 already gives all three starters, so US-07 is an extra choice: once, the player picks ONE more starter, with IVs 7/7/7 instead of 5/5/5. A second choice is refused (409), a monster that is not a starter too (422). A full collection refuses it and the choice stays open.
 - **US-08:** four factions (Ember Order, Tide Circle, Stone Guard, Dusk Pact, one per element), chosen once and stored in the account database. The game rules do not allow changing faction. A faction is the player's banner on the main menu; it has no effect in battles.
+- **US-13:** the allowed attribute is the nickname (1-20 letters, digits, spaces, ' or -). Every other attribute (IVs, species, gender) cannot be changed: such a request is refused (400) and nothing changes. Someone else's monster: 403.
 - **US-14:** "1 to 4 monsters"; the same owned monster cannot be twice in a team, two different owned monsters of one species can. Up to 3 teams, one of them active.
 - **US-12 / full collection:** limit 50; with a full collection the run is still a success but the reward is skipped.
 - **US-19 / expiry:** a run ends after 10 minutes without a turn or a resolve (each turn restarts the timer); then it is `expired` (counts as a failure, recorded in the history, nothing is lost).

@@ -1,0 +1,27 @@
+meta {
+  name: US-13 Give a monster a nickname
+  type: http
+  seq: 23
+}
+
+patch {
+  url: {{baseUrl}}/collection/{{ownedId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "nickname": "Sparky"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.nickname: eq Sparky
+  res.body.owned_id: eq {{ownedId}}
+}

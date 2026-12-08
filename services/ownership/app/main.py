@@ -1,6 +1,7 @@
 """Ownership service: the monsters each player owns, their teams and rewards."""
 
 import logging
+import re
 import uuid
 from collections.abc import Iterator
 from contextlib import asynccontextmanager
@@ -74,6 +75,16 @@ class OwnedMonsterOut(BaseModel):
     obtained_at: datetime
     ivs: IVs
     gender: Literal["male", "female"]
+    nickname: str | None = None
+
+
+# US-13: the nickname is the only thing a player may change; IVs, species, gender are not
+NICKNAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 '-]{0,19}")
+
+
+class MonsterUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # any other attribute is refused (400)
+    nickname: str | None = Field(max_length=40)  # null removes the nickname
 
 
 class RewardIVs(BaseModel):
@@ -150,7 +161,7 @@ class TeamCheckOut(BaseModel):
 def _out(m: OwnedMonster) -> OwnedMonsterOut:
     return OwnedMonsterOut(
         owned_id=m.owned_id, monster_id=m.monster_id, source=m.source,
-        obtained_at=m.obtained_at, gender=m.gender,
+        obtained_at=m.obtained_at, gender=m.gender, nickname=m.nickname,
         ivs=IVs(hp=m.iv_hp, attack=m.iv_attack, defence=m.iv_defence),
     )
 
@@ -238,6 +249,22 @@ def choose_starter(body: StarterChoiceInput, player: Player, repo: Repo, monster
     if result == "full":
         raise ApiError(409, "collection_full", f"The collection is full ({MAX_COLLECTION} monsters).")
     return next(_out(m) for m in repo.collection(player) if m.owned_id == partner.owned_id)
+
+
+@app.patch("/collection/{owned_id}", response_model=OwnedMonsterOut)
+def update_monster(owned_id: Annotated[uuid.UUID, Path()], body: MonsterUpdate, player: Player,
+                   repo: Repo) -> OwnedMonsterOut:
+    """US-13: give one of my monsters a nickname (or remove it with null)."""
+    nickname = None if body.nickname is None else body.nickname.strip()
+    if nickname is not None and not NICKNAME_RE.fullmatch(nickname):
+        raise ApiError(422, "invalid_nickname",
+                       "A nickname is 1-20 letters, digits, spaces, ' or -, starting with a letter or digit.")
+    result = repo.rename(player, owned_id, nickname)
+    if result == "missing":
+        raise ApiError(404, "monster_not_found", "This monster does not exist.")
+    if result == "forbidden":
+        raise ApiError(403, "forbidden", "This monster is not yours.")
+    return next(_out(m) for m in repo.collection(player) if m.owned_id == owned_id)
 
 
 @app.get("/teams", response_model=list[TeamOut])

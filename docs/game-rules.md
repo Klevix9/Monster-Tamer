@@ -44,6 +44,7 @@
 | `MAX_SAVED_TEAMS` | 3 per player | US-14 | 1 active, 2 non-active |
 | `STARTER_MONSTER_COUNT` | 3, all starters, granted once | US-06 | mon-001, mon-002, mon-003 (`is_starter` in seed); IVs 5/5/5 |
 | `STARTER_CHOICE` | 1 extra starter, chosen once | US-07 | IVs 7/7/7 |
+| `NICKNAME` | 1-20 letters, digits, spaces, ' or - | US-13 | The only attribute a player may change |
 | `FACTIONS` | Ember Order, Tide Circle, Stone Guard, Dusk Pact; chosen once | US-08 | No battle effect |
 | `COLLECTION_ALLOW_DUPLICATES` | yes, shown as separate entries | US-09 | Can multiple instances of the same “species” be caught |
 | `PASSWORD_MIN_LENGTH` | 8 chars, at least 1 special char \+ 1 digit | US-01 |  |

@@ -1,0 +1,26 @@
+meta {
+  name: US-13 A nickname the rules do not allow is rejected
+  type: http
+  seq: 24
+}
+
+patch {
+  url: {{baseUrl}}/collection/{{ownedId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "nickname": "<script>"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body.error: eq invalid_nickname
+}

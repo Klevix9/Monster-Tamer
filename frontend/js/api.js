@@ -102,6 +102,7 @@ export async function monsterImage(id) {
 
 // ---- Ownership -------------------------------------------------------------
 export const getCollection = () => request("GET", "/collection");
+export const renameMonster = (ownedId, nickname) => request("PATCH", `/collection/${ownedId}`, { json: { nickname } });
 export const getStarterChoice = () => request("GET", "/collection/starter");
 export const chooseStarter = (monsterId) => request("POST", "/collection/starter", { json: { monster_id: monsterId } });
 export const getTeams = () => request("GET", "/teams");

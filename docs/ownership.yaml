@@ -72,6 +72,61 @@ paths:
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
+  /collection/{owned_id}:
+    patch:
+      tags: [collection]
+      summary: Give one of my monsters a nickname (US-13, optional/green)
+      description: |
+        The nickname is the only attribute a player may change. Any other field (IVs,
+        species, gender...) is refused with 400 and nothing changes. null removes the nickname.
+      security:
+        - oauth2: []
+      parameters:
+        - name: owned_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [nickname]
+              properties:
+                nickname:
+                  type: string
+                  nullable: true
+                  pattern: "^[A-Za-z0-9][A-Za-z0-9 '-]{0,19}$"
+            example:
+              nickname: Sparky
+      responses:
+        '200':
+          description: The monster with its new nickname
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnedMonster'
+        '400':
+          $ref: '#/components/responses/MalformedRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: No monster with this owned_id (monster_not_found)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: The nickname breaks the rules (invalid_nickname)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   /collection/starter:
     get:
       tags: [collection]
@@ -619,6 +674,10 @@ components:
           type: string
           enum: [male, female]
           description: Doesn't change anything in fights
+        nickname:
+          type: string
+          nullable: true
+          description: Set by the player (US-13), null if none
 
     StarterChoice:
       type: object

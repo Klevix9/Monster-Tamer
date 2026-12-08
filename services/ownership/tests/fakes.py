@@ -98,6 +98,16 @@ class InMemoryRepo:
         self.rewards[run_id] = (player_id, saved)
         return player_id, saved, True
 
+    def rename(self, player_id, owned_id, nickname):
+        for owner, monsters in self.owned.items():
+            for i, m in enumerate(monsters):
+                if m.owned_id == owned_id:
+                    if owner != player_id:
+                        return "forbidden"
+                    monsters[i] = replace(m, nickname=nickname)
+                    return "ok"
+        return "missing"
+
     def chosen_starter(self, player_id):
         return self.starter_choice.get(player_id)
 
