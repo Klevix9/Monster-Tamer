@@ -17,7 +17,8 @@ case "$service" in
   historian) folders=("historian") ;;
   *) echo "unknown service: $service" >&2; exit 2 ;;
 esac
-compose="tests/component/compose.$service.yaml"
+# Absolute: the cleanup trap runs after the cd into tests/bruno below.
+compose="$PWD/tests/component/compose.$service.yaml"
 BRU="npx --yes @usebruno/cli@4.4.0"
 
 docker compose -f "$compose" up --build --detach --wait --wait-timeout 180

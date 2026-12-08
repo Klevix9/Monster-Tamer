@@ -1,0 +1,6 @@
+[req]
+distinguished_name = subject
+prompt = no
+
+[subject]
+# The generator supplies the subject with -subj.
