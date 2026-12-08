@@ -49,6 +49,7 @@ def get_repo() -> Iterator[HistoryRepository]:
 
 Repo = Annotated[HistoryRepository, Depends(get_repo)]
 MONSTER_ID = r"^[a-z0-9-]{1,40}$"
+MoveId = Annotated[str, Field(pattern=MONSTER_ID)]
 
 
 class Stats(BaseModel):
@@ -56,6 +57,7 @@ class Stats(BaseModel):
     hp: int = Field(ge=0, le=100_000)
     attack: int = Field(ge=0, le=100_000)
     defence: int = Field(ge=0, le=100_000)
+    speed: int | None = Field(default=None, ge=0, le=100_000, exclude_if=lambda v: v is None)  # none before US-22
 
 
 class IVs(BaseModel):
@@ -72,6 +74,7 @@ class SnapshotMember(BaseModel):
     elements: list[str] = Field(max_length=2)
     ivs: IVs
     stats: Stats
+    moves: list[MoveId] | None = Field(default=None, max_length=4, exclude_if=lambda v: v is None)
 
 
 class WildSnapshot(BaseModel):
@@ -80,6 +83,7 @@ class WildSnapshot(BaseModel):
     elements: list[str] = Field(max_length=2)
     enemy_scale: float
     stats: Stats
+    moves: list[MoveId] | None = Field(default=None, max_length=4, exclude_if=lambda v: v is None)
 
 
 class Outcome(BaseModel):
@@ -89,6 +93,7 @@ class Outcome(BaseModel):
     rounds: int = Field(ge=1, le=50)
     wild_hp_left: int = Field(ge=0)
     team_defeated: int = Field(ge=0, le=10)
+    moves: list[MoveId] = Field(default_factory=list, max_length=50)  # US-22: the moves the player chose
 
 
 class HistoryEntry(BaseModel):

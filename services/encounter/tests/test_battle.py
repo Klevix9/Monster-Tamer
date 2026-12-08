@@ -5,18 +5,21 @@ import pytest
 from app.battle import (
     Fighter, damage, element_bonus, luck, new_seed, roll_reward, round_half_up, scale_wild, simulate, unit,
 )
+from app.catalogue import moves_of
 
 # section 9: Duskfang at difficulty 1.5 against Flameling, Aquaris, Stonehorn with IVs
-DUSKFANG = scale_wild(Fighter("mon-011", ("dark",), 65, 90, 50), 1.5)
+DUSKFANG = scale_wild(Fighter("mon-011", ("dark",), 65, 90, 50, 80, tuple(moves_of("mon-011"))), 1.5)
 TEAM = [
-    Fighter("mon-001", ("fire",), 60 + 4, 70 + 2, 40 + 1),
-    Fighter("mon-002", ("water",), 70 + 1, 55 + 6, 60 + 3),
-    Fighter("mon-003", ("earth",), 80 + 7, 45 + 0, 80 + 5),
+    Fighter("mon-001", ("fire",), 60 + 4, 70 + 2, 40 + 1, 75, tuple(moves_of("mon-001"))),
+    Fighter("mon-002", ("water",), 70 + 1, 55 + 6, 60 + 3, 50, tuple(moves_of("mon-002"))),
+    Fighter("mon-003", ("earth",), 80 + 7, 45 + 0, 80 + 5, 25, tuple(moves_of("mon-003"))),
 ]
+WIN_SEED, LOSE_SEED = "a1b2c3d4e5f60004", "0123456789abcdef"
 
 
 def test_difficulty_scaling_example():
     assert (DUSKFANG.hp, DUSKFANG.attack, DUSKFANG.defence) == (98, 135, 75)  # 97.5 rounds up
+    assert DUSKFANG.speed == 120 and DUSKFANG.moves == ("rush", "shade-claw", "night-bite", "void-pulse")
 
 
 def test_rounding_half_goes_up():
@@ -54,10 +57,12 @@ def test_random_values_come_from_the_seed():
 
 
 def test_worked_example_win():
-    result = simulate(TEAM, DUSKFANG, "a1b2c3d4e5f60718")
-    assert result.won and result.rounds == 9
-    assert result.defeated_in_round == [3, 6]  # Flameling after 3 rounds, Aquaris 3 rounds later
+    result = simulate(TEAM, DUSKFANG, WIN_SEED)
+    assert result.won and result.rounds == 11
+    assert result.defeated_in_round == [4, 8]  # Flameling in turn 4, Aquaris in turn 8
     assert result.team_defeated == 2 and result.wild_hp_left == 0
+    # auto-battle picks each monster's strongest expected move
+    assert result.moves == ["blaze-lunge"] * 4 + ["riptide"] * 4 + ["rockfall"] * 3
 
 
 def test_worked_example_reward_rolls():
@@ -66,14 +71,14 @@ def test_worked_example_reward_rolls():
 
 
 def test_worked_example_loss():
-    result = simulate(TEAM, DUSKFANG, "0123456789abcdef")
-    assert not result.won and result.rounds == 9
-    assert result.defeated_in_round == [2, 5, 9]
-    assert result.wild_hp_left == 17
+    result = simulate(TEAM, DUSKFANG, LOSE_SEED)
+    assert not result.won and result.rounds == 8
+    assert result.defeated_in_round == [2, 5, 8]
+    assert result.wild_hp_left == 68
 
 
 def test_same_seed_same_result():
-    assert simulate(TEAM, DUSKFANG, "0123456789abcdef") == simulate(TEAM, DUSKFANG, "0123456789abcdef")
+    assert simulate(TEAM, DUSKFANG, LOSE_SEED) == simulate(TEAM, DUSKFANG, LOSE_SEED)
 
 
 def test_no_winner_after_50_rounds_is_a_loss():
@@ -91,3 +96,63 @@ def test_new_seed_has_16_letters_and_digits():
     seeds = {new_seed() for _ in range(50)}
     assert len(seeds) == 50
     assert all(len(s) == 16 and s.isalnum() and s == s.lower() for s in seeds)
+
+
+# --- turn by turn (US-22) ---------------------------------------------------
+from app.battle import HP_FACTOR, auto_move, play_turn, start  # noqa: E402
+
+
+def test_start_gives_everyone_full_battle_hp():
+    state = start(TEAM, DUSKFANG, LOSE_SEED)
+    assert state.turn == 0 and state.active == 0 and state.moves == []
+    assert state.team_hp == [f.hp * HP_FACTOR for f in TEAM] and state.wild_hp == 98 * HP_FACTOR
+
+
+def test_a_move_the_active_monster_does_not_know_is_refused():
+    with pytest.raises(ValueError):
+        play_turn(TEAM, DUSKFANG, start(TEAM, DUSKFANG, LOSE_SEED), "deluge")  # a water move, Flameling is first
+
+
+def test_one_turn_records_both_moves_and_the_faster_one_goes_first():
+    state, result = play_turn(TEAM, DUSKFANG, start(TEAM, DUSKFANG, LOSE_SEED), "spark-burst")
+    assert result is None and state.turn == 1 and state.moves == ["spark-burst"]
+    sides = [e["side"] for e in state.last_turn]
+    assert sides == ["wild", "team"]  # Duskfang (speed 120) is faster than Flameling (75)
+    team_event = state.last_turn[1]
+    assert team_event["move_id"] == "spark-burst" and team_event["monster_id"] == "mon-001"
+    assert state.wild_hp == 98 * HP_FACTOR - team_event["damage"]
+
+
+def test_the_faster_team_goes_first():
+    slow = Fighter("slow", ("dark",), 100, 10, 10, 1, ("strike",))
+    state, _ = play_turn(TEAM, slow, start(TEAM, slow, LOSE_SEED), "strike")
+    assert state.last_turn[0]["side"] == "team"
+
+
+def test_turns_are_repeatable_with_the_same_seed_and_moves():
+    a, _ = play_turn(TEAM, DUSKFANG, start(TEAM, DUSKFANG, WIN_SEED), "rush")
+    b, _ = play_turn(TEAM, DUSKFANG, start(TEAM, DUSKFANG, WIN_SEED), "rush")
+    assert a == b
+
+
+def test_a_fainted_monster_is_replaced_by_the_next_one():
+    glass = [Fighter("glass", ("dark",), 1, 10, 0, 1, ("strike",)), TEAM[1]]
+    state, result = play_turn(glass, DUSKFANG, start(glass, DUSKFANG, LOSE_SEED), "strike")
+    hit = state.last_turn[0]
+    assert hit["side"] == "wild" and hit["hit"]  # with this seed the wild monster hits in turn 1
+    assert result is None and state.active == 1 and state.fainted_in == [1]
+    assert hit["fainted"] and hit["next_monster_id"] == "mon-002"
+    # the fainted monster was knocked out before it could act
+    assert [e["side"] for e in state.last_turn] == ["wild"]
+
+
+def test_the_battle_is_won_when_the_wild_monster_falls():
+    weak_wild = Fighter("weak", ("dark",), 1, 1, 0, 0, ("strike",))
+    state, result = play_turn(TEAM, weak_wild, start(TEAM, weak_wild, LOSE_SEED), "spark-burst")
+    assert result == "won" and state.wild_hp == 0
+
+
+def test_auto_move_prefers_the_strongest_expected_damage():
+    # Aquaris against fire-type: water moves get x1.25, Riptide 75 x 85% beats Splash Jet 55 x 100%
+    fire = Fighter("f", ("fire",), 10, 10, 10)
+    assert auto_move(TEAM[1], fire) == "riptide"
