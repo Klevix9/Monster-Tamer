@@ -161,6 +161,8 @@ locust -f tests/locust/locustfile.py --headless -u 20 -r 5 -t 60s --host https:/
 
 (`locust -f tests/locust/locustfile.py --host https://localhost:8443` without `--headless` opens the web UI on http://localhost:8089.) Results are described in the report.
 
+On Windows with Docker Desktop use `--host https://127.0.0.1:8443`: Python tries `localhost` as IPv6 (`::1`) first, which hangs about 21 s per new connection there before falling back to IPv4. The gateway certificate is valid for `127.0.0.1` too.
+
 ### Security analysis
 
 ```bash
