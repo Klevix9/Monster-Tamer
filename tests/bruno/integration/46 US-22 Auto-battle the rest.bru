@@ -1,0 +1,31 @@
+meta {
+  name: US-22 Auto-battle the rest
+  type: http
+  seq: 46
+}
+
+post {
+  url: {{baseUrl}}/runs/{{runId3}}/resolve
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the result keeps the move I chose and shows the seed", function () {
+    expect(["success", "failure"]).to.include(res.body.status);
+    expect(res.body.outcome.moves[0]).to.equal(bru.getVar("moveId"));
+    expect(res.body.outcome.seed).to.have.lengthOf(16);
+  });
+}
+
+script:post-response {
+  bru.setVar("status3", res.body.status);
+}

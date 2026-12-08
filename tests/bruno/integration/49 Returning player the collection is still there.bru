@@ -1,7 +1,7 @@
 meta {
   name: Returning player: the collection is still there
   type: http
-  seq: 43
+  seq: 49
 }
 
 get {
@@ -20,6 +20,7 @@ assert {
 
 tests {
   test("the same monsters as before", function () {
-    expect(res.body.length).to.equal(bru.getVar("status") === "success" ? 4 : 3);
+    const wins = [bru.getVar("status"), bru.getVar("status3")].filter((s) => s === "success").length;
+    expect(res.body.length).to.equal(3 + wins); // the starters + one reward per won run (US-19 and US-22)
   });
 }

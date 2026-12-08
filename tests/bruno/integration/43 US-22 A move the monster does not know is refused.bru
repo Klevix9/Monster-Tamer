@@ -1,0 +1,26 @@
+meta {
+  name: US-22 A move the monster does not know is refused
+  type: http
+  seq: 43
+}
+
+post {
+  url: {{baseUrl}}/runs/{{runId3}}/turns
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "move_id": "void-pulse"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body.error: eq move_not_allowed
+}

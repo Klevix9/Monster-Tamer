@@ -190,7 +190,9 @@ paths:
       tags: [runs]
       summary: Resolve a run, the backend decides the outcome (US-19)
       description: |
-        Takes NO request body. Any body (an outcome, a reward, stats) is rejected
+        Auto-battle: the server plays the remaining turns itself (each turn it picks the move
+        that is expected to do the most damage). It continues a battle the player started
+        with `/turns`. Takes NO request body. Any body (an outcome, a reward, stats) is rejected
         with 400 and nothing changes. Resolving a run that has already ended returns 409 and
         the result stays the same. Resolving after the 10 minutes marks the run `expired`.
       security:
@@ -257,6 +259,65 @@ paths:
               example:
                 error: run_already_ended
                 message: This encounter is already over.
+
+  /runs/{run_id}/turns:
+    post:
+      tags: [runs]
+      summary: Play one turn of the battle with the chosen move (US-22, optional/green)
+      description: |
+        The player sends only the move of their active monster. The server plays the whole
+        turn: the faster monster acts first, the wild monster picks its own move, hits, misses
+        and damage come from the run's secret seed and the turn number. A fainted team monster
+        is replaced by the next one. When the wild monster or the whole team faints, or after
+        50 turns, the run ends exactly like `/resolve` (outcome, reward, history).
+        Each turn gives the player 10 more minutes before the run expires.
+      security:
+        - oauth2: []
+      parameters:
+        - $ref: '#/components/parameters/RunId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TurnRequest'
+            example:
+              move_id: blaze-lunge
+      responses:
+        '200':
+          description: The run after the turn. `battle.last_turn` says what happened.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenRun'
+        '404':
+          $ref: '#/components/responses/RunNotFound'
+        '409':
+          description: |
+            The run has ended (run_already_ended), its time is over (run_expired), or this
+            turn was already played by another request (turn_conflict)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: turn_conflict
+                message: This turn was already played. Reload the battle.
+        '422':
+          description: The active monster does not know this move
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: move_not_allowed
+                message: Your active monster does not know this move.
 
   /runs/{run_id}/abandon:
     post:
@@ -391,6 +452,7 @@ components:
         hp: {type: integer}
         attack: {type: integer}
         defence: {type: integer}
+        speed: {type: integer, description: The faster monster acts first in a turn}
 
     IVs:
       type: object
@@ -449,6 +511,11 @@ components:
           $ref: '#/components/schemas/IVs'
         stats:
           $ref: '#/components/schemas/Stats'
+        moves:
+          type: array
+          maxItems: 4
+          description: The moves this monster can use (runs started before US-22 have none)
+          items: {type: string}
 
     WildSnapshot:
       type: object
@@ -461,6 +528,10 @@ components:
         enemy_scale: {type: number}
         stats:
           $ref: '#/components/schemas/Stats'
+        moves:
+          type: array
+          maxItems: 4
+          items: {type: string}
 
     Outcome:
       type: object
@@ -482,6 +553,11 @@ components:
         team_defeated:
           type: integer
           description: How many team monsters fainted
+        moves:
+          type: array
+          maxItems: 50
+          description: The moves the player's side used, turn by turn (chosen or auto-battle)
+          items: {type: string}
 
     Reward:
       type: object
@@ -537,6 +613,86 @@ components:
           allOf:
             - $ref: '#/components/schemas/Reward'
           nullable: true
+        battle:
+          allOf:
+            - $ref: '#/components/schemas/Battle'
+          nullable: true
+          description: The live battle. Null for runs started before US-22.
+
+    TurnRequest:
+      type: object
+      additionalProperties: false
+      required: [move_id]
+      properties:
+        move_id:
+          type: string
+          pattern: '^[a-z0-9-]{1,40}$'
+
+    Move:
+      type: object
+      required: [move_id, name, element, power, accuracy]
+      properties:
+        move_id: {type: string}
+        name: {type: string}
+        element:
+          type: string
+          nullable: true
+          description: Null for neutral moves (no element bonus)
+        power: {type: integer, description: 'Damage multiplier is power / 50'}
+        accuracy: {type: integer, minimum: 1, maximum: 100, description: Chance to hit in percent}
+
+    FighterHp:
+      type: object
+      required: [monster_id, hp, max_hp]
+      properties:
+        monster_id: {type: string}
+        hp: {type: integer, minimum: 0}
+        max_hp: {type: integer}
+
+    TurnEvent:
+      type: object
+      description: One action inside a turn
+      required: [side, monster_id, move_id, move_name, hit, damage, effect, fainted]
+      properties:
+        side: {type: string, enum: [team, wild], description: Who acted}
+        monster_id: {type: string}
+        move_id: {type: string}
+        move_name: {type: string}
+        hit: {type: boolean}
+        damage: {type: integer, minimum: 0}
+        effect: {type: string, enum: [strong, weak, normal]}
+        fainted: {type: boolean, description: The target fainted from this action}
+        next_monster_id:
+          type: string
+          nullable: true
+          description: The team monster that comes in after a faint
+
+    Battle:
+      type: object
+      description: The live battle. The seed is not shown until the run has ended.
+      required: [turn, max_turns, active, team, wild, moves, last_turn, player_moves]
+      properties:
+        turn: {type: integer, description: Turns played so far}
+        max_turns: {type: integer, example: 50}
+        active: {type: integer, description: Index in team of the fighting monster}
+        team:
+          type: array
+          items:
+            $ref: '#/components/schemas/FighterHp'
+        wild:
+          $ref: '#/components/schemas/FighterHp'
+        moves:
+          type: array
+          description: The moves the player can choose now (empty once the run has ended)
+          items:
+            $ref: '#/components/schemas/Move'
+        last_turn:
+          type: array
+          items:
+            $ref: '#/components/schemas/TurnEvent'
+        player_moves:
+          type: array
+          items: {type: string}
 
     Error:
       type: object

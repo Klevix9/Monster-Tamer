@@ -1,0 +1,26 @@
+meta {
+  name: US-22 A turn after the end is refused
+  type: http
+  seq: 47
+}
+
+post {
+  url: {{baseUrl}}/runs/{{runId3}}/turns
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "move_id": "{{moveId}}"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.error: eq run_already_ended
+}

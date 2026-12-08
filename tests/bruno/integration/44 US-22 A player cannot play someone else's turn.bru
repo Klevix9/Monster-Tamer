@@ -1,0 +1,26 @@
+meta {
+  name: US-22 A player cannot play someone else's turn
+  type: http
+  seq: 44
+}
+
+post {
+  url: {{baseUrl}}/runs/{{runId3}}/turns
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{otherToken}}
+}
+
+body:json {
+  {
+    "move_id": "{{moveId}}"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body.error: eq forbidden
+}

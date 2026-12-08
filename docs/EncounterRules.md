@@ -1,6 +1,9 @@
 # Encounter Rules
 
-The backend plays the encounter alone and decides win or lose (US-19). The player cannot send a result.
+The backend decides win or lose. The player cannot send a result.
+
+- **Turn by turn (US-22):** the player picks a move for the active monster each turn (`POST /runs/{id}/turns`). The server plays the turn.
+- **Auto-battle (US-19):** `POST /runs/{id}/resolve` plays the remaining turns with the same rules, choosing the moves itself.
 
 ## 1. Encounter information
 
@@ -11,7 +14,8 @@ Each encounter stores:
 - The difficulty (`enemy_scale`).
 - The reward is the wild monster from the encounter.
 - A copy of the player's team when the encounter starts.
-- The random seed (saved when the encounter is resolved).
+- The random seed (made when the encounter starts, kept secret until it ends).
+- The battle state after every turn (HP, active monster, chosen moves).
 
 Difficulty values:
 
@@ -31,12 +35,14 @@ The battle uses these monster stats:
 - HP 
 - Attack
 - Defence
+- Speed (decides who acts first)
 - Elements
+- Moves (up to 4 per species)
 Gender does not affect the battle.
 
 - Final stat = species stat + the monster's IV. 
 Example: base HP 60 + HP IV 4 = 64.
-- The wild monster's HP, attack and defence are multiplied by the difficulty and rounded to the nearest whole number (0.5 goes up). Example: 65 x 1.5 = 97.5, so 98 HP.
+- The wild monster's HP, attack, defence and speed are multiplied by the difficulty and rounded to the nearest whole number (0.5 goes up). Example: 65 x 1.5 = 97.5, so 98 HP.
 
 ## 3. Element bonuses
 
@@ -56,47 +62,59 @@ Example: bonuses(1.25 + 0.80) / 2 = 1.025.
 
 Dark always gives a neutral bonus of ×1.00.
 
-## 4. How the battle works
+## 4. Moves
+
+Every species knows 4 moves (`SPECIES_MOVES` in `services/encounter/app/catalogue.py`).
+
+| Move | Element | Power | Accuracy |
+|---|---|---:|---:|
+| Strike | neutral | 40 | 100% |
+| Rush | neutral | 60 | 90% |
+| Crushing Blow | neutral | 85 | 75% |
+| Spark Burst / Splash Jet / Pebble Toss / Shade Claw | fire / water / earth / dark | 55 | 100% |
+| Blaze Lunge / Riptide / Rockfall / Night Bite | fire / water / earth / dark | 75 | 85% |
+| Inferno Ring / Deluge / Quake / Void Pulse | fire / water / earth / dark | 95 | 70% |
+
+Stronger moves miss more often. The element bonus (section 3) uses the **move's** element against the defender's elements. Neutral moves always have bonus x1.00.
+
+## 5. How a turn works
 
 1. The first monster of the saved team starts.
 2. Battle HP of a monster = final HP x 3.
-3. Each round the team monster attacks first. The wild monster attacks second if it is still alive.
-4. If the wild monster's HP is 0 or less, the player wins.
-5. If the team monster's HP is 0 or less, the next team monster takes its place.
-6. If all team monsters are defeated, the player loses.
-7. If there is no winner after 50 rounds, the player loses.
-8. After the encounter all team monsters go back to full HP.
-Damage from the encounter is not kept.
+3. The player chooses one move of the active monster. A move it does not know is refused (422) and nothing changes.
+4. The wild monster chooses its move from the seed (label `<turn>:wild-move`).
+5. The faster monster acts first. On equal speed the team acts first.
+6. Each action: first the hit check (label `<turn>:<side>:hit`, hits if `U x 100 < accuracy`), then the damage.
+7. If the wild monster's HP reaches 0, the player wins at once.
+8. If the team monster's HP reaches 0, the next team monster comes in. It does not act in that turn.
+9. If all team monsters are defeated, the player loses.
+10. If there is no winner after 50 turns, the player loses.
+11. Every turn gives the player 10 more minutes (section 8).
+12. After the encounter all team monsters go back to full HP. Damage from the encounter is not kept.
 
-## 5. Damage formula
+Auto-battle picks, every turn, the move with the highest `power x accuracy x element bonus` (the first one on a tie).
 
-`Damage = Attack x Element Bonus x Luck x 100 / (100 + Defender's Defence)`
+## 6. Damage formula
+
+`Damage = Attack x (Power / 50) x Element Bonus x Luck x 100 / (100 + Defender's Defence)`
 
 - Round to the nearest whole number (0.5 goes up).
-- Damage is never lower than 1.
-- Luck is between 0.85 and 1.15 and is different for every attack.
+- A hit does at least 1 damage. A miss does 0.
+- Luck is between 0.85 and 1.15: `Luck = 0.85 + 0.30 x U`, label `<turn>:team` or `<turn>:wild`.
 
-Example: attack 72, bonus 1.00, luck 1.05, defender's defence 75:
-`72 x 1.00 x 1.05 x 100 / 175 = 43.2`, so the damage is 43.
+Example: Flameling (attack 72) uses Blaze Lunge (power 75, fire) on Duskfang (dark, defence 75), luck 0.9911:
+`72 x 1.5 x 1.00 x 0.9911 x 100 / 175 = 61.2`, so the damage is 61.
 
-## 6. Random numbers and the seed
+### Random numbers and the seed
 
-1. When the backend resolves an encounter, it makes a seed of 16 random letters and numbers and saves it.
+1. When the encounter starts, the backend makes a seed of 16 random letters and numbers. It is not shown until the encounter has ended, so the player cannot predict hits.
 2. All random values come from the seed.
 3. To get a random value `U`:
-   - Join seed with label for example `a1b2c3d4e5f60718:1:team`.
+   - Join the seed with a label, for example `a1b2c3d4e5f60004:1:team`.
    - Calculate the SHA256 hash of this text.
    - Take the first 8 characters of the hash and read them as a hexadecimal number.
    - Divide it by `0xFFFFFFFF`.
-4. Luck = 0.85 + (0.30 x U).
-5. Labels for the attacks:
-- `1:team` for the team's first attack in round 1.
-- `1:enemy` for the wild monster's attack in round 1.
-- `2:team` for the team's attack in round 2.
-- `2:enemy` for the wild monster's attack in round 2.
-
-Continue the same pattern for later rounds. If the wild monster is defeated before its attack, no enemy attack is made for that round.
-6. The same seed and the same saved data always give the same result.
+4. The same seed and the same chosen moves always give the same battle.
 
 ## 7. Rewards
 
@@ -115,58 +133,53 @@ For gender, if `U` of `reward:gender` is below 0.5 the monster is male, otherwis
 
 ## 8. Time and team rules
 
-1. The encounter has to be resolved within 10 minutes.
-2. If not, it fails and the wild monster disappears. The player loses nothing.
-3. A resolved encounter cannot be resolved again.
-4. The team is copied when the encounter starts.Changing the team later does not change the encounter.
+1. The encounter ends if the player does nothing for 10 minutes (each turn restarts the timer).
+2. Then it fails and the wild monster disappears. The player loses nothing.
+3. An ended encounter cannot be played or resolved again (409).
+4. A turn is saved only if nobody played that turn in the meantime: the same turn sent twice counts once (409 `turn_conflict`).
+5. The team is copied when the encounter starts. Changing the team later does not change the encounter.
 
 ## 9. Example
 
 ### Wild monster
 
-The wild monster is Duskfang:
+The wild monster is Duskfang (Dark, speed 80), difficulty 1.5:
 
-| Stat | Base value |
-|---|---:|
-| Element | Dark |
-| HP | 65 |
-| Attack | 90 |
-| Defence | 50 |
-| Difficulty | 1.5 |
-
-After applying the difficulty:
-
-- HP: 65 x 1.5 = 97.5, so 98.
-- Attack: 90 x 1.5 = 135.
-- Defence: 50 x 1.5 = 75.
-- Battle HP: 98 x 3 = 294.
+- HP: 65 x 1.5 = 97.5, so 98. Battle HP: 98 x 3 = 294.
+- Attack: 90 x 1.5 = 135. Defence: 50 x 1.5 = 75. Speed: 80 x 1.5 = 120.
 
 ### Player's team
 
-| Team monster | Element | Base stats + IV | Final stats | Battle HP |
-|---|---|---|---|---:|
-| Flameling | Fire | 60/70/40 + 4/2/1 | 64/72/41 | 192 |
-| Aquaris | Water | 70/55/60 + 1/6/3 | 71/61/63 | 213 |
-| Stonehorn | Earth | 80/45/80 + 7/0/5 | 87/45/85 | 261 |
+| Team monster | Element | Final HP/Attack/Defence | Speed | Battle HP |
+|---|---|---|---:|---:|
+| Flameling | Fire | 64/72/41 | 75 | 192 |
+| Aquaris | Water | 71/61/63 | 50 | 213 |
+| Stonehorn | Earth | 87/45/85 | 25 | 261 |
 
-Duskfang is Dark, so the element bonus is x1.00 for all of them.
+Duskfang is faster than all of them, so it acts first every turn. Dark is neutral, so every bonus is x1.00 and auto-battle picks each monster's 75-power move.
 
-### Seed `a1b2c3d4e5f60718`
+### Seed `a1b2c3d4e5f60004` (auto-battle)
 
-- Flameling attacks first. After 3 rounds Duskfang has 163 HP left and Flameling is defeated.
-- Aquaris takes over. After 3 more rounds Duskfang has 63 HP left and Aquaris is defeated.
-- Stonehorn takes over and defeats Duskfang in round 9.
-- The player wins.
+| Turn | Duskfang | Team | HP after (team / Duskfang) |
+|---:|---|---|---|
+| 1 | Shade Claw, 114 | Flameling: Blaze Lunge, 61 | 78 / 233 |
+| 2 | Rush misses | Blaze Lunge, 54 | 78 / 179 |
+| 3 | Night Bite misses | Blaze Lunge, 62 | 78 / 117 |
+| 4 | Void Pulse, 191: Flameling faints | (Aquaris comes in) | 213 / 117 |
+| 5 | Void Pulse misses | Aquaris: Riptide misses | 213 / 117 |
+| 6 | Night Bite, 122 | Riptide, 55 | 91 / 62 |
+| 7 | Shade Claw, 81 | Riptide, 55 | 10 / 7 |
+| 8 | Night Bite, 134: Aquaris faints | (Stonehorn comes in) | 261 / 7 |
+| 9 | Void Pulse, 118 | Stonehorn: Rockfall misses | 143 / 7 |
+| 10 | Rush misses | Rockfall misses | 143 / 7 |
+| 11 | Shade Claw, 81 | Rockfall, 34: Duskfang faints | 62 / 0 |
 
-The player wins, so the player gets Duskfang. Its IVs are 0/10/1 and it is female.
+The player wins in 11 turns and gets Duskfang with IVs 6/3/5, female.
 
-### Seed `0123456789abcdef`
+### Seed `0123456789abcdef` (auto-battle)
 
-Same team, same Duskfang, different seed, so the luck values are different.
+Same team, same Duskfang, different luck: Flameling faints in turn 2, Aquaris in turn 5 and Stonehorn in turn 8. Duskfang still has 68 HP. The player loses and gets no reward.
 
-- Flameling is defeated in round 2.
-- Aquaris is defeated in round 5.
-- Stonehorn is defeated in round 9.
-- Duskfang still has 17 HP.
+### Balance
 
-The player loses and gets no reward.
+With the 3 starters (IVs 5/5/5) and auto-battle, over 2,000 seeds: easy and medium encounters are won almost always, hard ones about 20 to 27% of the time, the boss never. A team of caught rare monsters wins the hard ones about 95% of the time and the boss about 7%.

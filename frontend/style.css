@@ -91,3 +91,42 @@ td, tr {
 button { cursor: pointer; margin: 2px; }
 button:disabled { cursor: wait; opacity: 0.6; }
 .stats-container td { padding: 2px 10px; }
+
+/* ---- battle (US-22) ---- */
+#battle { width: min(640px, 100%); }
+.arena {
+    width: 100%; box-sizing: border-box;
+    display: grid; gap: 12px; padding: 12px; border-radius: 9px;
+    background: linear-gradient(#2f5d4a, #1e3a2e);
+}
+.side { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.side.mine { flex-direction: row; }
+.info { flex: 1; background: #1b1b1b; border: 1px solid #888; border-radius: 9px; padding: 6px 10px; }
+.info h3 { margin: 0 0 4px; }
+.hp-bar { height: 10px; background: #444; border-radius: 5px; overflow: hidden; }
+.hp-fill { height: 100%; width: 100%; background: #3cc85a; transition: width .5s ease; }
+.hp-fill.mid { background: #e0c030; }
+.hp-fill.low { background: #e04040; }
+.sprite img { image-rendering: pixelated; }
+.sprite.hit { animation: shake .4s; }
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+}
+@media (prefers-reduced-motion: reduce) { .sprite.hit { animation: none; } .hp-fill { transition: none; } }
+.bench { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.tag.fainted { opacity: .45; text-decoration: line-through; }
+.tag.active { outline: 2px solid #3cc85a; }
+.battle-log { min-height: 3em; background: #1b1b1b; border-radius: 9px; padding: 6px 10px; }
+.battle-log p { margin: 2px 0; }
+.battle-log .foe-line { color: #f0a0a0; }
+.moves { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+.moves button { padding: 8px; text-align: left; border-radius: 9px; border: 2px solid #888; background: #333; color: white; cursor: pointer; }
+.moves button:disabled { opacity: .5; cursor: wait; }
+.el-fire { border-color: #e06030 !important; }
+.el-water { border-color: #3080e0 !important; }
+.el-earth { border-color: #a07040 !important; }
+.el-dark { border-color: #8050c0 !important; }
+.tag.el-fire { background: #803018; } .tag.el-water { background: #184880; }
+.tag.el-earth { background: #604020; } .tag.el-dark { background: #482870; }

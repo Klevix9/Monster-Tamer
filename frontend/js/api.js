@@ -112,6 +112,9 @@ export const startRun = (encounterId, teamId) =>
   request("POST", `/encounters/${encodeURIComponent(encounterId)}/runs`, { json: { team_id: teamId } });
 export const resolveRun = (runId) => request("POST", `/runs/${runId}/resolve`); // no body: the server decides
 export const getRun = (runId) => request("GET", `/runs/${runId}`);
+// US-22: only the chosen move is sent; the server plays the turn and returns the new battle state
+export const playTurn = (runId, moveId) => request("POST", `/runs/${runId}/turns`, { json: { move_id: moveId } });
+export const abandonRun = (runId) => request("POST", `/runs/${runId}/abandon`);
 
 // ---- History ---------------------------------------------------------------
 export const getHistory = () => request("GET", "/history?limit=100");

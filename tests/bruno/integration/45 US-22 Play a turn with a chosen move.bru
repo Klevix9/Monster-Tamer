@@ -1,0 +1,34 @@
+meta {
+  name: US-22 Play a turn with a chosen move
+  type: http
+  seq: 45
+}
+
+post {
+  url: {{baseUrl}}/runs/{{runId3}}/turns
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "move_id": "{{moveId}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.battle.turn: eq 1
+}
+
+tests {
+  test("the turn used my move and says what happened", function () {
+    expect(res.body.battle.player_moves).to.deep.equal([bru.getVar("moveId")]);
+    const mine = res.body.battle.last_turn.find((e) => e.side === "team");
+    expect(mine.move_id).to.equal(bru.getVar("moveId"));
+  });
+}
