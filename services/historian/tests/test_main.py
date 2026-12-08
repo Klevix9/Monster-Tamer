@@ -159,3 +159,26 @@ def test_reading_needs_a_valid_token(client, path):
     assert client.get(path).status_code == 401
     assert client.get(path, headers={"Authorization": "Bearer garbage"}).status_code == 401
     assert client.get(path, headers={"Authorization": f"Bearer {make_token(PLAYER, exp=1)}"}).status_code == 401
+
+
+def test_a_turn_based_entry_keeps_speed_moves_and_the_chosen_moves(client):
+    # US-22: the actions the player chose are part of the result
+    data = entry()
+    data["team"][0]["stats"]["speed"] = 75
+    data["team"][0]["moves"] = ["strike", "spark-burst", "blaze-lunge", "rush"]
+    data["wild"]["stats"]["speed"] = 120
+    data["wild"]["moves"] = ["rush", "shade-claw", "night-bite", "void-pulse"]
+    data["outcome"]["moves"] = ["blaze-lunge", "rush", "strike"]
+    assert record(client, data).status_code == 201
+    body = client.get(f"/history/{data['run_id']}", headers=headers()).json()
+    assert body["outcome"]["moves"] == ["blaze-lunge", "rush", "strike"]
+    assert body["team"][0]["moves"][1] == "spark-burst" and body["wild"]["stats"]["speed"] == 120
+
+
+@pytest.mark.parametrize("change", [
+    {"moves": ["BAD MOVE"]}, {"moves": ["strike"] * 51},
+])
+def test_bad_chosen_moves_are_refused(client, change):
+    data = entry()
+    data["outcome"] = {**data["outcome"], **change}
+    assert record(client, data).status_code == 400

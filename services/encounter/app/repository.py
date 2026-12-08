@@ -25,20 +25,29 @@ class Run:
     reward: dict | None       # {monster_id, ivs, gender, owned_id|None}
     reward_state: str         # none | pending | done
     history_state: str        # pending | done (only meaningful once the run ended)
+    battle: dict | None = None  # the turn-by-turn state (battle.BattleState), None for older runs
 
 
 class RunRepository(Protocol):
     def create_run(self, run_id: uuid.UUID, player_id: uuid.UUID, encounter_id: str,
-                   team: list[dict], wild: dict, minutes: int) -> Run | None:
+                   team: list[dict], wild: dict, minutes: int, battle: dict | None = None) -> Run | None:
         """None if the player already has a run in progress."""
     def get_run(self, run_id: uuid.UUID) -> Run | None: ...
     def expire_overdue(self, player_id: uuid.UUID | None = None) -> None:
         """Marks runs past their time as expired (a failure, nothing is lost)."""
+    def save_turn(self, run_id: uuid.UUID, expected_turn: int, battle: dict, minutes: int) -> Run | None:
+        """Saves the battle after one turn and gives the run another `minutes` of idle time.
+
+        Only if the run is still in progress, not overdue and still at expected_turn, so two
+        requests for the same turn can never both be played. None if not saved.
+        """
     def finish_run(self, run_id: uuid.UUID, status: str, outcome: dict | None,
-                   reward: dict | None) -> Run | None:
+                   reward: dict | None, battle: dict | None = None,
+                   expected_turn: int | None = None) -> Run | None:
         """Ends a run that is still in progress and not overdue, in one atomic step.
 
-        Returns None if it was not possible (already ended, or overdue).
+        With expected_turn, also only if the battle is still at that turn.
+        Returns None if it was not possible (already ended, overdue or another turn was played).
         """
     def mark_reward_done(self, run_id: uuid.UUID, owned_id: uuid.UUID) -> None: ...
     def mark_reward_dropped(self, run_id: uuid.UUID) -> None: ...
@@ -70,6 +79,8 @@ SCHEMA = [
     CREATE UNIQUE INDEX IF NOT EXISTS one_active_run_per_player
         ON runs (player_id) WHERE status = 'in_progress'
     """,
+    # added with turn-based battles (US-22); IF NOT EXISTS so existing databases get it too
+    "ALTER TABLE runs ADD COLUMN IF NOT EXISTS battle JSONB",
     "CREATE INDEX IF NOT EXISTS runs_pending ON runs (ended_at) WHERE ended_at IS NOT NULL AND "
     "(reward_state = 'pending' OR history_state = 'pending')",
 ]
@@ -86,7 +97,7 @@ def init_schema(conn) -> None:
 
 
 _SELECT = """SELECT run_id, player_id, encounter_id, status, team, wild, started_at, expires_at,
-                    ended_at, outcome, reward, reward_state, history_state FROM runs"""
+                    ended_at, outcome, reward, reward_state, history_state, battle FROM runs"""
 
 
 def _json(value):
@@ -99,7 +110,7 @@ def _json(value):
 def _run(row) -> Run:
     return Run(
         uuid.UUID(str(row[0])), uuid.UUID(str(row[1])), row[2], row[3], _json(row[4]), _json(row[5]),
-        row[6], row[7], row[8], _json(row[9]), _json(row[10]), row[11], row[12],
+        row[6], row[7], row[8], _json(row[9]), _json(row[10]), row[11], row[12], _json(row[13]),
     )
 
 
@@ -120,14 +131,15 @@ class PostgresRunRepository:
         finally:
             cur.close()
 
-    def create_run(self, run_id, player_id, encounter_id, team, wild, minutes):
+    def create_run(self, run_id, player_id, encounter_id, team, wild, minutes, battle=None):
         # the unique index decides when two starts race: the second one inserts nothing
         row = self._exec(
-            """INSERT INTO runs (run_id, player_id, encounter_id, status, team, wild, expires_at)
-               VALUES (%s, %s, %s, 'in_progress', %s::jsonb, %s::jsonb, now() + make_interval(mins => %s))
+            """INSERT INTO runs (run_id, player_id, encounter_id, status, team, wild, expires_at, battle)
+               VALUES (%s, %s, %s, 'in_progress', %s::jsonb, %s::jsonb, now() + make_interval(mins => %s), %s::jsonb)
                ON CONFLICT DO NOTHING
                RETURNING run_id""",
-            (str(run_id), str(player_id), encounter_id, json.dumps(team), json.dumps(wild), minutes),
+            (str(run_id), str(player_id), encounter_id, json.dumps(team), json.dumps(wild), minutes,
+             json.dumps(battle) if battle else None),
             fetch="one",
         )
         return self.get_run(run_id) if row else None
@@ -145,16 +157,30 @@ class PostgresRunRepository:
             (str(player_id) if player_id else None, str(player_id) if player_id else None),
         )
 
-    def finish_run(self, run_id, status, outcome, reward):
+    def save_turn(self, run_id, expected_turn, battle, minutes):
+        # the turn check makes a double click or a second tab play a turn only once
+        row = self._exec(
+            """UPDATE runs SET battle = %s::jsonb, expires_at = now() + make_interval(mins => %s)
+               WHERE run_id = %s AND status = 'in_progress' AND expires_at > now()
+                 AND COALESCE((battle->>'turn')::int, 0) = %s
+               RETURNING run_id""",
+            (json.dumps(battle), minutes, str(run_id), expected_turn),
+            fetch="one",
+        )
+        return self.get_run(run_id) if row else None
+
+    def finish_run(self, run_id, status, outcome, reward, battle=None, expected_turn=None):
         # one UPDATE: only one request can ever move a run out of in_progress
         row = self._exec(
             """UPDATE runs SET status = %s, ended_at = now(), outcome = %s::jsonb, reward = %s::jsonb,
                       reward_state = CASE WHEN %s::jsonb IS NULL THEN 'none' ELSE 'pending' END,
-                      history_state = 'pending'
+                      history_state = 'pending', battle = COALESCE(%s::jsonb, battle)
                WHERE run_id = %s AND status = 'in_progress' AND expires_at > now()
+                 AND (%s::int IS NULL OR COALESCE((battle->>'turn')::int, 0) = %s::int)
                RETURNING run_id""",
             (status, json.dumps(outcome) if outcome else None, json.dumps(reward) if reward else None,
-             json.dumps(reward) if reward else None, str(run_id)),
+             json.dumps(reward) if reward else None, json.dumps(battle) if battle else None, str(run_id),
+             expected_turn, expected_turn),
             fetch="one",
         )
         return self.get_run(run_id) if row else None

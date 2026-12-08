@@ -11,7 +11,7 @@ OTHER = uuid.uuid4()
 # the worked example of docs/EncounterRules.md section 9
 EXAMPLE_TEAM = ["mon-001", "mon-002", "mon-003"]
 EXAMPLE_IVS = [(4, 2, 1), (1, 6, 3), (7, 0, 5)]
-WIN_SEED, LOSE_SEED = "a1b2c3d4e5f60718", "0123456789abcdef"
+WIN_SEED, LOSE_SEED = "a1b2c3d4e5f60004", "0123456789abcdef"
 
 
 def headers(player=PLAYER):
@@ -74,10 +74,11 @@ def test_start_run_takes_a_snapshot_with_final_stats(client, world):
     assert run["status"] == "in_progress" and run["encounter_name"] == "Dusk hunt"
     assert run["outcome"] is None and run["reward"] is None and run["ended_at"] is None
     # species stat + IV: Flameling 60/70/40 + 4/2/1 = 64/72/41
-    assert run["team"][0]["stats"] == {"hp": 64, "attack": 72, "defence": 41}
+    assert run["team"][0]["stats"] == {"hp": 64, "attack": 72, "defence": 41, "speed": 75}
+    assert run["team"][0]["moves"] == ["strike", "spark-burst", "blaze-lunge", "rush"]
     assert [m["monster_id"] for m in run["team"]] == EXAMPLE_TEAM
     # the wild monster is scaled by the difficulty: 65 x 1.5 = 97.5 -> 98
-    assert run["wild"]["stats"] == {"hp": 98, "attack": 135, "defence": 75}
+    assert run["wild"]["stats"] == {"hp": 98, "attack": 135, "defence": 75, "speed": 120}
     assert run["expires_at"] > run["started_at"]
     uuid.UUID(run["run_id"])
 
@@ -156,11 +157,12 @@ def test_resolve_win_gives_outcome_reward_and_history(client, world, monkeypatch
     assert response.status_code == 200
     run = response.json()
     assert run["status"] == "success" and run["ended_at"]
-    assert run["outcome"] == {"seed": WIN_SEED, "won": True, "rounds": 9, "wild_hp_left": 0, "team_defeated": 2}
+    assert run["outcome"] == {"seed": WIN_SEED, "won": True, "rounds": 11, "wild_hp_left": 0, "team_defeated": 2,
+                              "moves": ["blaze-lunge"] * 4 + ["riptide"] * 4 + ["rockfall"] * 3}
     assert run["reward"]["monster_id"] == "mon-011" and run["reward"]["status"] == "granted"
     # Ownership got the reward with the IVs from the seed (EncounterRules section 7)
     given = world.ownership.rewards[uuid.UUID(run["run_id"])]
-    assert given["ivs"] == {"hp": 0, "attack": 10, "defence": 1} and given["gender"] == "female"
+    assert given["ivs"] == {"hp": 6, "attack": 3, "defence": 5} and given["gender"] == "female"
     assert run["reward"]["owned_id"] == given["owned_id"]
     # Historian got the entry
     entry = world.historian.entries[run["run_id"]]
@@ -172,7 +174,7 @@ def test_resolve_win_gives_outcome_reward_and_history(client, world, monkeypatch
 def test_resolve_loss_has_no_reward(client, world, monkeypatch):
     run = play(client, world, LOSE_SEED, monkeypatch).json()
     assert run["status"] == "failure" and run["reward"] is None
-    assert run["outcome"]["won"] is False and run["outcome"]["wild_hp_left"] == 17
+    assert run["outcome"]["won"] is False and run["outcome"]["wild_hp_left"] == 68
     assert world.ownership.rewards == {} and world.ownership.reward_calls == 0
     entry = world.historian.entries[run["run_id"]]
     assert entry["status"] == "failure" and entry["reward_monster_id"] is None
@@ -316,3 +318,97 @@ def test_abandon_errors(client, world):
     assert client.post(f"/runs/{run['run_id']}/abandon").status_code == 401
     client.post(f"/runs/{run['run_id']}/abandon", headers=headers())
     assert client.post(f"/runs/{run['run_id']}/abandon", headers=headers()).status_code == 409
+
+
+# --- US-22: choose a move each turn ----------------------------------------
+
+def turn(client, run_id, move_id, player=PLAYER):
+    return client.post(f"/runs/{run_id}/turns", json={"move_id": move_id}, headers=headers(player))
+
+
+def test_a_new_run_shows_the_battle_without_the_seed(client, world):
+    run = start(client, world).json()
+    b = run["battle"]
+    assert b["turn"] == 0 and b["active"] == 0 and b["max_turns"] == 50 and b["player_moves"] == []
+    assert b["wild"] == {"monster_id": "mon-011", "hp": 294, "max_hp": 294}
+    assert [m["move_id"] for m in b["moves"]] == ["strike", "spark-burst", "blaze-lunge", "rush"]
+    assert "seed" not in str(run)  # a known seed would let the player predict hits and luck
+
+
+def test_an_allowed_move_is_played(client, world):
+    run = start(client, world).json()
+    response = turn(client, run["run_id"], "spark-burst")
+    assert response.status_code == 200
+    b = response.json()["battle"]
+    assert b["turn"] == 1 and b["player_moves"] == ["spark-burst"]
+    assert {e["side"] for e in b["last_turn"]} == {"team", "wild"}
+    assert b["wild"]["hp"] < b["wild"]["max_hp"] or not any(e["hit"] for e in b["last_turn"] if e["side"] == "team")
+
+
+@pytest.mark.parametrize("body", [{"move_id": "deluge"}, {"move_id": "no-such-move"}])
+def test_a_move_that_is_not_allowed_is_422_and_changes_nothing(client, world, body):
+    run = start(client, world).json()
+    response = client.post(f"/runs/{run['run_id']}/turns", json=body, headers=headers())
+    assert response.status_code == 422 and response.json()["error"] == "move_not_allowed"
+    assert client.get(f"/runs/{run['run_id']}", headers=headers()).json()["battle"]["turn"] == 0
+
+
+@pytest.mark.parametrize("body", [{}, {"move_id": "strike", "damage": 9999}, {"move_id": "BAD MOVE"},
+                                  {"move_id": ["strike"]}])
+def test_a_malformed_turn_is_400(client, world, body):
+    run = start(client, world).json()
+    response = client.post(f"/runs/{run['run_id']}/turns", json=body, headers=headers())
+    assert response.status_code == 400
+
+
+def test_turns_on_someone_elses_or_an_unknown_run(client, world):
+    run = start(client, world).json()
+    assert turn(client, run["run_id"], "strike", player=OTHER).status_code == 403
+    assert turn(client, uuid.uuid4(), "strike").status_code == 404
+    assert client.post(f"/runs/{run['run_id']}/turns", json={"move_id": "strike"}).status_code == 401
+
+
+def test_playing_turns_until_the_end_gives_the_result_with_the_chosen_moves(client, world, monkeypatch):
+    monkeypatch.setattr("app.battle.new_seed", lambda: WIN_SEED)
+    run = start(client, world).json()
+    for _ in range(50):
+        b = run["battle"]
+        move = b["moves"][-1]["move_id"] if b["moves"] else None
+        response = turn(client, run["run_id"], move)
+        assert response.status_code == 200
+        run = response.json()
+        if run["status"] != "in_progress":
+            break
+    assert run["status"] in ("success", "failure")
+    assert run["outcome"]["moves"] == run["battle"]["player_moves"] and run["battle"]["moves"] == []
+    assert run["outcome"]["seed"] == WIN_SEED  # shown only now that the battle is over
+    entry = world.historian.entries[run["run_id"]]
+    assert entry["outcome"]["moves"] == run["outcome"]["moves"]  # the chosen actions are part of the result
+    assert turn(client, run["run_id"], "strike").status_code == 409
+
+
+def test_resolve_finishes_a_battle_that_was_started_by_hand(client, world, monkeypatch):
+    monkeypatch.setattr("app.battle.new_seed", lambda: WIN_SEED)
+    run = start(client, world).json()
+    turn(client, run["run_id"], "strike")
+    done = client.post(f"/runs/{run['run_id']}/resolve", headers=headers()).json()
+    assert done["status"] in ("success", "failure") and done["outcome"]["moves"][0] == "strike"
+
+
+def test_a_turn_resets_the_idle_timer(client, world, clock):
+    run = start(client, world).json()
+    clock.advance(minutes=9)
+    assert turn(client, run["run_id"], "strike").status_code == 200
+    clock.advance(minutes=9)  # 18 minutes after the start, but only 9 since the last turn
+    assert turn(client, run["run_id"], "strike").status_code == 200
+    clock.advance(minutes=10)
+    response = turn(client, run["run_id"], "strike")
+    assert response.status_code == 409 and response.json()["error"] == "run_expired"
+
+
+def test_a_turn_played_twice_at_the_same_time_counts_once(client, world, repo):
+    run = start(client, world).json()
+    stale = repo.get_run(uuid.UUID(run["run_id"]))
+    assert turn(client, run["run_id"], "strike").status_code == 200
+    # a second request that read the run before the first one saved it
+    assert repo.save_turn(stale.run_id, 0, {"turn": 1}, 10) is None
