@@ -379,7 +379,7 @@ function describe(event, mine) {
   return lines.join(" ");
 }
 
-async function renderBattle(run, animate = false) {
+async function renderBattle(run) {
   // the monster that was fighting when this turn started (the one an enemy blow can knock out)
   let fighting = battleRun?.run_id === run.run_id ? battleRun.battle.team[battleRun.battle.active].monster_id : null;
   battleRun = run;
@@ -409,9 +409,6 @@ async function renderBattle(run, animate = false) {
     else if (e.next_monster_id) fighting = e.next_monster_id;
     return line;
   }));
-  if (animate) {
-    for (const e of b.last_turn) if (e.hit) shake(e.side === "team" ? "#wild-sprite" : "#my-sprite");
-  }
 
   document.querySelector("#move-buttons").replaceChildren(...b.moves.map((m) => {
     const button = el("button", { cls: ["move", `el-${m.element || "neutral"}`] },
@@ -428,11 +425,40 @@ async function openBattle(run) {
   await go(screens.battle);
 }
 
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const STEP_MS = 1000; // between your attack and the wild monster's answer
+
+// Replays one turn action by action, starting from the HP the screen showed before it.
+async function playEvents(prev, run) {
+  const p = prev.battle, b = run.battle;
+  let wildHp = p.wild.hp, myHp = p.team[p.active].hp;
+  const log = document.querySelector("#battle-log");
+  log.replaceChildren();
+  for (const [i, e] of b.last_turn.entries()) {
+    if (i) await pause(STEP_MS);
+    log.append(el("p", { cls: e.side === "wild" ? "foe-line" : "my-line", text: describe(e, p.team[p.active].monster_id) }));
+    if (!e.hit) continue;
+    if (e.side === "team") {
+      wildHp = Math.max(0, wildHp - e.damage);
+      setHp("#wild-hp-fill", "#wild-hp-text", wildHp, b.wild.max_hp);
+      shake("#wild-sprite");
+    } else {
+      myHp = Math.max(0, myHp - e.damage);
+      setHp("#my-hp-fill", "#my-hp-text", myHp, p.team[p.active].max_hp);
+      shake("#my-sprite");
+    }
+  }
+  if (b.last_turn.at(-1)?.fainted) await pause(STEP_MS); // let the faint sink in before the next monster or the result
+}
+
 async function afterTurn(run) {
-  if (run.status === "in_progress") { await renderBattle(run, true); return; }
+  const prev = battleRun;
+  // one turn further: replay it step by step (auto-battle jumps many turns and just shows the end)
+  if (prev?.run_id === run.run_id && run.battle && run.battle.turn === prev.battle.turn + 1) await playEvents(prev, run);
+  await renderBattle(run);
+  if (run.status === "in_progress") return;
   sessionStorage.removeItem(RUN_KEY);
-  await renderBattle(run, true); // show the last blow before the result
-  await new Promise((resolve) => setTimeout(resolve, 900));
+  await pause(900);
   await showResult(run);
 }
 
