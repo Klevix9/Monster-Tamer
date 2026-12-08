@@ -29,6 +29,9 @@ class AccountRepository(Protocol):
                        avatar: str | None) -> PlayerRecord: ...
     def revoke_token(self, jti: str, expires_at: int) -> None: ...
     def is_revoked(self, jti: str) -> bool: ...
+    def faction(self, player_id: uuid.UUID) -> str | None: ...
+    def choose_faction(self, player_id: uuid.UUID, faction: str) -> bool:
+        """US-08: False if the player already has a faction (nothing changes then)."""
 
 
 SCHEMA = [
@@ -51,6 +54,8 @@ SCHEMA = [
         expires_at  TIMESTAMPTZ NOT NULL
     )
     """,
+    # US-08: chosen once
+    "ALTER TABLE players ADD COLUMN IF NOT EXISTS faction TEXT",
 ]
 
 
@@ -182,5 +187,30 @@ class PostgresAccountRepository:
             found = cur.fetchone() is not None
             self._conn.commit()
             return found
+        finally:
+            cur.close()
+
+    def faction(self, player_id):
+        cur = self._conn.cursor()
+        try:
+            cur.execute("SELECT faction FROM players WHERE id = %s", (str(player_id),))
+            row = cur.fetchone()
+            self._conn.commit()
+            return row[0] if row else None
+        finally:
+            cur.close()
+
+    def choose_faction(self, player_id, faction):
+        # the guarded UPDATE lets only the first choice through, also for two requests at once
+        cur = self._conn.cursor()
+        try:
+            cur.execute("UPDATE players SET faction = %s WHERE id = %s AND faction IS NULL RETURNING id",
+                        (faction, str(player_id)))
+            chosen = cur.fetchone() is not None
+            self._conn.commit()
+            return chosen
+        except Exception:
+            self._conn.rollback()
+            raise
         finally:
             cur.close()

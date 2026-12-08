@@ -15,7 +15,8 @@ Unit tests are in `services/<name>/tests`.
 | US-04 name and avatar | green | done | `PATCH /me` | account | `account` 20-24 |
 | US-05 account data protected | yellow | done | tokens (RS256, 1 h), scrypt hashes, `GET /me`, `POST /auth/logout` | account (+ all, token check) | `account` 17-19, 25-27, `integration` 06-07, 54-55 |
 | US-06 starter monsters | red | done | first `GET /collection` grants mon-001..003 once | ownership, monsters | `integration` 08-09, `ownership` 01-02 |
-| US-07, US-08 | green | not done | | | |
+| US-07 choose my first monster | green | done | `GET/POST /collection/starter`; "first steps" card on the main menu | ownership, monsters | `ownership` 19-22; `services/ownership/tests/test_starter_choice.py` |
+| US-08 choose a faction | green | done | `GET/POST /me/faction`; badge on the main menu | account | `account` 36-40; `services/account/tests/test_faction.py` |
 | US-09 view my monsters | red | done | `GET /collection` | ownership | `ownership` 01-02, `integration` 08-09 |
 | US-10 browse the catalogue | red | done | `GET /monsters` | monsters | `monsters` 01-04, `integration` 10 |
 | US-11 monster details | red | done | `GET /monsters/{id}`, `/monsters/{id}/image` | monsters | `monsters` 05-09, `integration` 11 |
@@ -44,6 +45,8 @@ Unit tests are in `services/<name>/tests`.
 ## Interpretations we chose
 
 - **US-06:** all three starters (mon-001, 002, 003) are given, not a choice of one (a choice is US-07, green). Given on the first visit to the collection, so registration does not depend on Ownership being up.
+- **US-07:** US-06 already gives all three starters, so US-07 is an extra choice: once, the player picks ONE more starter, with IVs 7/7/7 instead of 5/5/5. A second choice is refused (409), a monster that is not a starter too (422). A full collection refuses it and the choice stays open.
+- **US-08:** four factions (Ember Order, Tide Circle, Stone Guard, Dusk Pact, one per element), chosen once and stored in the account database. The game rules do not allow changing faction. A faction is the player's banner on the main menu; it has no effect in battles.
 - **US-14:** "1 to 4 monsters"; the same owned monster cannot be twice in a team, two different owned monsters of one species can. Up to 3 teams, one of them active.
 - **US-12 / full collection:** limit 50; with a full collection the run is still a success but the reward is skipped.
 - **US-19 / expiry:** a run ends after 10 minutes without a turn or a resolve (each turn restarts the timer); then it is `expired` (counts as a failure, recorded in the history, nothing is lost).

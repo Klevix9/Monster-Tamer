@@ -1,0 +1,26 @@
+meta {
+  name: US-08 A second choice is rejected
+  type: http
+  seq: 40
+}
+
+post {
+  url: {{baseUrl}}/me/faction
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "faction": "ember-order"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.error: eq faction_already_chosen
+}

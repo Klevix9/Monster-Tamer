@@ -1,0 +1,21 @@
+meta {
+  name: US-07 Starter options
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{baseUrl}}/collection/starter
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.chosen: isNull
+  res.body.options.length: eq 3
+}

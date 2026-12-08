@@ -74,6 +74,8 @@ export async function login(username, password) {
 
 export const register = (username, password) => request("POST", "/auth/register", { json: { username, password } });
 export const getMe = () => request("GET", "/me");
+export const getFaction = () => request("GET", "/me/faction");
+export const chooseFaction = (faction) => request("POST", "/me/faction", { json: { faction } });
 
 export async function logout() {
   try {
@@ -100,6 +102,8 @@ export async function monsterImage(id) {
 
 // ---- Ownership -------------------------------------------------------------
 export const getCollection = () => request("GET", "/collection");
+export const getStarterChoice = () => request("GET", "/collection/starter");
+export const chooseStarter = (monsterId) => request("POST", "/collection/starter", { json: { monster_id: monsterId } });
 export const getTeams = () => request("GET", "/teams");
 export const createTeam = (name, members) => request("POST", "/teams", { json: { name, members } });
 export const updateTeam = (id, name, members) => request("PUT", `/teams/${id}`, { json: { name, members } });

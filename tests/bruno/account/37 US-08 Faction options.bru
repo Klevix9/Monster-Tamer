@@ -1,0 +1,21 @@
+meta {
+  name: US-08 Faction options
+  type: http
+  seq: 37
+}
+
+get {
+  url: {{baseUrl}}/me/faction
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.faction: isNull
+  res.body.options.length: eq 4
+}

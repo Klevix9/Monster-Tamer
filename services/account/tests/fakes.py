@@ -21,7 +21,7 @@ class InMemoryRepo:
             return None
         pid = uuid.uuid4()
         self.players[pid] = dict(id=pid, username=username, display_name=username, avatar="default",
-                                 password_hash=password_hash, failed=0, locked_until=None)
+                                 password_hash=password_hash, failed=0, locked_until=None, faction=None)
         return self._record(self.players[pid])
 
     def by_username(self, username):
@@ -58,3 +58,13 @@ class InMemoryRepo:
 
     def is_revoked(self, jti):
         return jti in self.revoked
+
+    def faction(self, player_id):
+        return self.players[player_id]["faction"]
+
+    def choose_faction(self, player_id, faction):
+        d = self.players[player_id]
+        if d["faction"] is not None:
+            return False
+        d["faction"] = faction
+        return True

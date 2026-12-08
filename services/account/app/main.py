@@ -85,6 +85,31 @@ class PlayerOut(BaseModel):
     avatar: str
 
 
+# US-08: a faction is chosen once. It is the player's banner, shown in the game (no battle effect).
+FACTIONS = {
+    "ember-order": ("Ember Order", "fire"),
+    "tide-circle": ("Tide Circle", "water"),
+    "stone-guard": ("Stone Guard", "earth"),
+    "dusk-pact": ("Dusk Pact", "dark"),
+}
+
+
+class FactionOption(BaseModel):
+    id: str
+    name: str
+    element: str
+
+
+class FactionOut(BaseModel):
+    faction: str | None          # None until the player chooses
+    options: list[FactionOption]
+
+
+class FactionChoice(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    faction: str = Field(max_length=32)
+
+
 def _player_out(p: PlayerRecord) -> PlayerOut:
     return PlayerOut(id=str(p.id), username=p.username, display_name=p.display_name, avatar=p.avatar)
 
@@ -254,3 +279,25 @@ def update_me(body: ProfileUpdate, claims: CurrentToken, repo: Repo) -> PlayerOu
     name = clean_display_name(body.display_name) if body.display_name is not None else None
     avatar = check_avatar(body.avatar) if body.avatar is not None else None
     return _player_out(repo.update_profile(claims.player_id, name, avatar))
+
+
+def _faction_out(faction: str | None) -> FactionOut:
+    return FactionOut(faction=faction, options=[FactionOption(id=k, name=n, element=e) for k, (n, e) in FACTIONS.items()])
+
+
+@app.get("/me/faction", response_model=FactionOut)
+def get_faction(claims: CurrentToken, repo: Repo) -> FactionOut:
+    """US-08: the player's faction and the ones to choose from."""
+    _me(claims, repo)
+    return _faction_out(repo.faction(claims.player_id))
+
+
+@app.post("/me/faction", response_model=FactionOut)
+def choose_faction(body: FactionChoice, claims: CurrentToken, repo: Repo) -> FactionOut:
+    """US-08: choose a faction, once. An unknown faction or a second choice changes nothing."""
+    _me(claims, repo)
+    if body.faction not in FACTIONS:
+        raise ApiError(422, "unknown_faction", "This faction does not exist.")
+    if not repo.choose_faction(claims.player_id, body.faction):
+        raise ApiError(409, "faction_already_chosen", "You have already chosen a faction.")
+    return _faction_out(body.faction)

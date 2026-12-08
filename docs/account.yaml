@@ -250,6 +250,73 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /me/faction:
+    get:
+      tags: [profile]
+      summary: My faction and the factions to choose from (US-08, optional/green)
+      description: A faction is the player's banner, chosen once. It has no effect in battles.
+      security:
+        - oauth2: []
+      responses:
+        '200':
+          description: faction is null until the player chooses
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Faction'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [profile]
+      summary: Choose my faction, once (US-08, optional/green)
+      security:
+        - oauth2: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [faction]
+              properties:
+                faction: {type: string, maxLength: 32}
+            example:
+              faction: tide-circle
+      responses:
+        '200':
+          description: The faction is stored with the account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Faction'
+        '400':
+          description: Malformed body (missing or extra fields)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: A faction was already chosen. It does not change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: faction_already_chosen
+                message: You have already chosen a faction.
+        '422':
+          description: Not one of the factions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: unknown_faction
+                message: This faction does not exist.
+
   /health:
     get:
       tags: [internal]
@@ -358,6 +425,24 @@ components:
           type: string
         avatar:
           type: string
+
+    Faction:
+      type: object
+      required: [faction, options]
+      properties:
+        faction:
+          type: string
+          nullable: true
+          enum: [ember-order, tide-circle, stone-guard, dusk-pact, null]
+        options:
+          type: array
+          items:
+            type: object
+            required: [id, name, element]
+            properties:
+              id: {type: string}
+              name: {type: string}
+              element: {type: string, enum: [fire, water, earth, dark]}
 
     ProfileUpdate:
       type: object

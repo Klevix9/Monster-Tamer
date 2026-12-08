@@ -156,9 +156,42 @@ document.querySelector("#register-btn").addEventListener("click", guarded(async 
 screens.main.onShow = async () => {
   trail = [];
   await loadNames();
-  const me = await api.getMe();
+  const [me, faction, starter] = await Promise.all([api.getMe(), api.getFaction(), api.getStarterChoice()]);
   document.querySelector("#welcome").textContent = `Hello, ${me.display_name}!`;
+  showFirstSteps(faction, starter);
 };
+
+// US-07 / US-08: the two one-time choices, shown on the main menu until they are made
+function showFirstSteps(faction, starter) {
+  const chosen = faction.options.find((o) => o.id === faction.faction);
+  const badge = document.querySelector("#faction-badge");
+  badge.classList.toggle("hidden", !chosen);
+  if (chosen) badge.replaceChildren(el("span", { cls: ["tag", `el-${chosen.element}`], text: chosen.name }));
+
+  document.querySelector("#faction-pick").classList.toggle("hidden", Boolean(chosen));
+  document.querySelector("#faction-options").replaceChildren(...faction.options.map((o) => {
+    const b = el("button", { cls: ["choice", `el-${o.element}`], text: `${o.name} (${o.element})` });
+    b.addEventListener("click", guarded(async () => {
+      showFirstSteps(await api.chooseFaction(o.id), starter);
+      say(`You joined the ${o.name}.`, true);
+    }));
+    return b;
+  }));
+
+  document.querySelector("#starter-pick").classList.toggle("hidden", Boolean(starter.chosen));
+  document.querySelector("#starter-options").replaceChildren(...starter.options.map((id) => {
+    const b = el("button", { cls: "choice" }, el("span", { text: nameOf(id) }));
+    image(id, 64).then((img) => b.prepend(img));
+    b.addEventListener("click", guarded(async () => {
+      await api.chooseStarter(id);
+      showFirstSteps(faction, { ...starter, chosen: id });
+      say(`${nameOf(id)} joined your collection!`, true);
+    }));
+    return b;
+  }));
+
+  document.querySelector("#first-steps").classList.toggle("hidden", Boolean(chosen && starter.chosen));
+}
 document.querySelector("#coll-btn").addEventListener("click", guarded(() => go(screens.collection)));
 document.querySelector("#team-btn").addEventListener("click", guarded(() => go(screens.teams)));
 document.querySelector("#enc-btn").addEventListener("click", guarded(() => go(screens.encounters)));

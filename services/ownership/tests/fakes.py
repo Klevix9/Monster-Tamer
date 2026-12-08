@@ -18,6 +18,7 @@ class InMemoryRepo:
         self.owned: dict[uuid.UUID, list[OwnedMonster]] = {}
         self.teams: dict[uuid.UUID, Team] = {}
         self.rewards: dict[uuid.UUID, tuple[uuid.UUID, OwnedMonster]] = {}
+        self.starter_choice: dict[uuid.UUID, str] = {}
         self._clock = datetime(2026, 11, 1, tzinfo=timezone.utc)
 
     def _now(self) -> datetime:
@@ -96,6 +97,18 @@ class InMemoryRepo:
         self.owned.setdefault(player_id, []).append(saved)
         self.rewards[run_id] = (player_id, saved)
         return player_id, saved, True
+
+    def chosen_starter(self, player_id):
+        return self.starter_choice.get(player_id)
+
+    def choose_starter(self, player_id, monster, max_collection):
+        if player_id in self.starter_choice:
+            return "already"
+        if len(self.owned.get(player_id, [])) >= max_collection:
+            return "full"
+        self.starter_choice[player_id] = monster.monster_id
+        self.owned.setdefault(player_id, []).append(OwnedMonster(**vars(monster), obtained_at=self._now()))
+        return "ok"
 
     # add a monster directly, for test setup
     def add(self, player_id, monster_id, source="encounter"):

@@ -54,6 +54,9 @@ class OwnershipRepository(Protocol):
     def reward_for_run(self, run_id: uuid.UUID) -> tuple[uuid.UUID, OwnedMonster] | None: ...
     def add_reward(self, player_id: uuid.UUID, run_id: uuid.UUID,
                    monster: NewOwnedMonster) -> tuple[uuid.UUID, OwnedMonster, bool]: ...
+    def chosen_starter(self, player_id: uuid.UUID) -> str | None: ...
+    def choose_starter(self, player_id: uuid.UUID, monster: NewOwnedMonster, max_collection: int) -> str:
+        """US-07: "ok", "already" (a starter was chosen before) or "full". Adds the monster only on "ok"."""
 
 
 # one row per player who got the starters, so they are only given once
@@ -112,6 +115,10 @@ SCHEMA = [
     """
     CREATE UNIQUE INDEX IF NOT EXISTS one_active_team_per_player
         ON teams (player_id) WHERE active
+    """,
+    # US-07: the starter the player chose (once), on top of the three US-06 starters
+    """
+    ALTER TABLE players ADD COLUMN IF NOT EXISTS starter_choice TEXT
     """,
 ]
 
@@ -401,6 +408,45 @@ class PostgresOwnershipRepository:
             owner, saved = self._reward_row(cur, run_id)
             self._conn.commit()
             return owner, saved, created
+        except Exception:
+            self._conn.rollback()
+            raise
+        finally:
+            cur.close()
+
+    def chosen_starter(self, player_id: uuid.UUID) -> str | None:
+        cur = self._conn.cursor()
+        try:
+            cur.execute("SELECT starter_choice FROM players WHERE player_id = %s::uuid", (str(player_id),))
+            rows = cur.fetchall()
+            return rows[0][0] if rows else None
+        finally:
+            cur.close()
+            self._conn.commit()
+
+    def choose_starter(self, player_id: uuid.UUID, monster: NewOwnedMonster, max_collection: int) -> str:
+        # one transaction: the guarded UPDATE lets only one choice through, also for two requests at once
+        cur = self._conn.cursor()
+        try:
+            cur.execute(
+                "UPDATE players SET starter_choice = %s WHERE player_id = %s::uuid AND starter_choice IS NULL "
+                "RETURNING player_id",
+                (monster.monster_id, str(player_id)),
+            )
+            if not cur.fetchall():
+                self._conn.rollback()
+                return "already"
+            cur.execute("SELECT count(*) FROM owned_monsters WHERE player_id = %s::uuid", (str(player_id),))
+            if cur.fetchall()[0][0] >= max_collection:
+                self._conn.rollback()
+                return "full"
+            cur.execute(
+                INSERT_OWNED,
+                (str(monster.owned_id), str(player_id), monster.monster_id, monster.source,
+                 monster.iv_hp, monster.iv_attack, monster.iv_defence, monster.gender),
+            )
+            self._conn.commit()
+            return "ok"
         except Exception:
             self._conn.rollback()
             raise
