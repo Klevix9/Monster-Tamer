@@ -1,0 +1,39 @@
+meta {
+  name: US-22 Start an encounter to fight turn by turn
+  type: http
+  seq: 42
+}
+
+post {
+  url: {{baseUrl}}/encounters/pebble-path/runs
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "team_id": "{{teamId}}"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.battle.turn: eq 0
+  res.body.battle.moves.length: eq 4
+}
+
+tests {
+  test("the battle is shown, but not the seed", function () {
+    expect(res.body.battle).to.not.have.property("seed");
+    expect(res.body.battle.wild.hp).to.equal(res.body.battle.wild.max_hp);
+  });
+}
+
+script:post-response {
+  bru.setVar("runId3", res.body.run_id);
+  bru.setVar("moveId", res.body.battle.moves[0].move_id);
+}

@@ -35,6 +35,6 @@ script:post-response {
 tests {
   test("the team is a snapshot with final stats (species + IV)", function () {
     const m = res.body.team.find(x => x.monster_id === "mon-001");
-    expect(m.stats).to.eql({ hp: 65, attack: 75, defence: 45 });
+    expect(m.stats).to.eql({ hp: 65, attack: 75, defence: 45, speed: 75 });
   });
 }

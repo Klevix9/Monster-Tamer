@@ -4846,7 +4846,7 @@
                 "enabled": true
               }
             ],
-            "tests": "test(\"the team is a snapshot with final stats (species + IV)\", function () {\n  const m = res.body.team.find(x => x.monster_id === \"mon-001\");\n  expect(m.stats).to.eql({ hp: 65, attack: 75, defence: 45 });\n});",
+            "tests": "test(\"the team is a snapshot with final stats (species + IV)\", function () {\n  const m = res.body.team.find(x => x.monster_id === \"mon-001\");\n  expect(m.stats).to.eql({ hp: 65, attack: 75, defence: 45, speed: 75 });\n});",
             "docs": "",
             "params": []
           },
@@ -5717,8 +5717,257 @@
         },
         {
           "type": "http-request",
-          "name": "Returning player: log in again",
+          "name": "US-22 Start an encounter to fight turn by turn",
           "seq": 42,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/encounters/pebble-path/runs",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"team_id\": \"{{teamId}}\"\n}",
+              "mode": "json"
+            },
+            "script": {
+              "res": "bru.setVar(\"runId3\", res.body.run_id);\nbru.setVar(\"moveId\", res.body.battle.moves[0].move_id);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              },
+              {
+                "name": "res.body.battle.turn",
+                "value": "eq 0",
+                "enabled": true
+              },
+              {
+                "name": "res.body.battle.moves.length",
+                "value": "eq 4",
+                "enabled": true
+              }
+            ],
+            "tests": "test(\"the battle is shown, but not the seed\", function () {\n  expect(res.body.battle).to.not.have.property(\"seed\");\n  expect(res.body.battle.wild.hp).to.equal(res.body.battle.wild.max_hp);\n});",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-22 A move the monster does not know is refused",
+          "seq": 43,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/runs/{{runId3}}/turns",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"move_id\": \"void-pulse\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 422",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq move_not_allowed",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-22 A player cannot play someone else's turn",
+          "seq": 44,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/runs/{{runId3}}/turns",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{otherToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"move_id\": \"{{moveId}}\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 403",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq forbidden",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-22 Play a turn with a chosen move",
+          "seq": 45,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/runs/{{runId3}}/turns",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"move_id\": \"{{moveId}}\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.battle.turn",
+                "value": "eq 1",
+                "enabled": true
+              }
+            ],
+            "tests": "test(\"the turn used my move and says what happened\", function () {\n  expect(res.body.battle.player_moves).to.deep.equal([bru.getVar(\"moveId\")]);\n  const mine = res.body.battle.last_turn.find((e) => e.side === \"team\");\n  expect(mine.move_id).to.equal(bru.getVar(\"moveId\"));\n});",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-22 Auto-battle the rest",
+          "seq": 46,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/runs/{{runId3}}/resolve",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {
+              "res": "bru.setVar(\"status3\", res.body.status);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              }
+            ],
+            "tests": "test(\"the result keeps the move I chose and shows the seed\", function () {\n  expect([\"success\", \"failure\"]).to.include(res.body.status);\n  expect(res.body.outcome.moves[0]).to.equal(bru.getVar(\"moveId\"));\n  expect(res.body.outcome.seed).to.have.lengthOf(16);\n});",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-22 A turn after the end is refused",
+          "seq": 47,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/runs/{{runId3}}/turns",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"move_id\": \"{{moveId}}\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 409",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq run_already_ended",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Returning player: log in again",
+          "seq": 48,
           "settings": {},
           "app": null,
           "tags": [],
@@ -5753,7 +6002,7 @@
         {
           "type": "http-request",
           "name": "Returning player: the collection is still there",
-          "seq": 43,
+          "seq": 49,
           "settings": {},
           "app": null,
           "tags": [],
@@ -5779,7 +6028,7 @@
                 "enabled": true
               }
             ],
-            "tests": "test(\"the same monsters as before\", function () {\n  expect(res.body.length).to.equal(bru.getVar(\"status\") === \"success\" ? 4 : 3);\n});",
+            "tests": "test(\"the same monsters as before\", function () {\n  const wins = [bru.getVar(\"status\"), bru.getVar(\"status3\")].filter((s) => s === \"success\").length;\n  expect(res.body.length).to.equal(3 + wins); // the starters + one reward per won run (US-19 and US-22)\n});",
             "docs": "",
             "params": []
           },
@@ -5788,7 +6037,7 @@
         {
           "type": "http-request",
           "name": "Returning player: the team is still there",
-          "seq": 44,
+          "seq": 50,
           "settings": {},
           "app": null,
           "tags": [],
@@ -5833,7 +6082,7 @@
         {
           "type": "http-request",
           "name": "Returning player: the history is still there",
-          "seq": 45,
+          "seq": 51,
           "settings": {},
           "app": null,
           "tags": [],
@@ -5860,7 +6109,7 @@
               },
               {
                 "name": "res.body.length",
-                "value": "eq 2",
+                "value": "eq 3",
                 "enabled": true
               }
             ],
@@ -5873,7 +6122,7 @@
         {
           "type": "http-request",
           "name": "Internal endpoints are not reachable through the gateway",
-          "seq": 46,
+          "seq": 52,
           "settings": {},
           "app": null,
           "tags": [],
@@ -5910,7 +6159,7 @@
         {
           "type": "http-request",
           "name": "Internal history cannot be written from outside",
-          "seq": 47,
+          "seq": 53,
           "settings": {},
           "app": null,
           "tags": [],
@@ -5943,7 +6192,7 @@
         {
           "type": "http-request",
           "name": "Logout",
-          "seq": 48,
+          "seq": 54,
           "settings": {},
           "app": null,
           "tags": [],
@@ -5978,7 +6227,7 @@
         {
           "type": "http-request",
           "name": "A logged-out token no longer works",
-          "seq": 49,
+          "seq": 55,
           "settings": {},
           "app": null,
           "tags": [],
