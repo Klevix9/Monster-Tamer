@@ -10,6 +10,11 @@
 
 set -euo pipefail
 
+# Git Bash otherwise converts OpenSSL subjects such as /CN=gateway into paths.
+case "$(uname -s)" in
+  MINGW*|MSYS*) export MSYS2_ARG_CONV_EXCL='/CN=' ;;
+esac
+
 # TODO (guide step 2): add every new service here, using the same name as in
 # docker-compose.yml. The name becomes the certificate's hostname.
 SERVICES=(
@@ -41,12 +46,18 @@ mkdir -p "$OUT"
 cd "$OUT"
 
 # 1. The CA: made once, reused on later runs so existing certs stay valid.
-if [[ ! -f ca.key ]]; then
+if [[ -f ca.crt && ! -s ca.key ]]; then
+  echo "Missing private key for the existing development CA" >&2
+  exit 1
+fi
+if [[ ! -s ca.key ]]; then
   echo "Creating CA"
   openssl genrsa -out ca.key 4096 2>/dev/null
+fi
+if [[ ! -s ca.crt ]]; then
   # The extensions mark it as a real CA. Strict TLS clients (Python 3.13+)
   # reject a CA certificate without them.
-  openssl req -x509 -new -key ca.key -sha256 -days "$DAYS" \
+  openssl req -config ../openssl-req.cnf -x509 -new -key ca.key -sha256 -days "$DAYS" \
     -subj "/CN=Monster Tamers dev CA" \
     -addext "basicConstraints=critical,CA:TRUE,pathlen:0" \
     -addext "keyUsage=critical,keyCertSign,cRLSign" \
@@ -58,7 +69,7 @@ fi
 for name in "${SERVICES[@]}"; do
   echo "Creating certificate for $name"
   openssl genrsa -out "$name.key" 2048 2>/dev/null
-  openssl req -new -key "$name.key" -subj "/CN=$name" -out "$name.csr"
+  openssl req -config ../openssl-req.cnf -new -key "$name.key" -subj "/CN=$name" -out "$name.csr"
 
   # The certificate is valid for the docker hostname and for localhost
   # (localhost is used by the healthchecks and by the frontend for the gateway).
