@@ -137,6 +137,7 @@ document.querySelector("#login-form").addEventListener("submit", (event) => {
     await api.login(usernameInput.value.trim(), passwordInput.value);
     passwordInput.value = "";
     await go(screens.main);
+    await resumeBattle();
   })();
 });
 
@@ -317,7 +318,14 @@ const RUN_KEY = "monster-tamer-run"; // the battle in progress, so a page reload
 
 async function fight(enc) {
   if (!teamSelector.value) { say("Make a team first (Teams menu)."); return; }
-  const run = await api.startRun(enc.encounter_id, teamSelector.value);
+  let run;
+  try {
+    run = await api.startRun(enc.encounter_id, teamSelector.value);
+  } catch (error) {
+    // 409: a battle is still going on; open it if this tab knows it
+    if (error instanceof api.ApiError && error.status === 409 && await resumeBattle()) return;
+    throw error;
+  }
   sessionStorage.setItem(RUN_KEY, run.run_id);
   await openBattle(run);
 }
