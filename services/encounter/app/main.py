@@ -17,6 +17,7 @@ from typing import Annotated
 
 from fastapi import Depends, FastAPI, Path, Request
 from pydantic import BaseModel, ConfigDict
+from starlette.concurrency import run_in_threadpool
 
 from . import battle, db
 from .auth import Player
@@ -320,8 +321,14 @@ def _ended_error(run: Run) -> ApiError:
 @app.post("/runs/{run_id}/resolve", response_model=RunOut)
 async def resolve_run(run_id: RunIdPath, request: Request, player: Player, repo: Repo, services: Svc) -> RunOut:
     """US-19: the server plays the battle. The request must have no body."""
+    has_body = bool(await request.body())
+    # DB and service calls block: keep them off the event loop like the sync endpoints
+    return await run_in_threadpool(_resolve_run, run_id, has_body, player, repo, services)
+
+
+def _resolve_run(run_id: uuid.UUID, has_body: bool, player, repo: RunRepository, services) -> RunOut:
     run = _my_run(repo, run_id, player)
-    if await request.body():
+    if has_body:
         raise ApiError(400, "body_not_allowed", "The result is decided by the server.")
     if run.status != ACTIVE:
         raise _ended_error(run)
