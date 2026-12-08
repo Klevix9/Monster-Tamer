@@ -60,7 +60,9 @@ Not implemented, on purpose:
 
 Python dependencies of every service are pinned to exact versions in `services/*/requirements.txt`.
 
-## 5. Run the system (from a clean clone)
+## 5. Get Started: run the system (from a clean clone)
+
+Install = the tools in section 4; build and run = the commands below; main tests = `bash tests/run-integration.sh` (full loop through the gateway), plus unit, component and Locust tests in section 8.
 
 ```bash
 git clone https://github.com/Klevix9/Monster-Tamer.git
@@ -198,7 +200,7 @@ Results: the Actions tab of the repository.
 - Logout deny-list is only checked by Account. After logout, the token still works at the other services until it expires (max 1 hour).
 - One database connection per request, no pooling. Fine at our scale, visible in the Locust numbers.
 - The collection limit (50) is checked, not locked: two wins at exactly the same time near the limit could exceed it by one.
-- Docker could not be run where the final changes were written. The compose files, CI workflow and `tests/run-*.sh` were validated (`docker compose config`, YAML) and every service, the TLS database connections, the Bruno collections, Locust and the frontend were run against real Postgres and real TLS on localhost, but not through `docker compose` + nginx. Please run section 5 and `bash tests/run-integration.sh` once on a machine with Docker; CI does it on every push.
+- Verified from a clean checkout with `docker compose` on Windows (Docker Desktop 29, Git Bash): all containers healthy, integration and component Bruno suites pass, Locust (20 users, 60 s) 0 failures, and collection, teams and history survive `docker compose down` + `up`. CI runs the same on every push. The browser UI was not clicked through in that run.
 
 ## 10. Recover and reset
 
