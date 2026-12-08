@@ -412,3 +412,60 @@ def test_a_turn_played_twice_at_the_same_time_counts_once(client, world, repo):
     assert turn(client, run["run_id"], "strike").status_code == 200
     # a second request that read the run before the first one saved it
     assert repo.save_turn(stale.run_id, 0, {"turn": 1}, 10) is None
+
+
+# --- US-27: challenge a friend ---------------------------------------------
+def challenge(client, world, opponent=OTHER, team=None, player=PLAYER):
+    team_id = team or world.ownership.add_team(player, EXAMPLE_TEAM, EXAMPLE_IVS)
+    return client.post("/challenges", json={"opponent_id": str(opponent), "team_id": str(team_id)},
+                       headers=headers(player))
+
+
+def befriend_with_team(world, monsters=("mon-006",)):
+    world.account.befriend(PLAYER, OTHER)
+    world.ownership.active[OTHER] = world.ownership.add_team(OTHER, list(monsters))
+
+
+def test_challenge_a_friend_is_played_at_once_and_seen_by_both(client, world, monkeypatch):
+    befriend_with_team(world)
+    monkeypatch.setattr("app.battle.new_seed", lambda: WIN_SEED)
+    r = challenge(client, world)
+    assert r.status_code == 201
+    body = r.json()
+    assert body["result"] == "won" and body["winner"] == "challenger" and body["seed"] == WIN_SEED
+    assert len(body["challenger_team"]) == 3 and body["opponent_team"][0]["monster_id"] == "mon-006"
+    theirs = client.get("/challenges", headers=headers(OTHER)).json()
+    assert [c["challenge_id"] for c in theirs] == [body["challenge_id"]] and theirs[0]["result"] == "lost"
+    one = client.get(f"/challenges/{body['challenge_id']}", headers=headers(OTHER))
+    assert one.status_code == 200 and one.json()["result"] == "lost"
+    stranger = client.get(f"/challenges/{body['challenge_id']}", headers=headers(uuid.uuid4()))
+    assert stranger.status_code == 403
+    assert client.get(f"/challenges/{uuid.uuid4()}", headers=headers()).status_code == 404
+
+
+def test_challenge_rules(client, world):
+    assert challenge(client, world, opponent=PLAYER).json()["error"] == "cannot_challenge_yourself"
+    r = challenge(client, world)
+    assert r.status_code == 403 and r.json()["error"] == "not_friends"
+    world.account.befriend(PLAYER, OTHER)
+    r = challenge(client, world)
+    assert r.status_code == 409 and r.json()["error"] == "opponent_has_no_team"
+    world.ownership.active[OTHER] = world.ownership.add_team(OTHER, ["mon-006"], valid=False)
+    assert challenge(client, world).json()["error"] == "opponent_has_no_team"
+    befriend_with_team(world)
+    assert challenge(client, world, team=uuid.uuid4()).status_code == 404
+    someone_elses = world.ownership.add_team(OTHER, ["mon-001"])
+    assert challenge(client, world, team=someone_elses).status_code == 403
+    bad = world.ownership.add_team(PLAYER, ["mon-001"], valid=False)
+    assert challenge(client, world, team=bad).json()["error"] == "invalid_team"
+    assert client.post("/challenges", json={"opponent_id": str(OTHER)}, headers=headers()).status_code == 400
+    assert client.get("/challenges", headers=headers()).json() == []
+
+
+def test_challenge_when_a_service_is_down_is_503(client, world):
+    befriend_with_team(world)
+    world.account.down = True
+    assert challenge(client, world).status_code == 503
+    world.account.down = False
+    world.ownership.down = True
+    assert challenge(client, world, team=uuid.uuid4()).status_code == 503

@@ -28,6 +28,19 @@ class Run:
     battle: dict | None = None  # the turn-by-turn state (battle.BattleState), None for older runs
 
 
+@dataclass(frozen=True)
+class Challenge:
+    challenge_id: uuid.UUID
+    challenger_id: uuid.UUID
+    opponent_id: uuid.UUID
+    challenger_team: list
+    opponent_team: list
+    seed: str
+    winner: str  # "challenger", "opponent" or "draw"
+    rounds: int
+    created_at: datetime
+
+
 class RunRepository(Protocol):
     def create_run(self, run_id: uuid.UUID, player_id: uuid.UUID, encounter_id: str,
                    team: list[dict], wild: dict, minutes: int, battle: dict | None = None) -> Run | None:
@@ -52,6 +65,10 @@ class RunRepository(Protocol):
     def mark_reward_done(self, run_id: uuid.UUID, owned_id: uuid.UUID) -> None: ...
     def mark_reward_dropped(self, run_id: uuid.UUID) -> None: ...
     def mark_history_done(self, run_id: uuid.UUID) -> None: ...
+    # US-27: a challenge is resolved when it is created, so it is stored once and never changes
+    def create_challenge(self, challenge: Challenge) -> None: ...
+    def get_challenge(self, challenge_id: uuid.UUID) -> Challenge | None: ...
+    def challenges_of(self, player_id: uuid.UUID, limit: int) -> list[Challenge]: ...
     def pending(self, limit: int) -> list[Run]:
         """Ended runs whose reward or history entry still has to be delivered."""
 
@@ -83,6 +100,23 @@ SCHEMA = [
     "ALTER TABLE runs ADD COLUMN IF NOT EXISTS battle JSONB",
     "CREATE INDEX IF NOT EXISTS runs_pending ON runs (ended_at) WHERE ended_at IS NOT NULL AND "
     "(reward_state = 'pending' OR history_state = 'pending')",
+    # US-27: challenges between friends, recorded for both players
+    """
+    CREATE TABLE IF NOT EXISTS challenges (
+        challenge_id     UUID PRIMARY KEY,
+        challenger_id    UUID NOT NULL,
+        opponent_id      UUID NOT NULL,
+        challenger_team  JSONB NOT NULL,
+        opponent_team    JSONB NOT NULL,
+        seed             TEXT NOT NULL,
+        winner           TEXT NOT NULL CHECK (winner IN ('challenger','opponent','draw')),
+        rounds           INTEGER NOT NULL,
+        created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+        CHECK (challenger_id <> opponent_id)
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS challenges_by_challenger ON challenges (challenger_id, created_at)",
+    "CREATE INDEX IF NOT EXISTS challenges_by_opponent ON challenges (opponent_id, created_at)",
 ]
 
 
@@ -207,3 +241,33 @@ class PostgresRunRepository:
             (limit,), fetch="all",
         )
         return [_run(r) for r in rows]
+
+    # ---- US-27 challenges
+    _CHALLENGE = """SELECT challenge_id, challenger_id, opponent_id, challenger_team, opponent_team, seed, winner,
+                           rounds, created_at FROM challenges"""
+
+    @staticmethod
+    def _challenge(r) -> Challenge:
+        return Challenge(uuid.UUID(str(r[0])), uuid.UUID(str(r[1])), uuid.UUID(str(r[2])), r[3], r[4], r[5],
+                         r[6], r[7], r[8])
+
+    def create_challenge(self, challenge):
+        c = challenge
+        self._exec(
+            """INSERT INTO challenges (challenge_id, challenger_id, opponent_id, challenger_team, opponent_team,
+                                       seed, winner, rounds, created_at)
+               VALUES (%s, %s, %s, %s::jsonb, %s::jsonb, %s, %s, %s, %s)""",
+            (str(c.challenge_id), str(c.challenger_id), str(c.opponent_id), json.dumps(c.challenger_team),
+             json.dumps(c.opponent_team), c.seed, c.winner, c.rounds, c.created_at),
+        )
+
+    def get_challenge(self, challenge_id):
+        row = self._exec(self._CHALLENGE + " WHERE challenge_id = %s", (str(challenge_id),), fetch="one")
+        return self._challenge(row) if row else None
+
+    def challenges_of(self, player_id, limit):
+        rows = self._exec(
+            self._CHALLENGE + " WHERE challenger_id = %s OR opponent_id = %s ORDER BY created_at DESC LIMIT %s",
+            (str(player_id), str(player_id), limit), fetch="all",
+        )
+        return [self._challenge(r) for r in rows]

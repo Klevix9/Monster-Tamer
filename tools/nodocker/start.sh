@@ -27,7 +27,7 @@ declare -A PORT=( [account]=5000 [ownership]=5001 [monsters]=5002 [encounter]=50
 for n in monsters ownership account encounter historian; do
   ( cd "$ROOT/services/$n" && env DB_HOST=localhost DB_PORT=$PGPORT DB_NAME=$n DB_USER=$n DB_PASSWORD_FILE="$C/${n}_db_password" \
       CA_FILE="$C/ca.crt" JWT_PUBLIC_KEY_FILE="$C/jwt_public.pem" JWT_PRIVATE_KEY_FILE="$C/jwt_private.pem" SEED_DIR="$ROOT/seed" \
-      MONSTERS_URL=https://localhost:5002 OWNERSHIP_URL=https://localhost:5001 HISTORIAN_URL=https://localhost:5004 \
+      MONSTERS_URL=https://localhost:5002 OWNERSHIP_URL=https://localhost:5001 HISTORIAN_URL=https://localhost:5004 ACCOUNT_URL=https://localhost:5000 \
       nohup "$VENV/bin/uvicorn" app.main:app --host 127.0.0.1 --port "${PORT[$n]}" --ssl-keyfile "$C/$n.key" --ssl-certfile "$C/$n.crt" \
       > "$WORK/logs/$n.log" 2>&1 & echo $! >> "$WORK/pids" )
 done

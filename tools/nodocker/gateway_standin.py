@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
 C = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "certs", "out")
 ROUTES = [("/monsters", 5002), ("/auth", 5000), ("/me", 5000), ("/collection", 5001), ("/teams", 5001),
-          ("/encounters", 5003), ("/runs", 5003), ("/history", 5004)]
+          ("/encounters", 5003), ("/runs", 5003), ("/challenges", 5003), ("/history", 5004)]
 class H(BaseHTTPRequestHandler):
     def _cors(self):
         o = self.headers.get("Origin")

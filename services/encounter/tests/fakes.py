@@ -19,6 +19,7 @@ class InMemoryRepo:
     def __init__(self, clock: Clock) -> None:
         self.clock = clock
         self.runs: dict[uuid.UUID, Run] = {}
+        self.challenges: list = []
 
     def _put(self, run: Run, **changes) -> Run:
         new = Run(**{**run.__dict__, **changes})
@@ -73,6 +74,16 @@ class InMemoryRepo:
     def mark_history_done(self, run_id):
         self._put(self.runs[run_id], history_state="done")
 
+    def create_challenge(self, challenge):
+        self.challenges.append(challenge)
+
+    def get_challenge(self, challenge_id):
+        return next((c for c in self.challenges if c.challenge_id == challenge_id), None)
+
+    def challenges_of(self, player_id, limit):
+        mine = [c for c in self.challenges if player_id in (c.challenger_id, c.opponent_id)]
+        return sorted(mine, key=lambda c: c.created_at, reverse=True)[:limit]
+
     def pending(self, limit):
         return [r for r in self.runs.values() if r.ended_at and
                 (r.reward_state == "pending" or r.history_state == "pending")][:limit]
@@ -117,6 +128,7 @@ class FakeOwnership:
         self.down = False
         self.reward_calls = 0
         self.refuse = False
+        self.active: dict = {}  # player_id -> team_id of their active team (US-27)
 
     def add_team(self, player_id, monster_ids, ivs=(5, 5, 5), valid=True, violations=()):
         """ivs: one (hp, attack, defence) for everybody, or a list with one per monster."""
@@ -139,6 +151,13 @@ class FakeOwnership:
         return 200, {"team_id": str(team_id), "player_id": str(owner), "members": members,
                      "valid": valid, "violations": violations}
 
+    def active_team(self, player_id):
+        if self.down:
+            raise Unavailable("ownership is down")
+        if player_id not in self.active:
+            return 404, None
+        return self.team(player_id, self.active[player_id])
+
     def reward(self, player_id, run_id, monster_id, ivs, gender):
         self.reward_calls += 1
         if self.down:
@@ -160,3 +179,17 @@ class FakeHistorian:
         if self.down:
             raise Unavailable("historian is down")
         self.entries.setdefault(entry["run_id"], entry)
+
+
+class FakeAccount:
+    def __init__(self) -> None:
+        self.friends: set[frozenset] = set()
+        self.down = False
+
+    def befriend(self, a, b):
+        self.friends.add(frozenset((a, b)))
+
+    def are_friends(self, a, b):
+        if self.down:
+            raise Unavailable("account is down")
+        return frozenset((a, b)) in self.friends

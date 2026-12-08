@@ -12,7 +12,7 @@ import uuid
 from collections.abc import Iterator
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Path, Request
@@ -23,11 +23,11 @@ from . import battle, db
 from .auth import Player
 from .catalogue import BY_ID, ENCOUNTERS, MAX_TEAM_SIZE, MOVES, RUN_MINUTES, Encounter, moves_of
 from .clients import (
-    HistorianApi, HttpHistorian, HttpMonsters, HttpOwnership, MonstersApi, OwnershipApi,
+    AccountApi, HistorianApi, HttpAccount, HttpHistorian, HttpMonsters, HttpOwnership, MonstersApi, OwnershipApi,
     Rejected, Unavailable,
 )
 from .errors import ApiError, install_error_handlers
-from .repository import ACTIVE, PostgresRunRepository, Run, RunRepository, init_schema
+from .repository import ACTIVE, Challenge, PostgresRunRepository, Run, RunRepository, init_schema
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("encounter")
@@ -41,6 +41,7 @@ class Services:
     monsters: MonstersApi
     ownership: OwnershipApi
     historian: HistorianApi
+    account: AccountApi
 
 
 # the tests replace these two with fakes
@@ -53,7 +54,7 @@ def get_repo() -> Iterator[RunRepository]:
 
 
 def get_services() -> Services:
-    return Services(HttpMonsters(), HttpOwnership(), HttpHistorian())
+    return Services(HttpMonsters(), HttpOwnership(), HttpHistorian(), HttpAccount())
 
 
 Repo = Annotated[RunRepository, Depends(get_repo)]
@@ -329,33 +330,25 @@ def _fighter(details: dict) -> battle.Fighter:
                           stats.get("speed", 0), tuple(moves_of(details["id"])))
 
 
-@app.post("/encounters/{encounter_id}/runs", response_model=RunOut, status_code=201)
-def start_run(encounter_id: EncounterIdPath, body: StartRunRequest, player: Player,
-              repo: Repo, services: Svc) -> RunOut:
-    """US-18: check the team with Ownership, copy it with its stats, start the run."""
-    encounter = BY_ID.get(encounter_id)
-    if encounter is None:
-        raise ApiError(404, "encounter_not_found", "This encounter does not exist.")
-    repo.expire_overdue(player)
-    try:
-        status, team = services.ownership.team(player, body.team_id)
-        if status == 404:
-            raise ApiError(404, "team_not_found", "This team does not exist.")
-        if status == 403:
-            raise ApiError(403, "forbidden", "This team is not yours.")
-        if team is None:
-            raise Unavailable("ownership sent no team")
-        if not team.get("valid") or not team.get("members"):
-            problems = " ".join(v.get("message", "") for v in team.get("violations", []))
-            raise ApiError(422, "invalid_team", problems or "This team is not valid.")
-        members = team["members"]
-        if len(members) > MAX_TEAM_SIZE:
-            raise ApiError(422, "invalid_team", f"A team has 1 to {MAX_TEAM_SIZE} monsters.")
-        catalogue = services.monsters.details([m["monster_id"] for m in members] + [encounter.wild_monster_id])
-    except Unavailable as exc:
-        log.warning("Could not start a run: %s", exc)
-        raise _unavailable() from exc
+def _team_members(status: int, team: dict | None) -> list[dict]:
+    """The members of a team Ownership checked, or the error the player sees."""
+    if status == 404:
+        raise ApiError(404, "team_not_found", "This team does not exist.")
+    if status == 403:
+        raise ApiError(403, "forbidden", "This team is not yours.")
+    if team is None:
+        raise Unavailable("ownership sent no team")
+    if not team.get("valid") or not team.get("members"):
+        problems = " ".join(v.get("message", "") for v in team.get("violations", []))
+        raise ApiError(422, "invalid_team", problems or "This team is not valid.")
+    members = team["members"]
+    if len(members) > MAX_TEAM_SIZE:
+        raise ApiError(422, "invalid_team", f"A team has 1 to {MAX_TEAM_SIZE} monsters.")
+    return members
 
+
+def _snapshot(members: list[dict], catalogue: dict) -> list[dict]:
+    """A copy of the team with its final stats, so later changes do not change this battle."""
     snapshot = []
     for m in members:
         species = catalogue[m["monster_id"]]
@@ -370,6 +363,25 @@ def start_run(encounter_id: EncounterIdPath, body: StartRunRequest, player: Play
                       "speed": stats.get("speed", 0)},
             "moves": moves_of(m["monster_id"]),
         })
+    return snapshot
+
+
+@app.post("/encounters/{encounter_id}/runs", response_model=RunOut, status_code=201)
+def start_run(encounter_id: EncounterIdPath, body: StartRunRequest, player: Player,
+              repo: Repo, services: Svc) -> RunOut:
+    """US-18: check the team with Ownership, copy it with its stats, start the run."""
+    encounter = BY_ID.get(encounter_id)
+    if encounter is None:
+        raise ApiError(404, "encounter_not_found", "This encounter does not exist.")
+    repo.expire_overdue(player)
+    try:
+        members = _team_members(*services.ownership.team(player, body.team_id))
+        catalogue = services.monsters.details([m["monster_id"] for m in members] + [encounter.wild_monster_id])
+    except Unavailable as exc:
+        log.warning("Could not start a run: %s", exc)
+        raise _unavailable() from exc
+
+    snapshot = _snapshot(members, catalogue)
     wild = battle.scale_wild(_fighter(catalogue[encounter.wild_monster_id]), encounter.enemy_scale)
     wild_snapshot = {"monster_id": wild.monster_id, "elements": list(wild.elements), "enemy_scale": encounter.enemy_scale,
                      "stats": {"hp": wild.hp, "attack": wild.attack, "defence": wild.defence, "speed": wild.speed},
@@ -478,3 +490,83 @@ def abandon_run(run_id: RunIdPath, player: Player, repo: Repo, services: Svc) ->
         raise _ended_error(repo.get_run(run_id) or run)
     deliver(repo, services, finished)
     return _run_out(repo.get_run(run_id) or finished)
+
+
+# ---------------------------------------------------------------------------
+# US-27: challenge a friend. The friend's active team defends; the battle is played at once.
+# ---------------------------------------------------------------------------
+CHALLENGE_LIST_LIMIT = 20
+
+
+class ChallengeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    opponent_id: uuid.UUID
+    team_id: uuid.UUID
+
+
+class ChallengeOut(BaseModel):
+    challenge_id: uuid.UUID
+    challenger_id: uuid.UUID
+    opponent_id: uuid.UUID
+    result: str            # from the point of view of the player who asks: won, lost or draw
+    winner: str            # challenger, opponent or draw
+    rounds: int
+    seed: str
+    challenger_team: list[dict]
+    opponent_team: list[dict]
+    created_at: datetime
+
+
+def _challenge_out(c: Challenge, viewer: uuid.UUID) -> ChallengeOut:
+    mine = battle.CHALLENGER if viewer == c.challenger_id else battle.OPPONENT
+    result = "draw" if c.winner == "draw" else ("won" if c.winner == mine else "lost")
+    return ChallengeOut(
+        challenge_id=c.challenge_id, challenger_id=c.challenger_id, opponent_id=c.opponent_id, result=result,
+        winner=c.winner, rounds=c.rounds, seed=c.seed, challenger_team=c.challenger_team,
+        opponent_team=c.opponent_team, created_at=c.created_at,
+    )
+
+
+@app.post("/challenges", response_model=ChallengeOut, status_code=201)
+def create_challenge(body: ChallengeRequest, player: Player, repo: Repo, services: Svc) -> ChallengeOut:
+    if body.opponent_id == player:
+        raise ApiError(422, "cannot_challenge_yourself", "Pick a friend to challenge.")
+    try:
+        if not services.account.are_friends(player, body.opponent_id):
+            raise ApiError(403, "not_friends", "You can only challenge your friends.")
+        mine = _team_members(*services.ownership.team(player, body.team_id))
+        status, their_team = services.ownership.active_team(body.opponent_id)
+        if status == 404:
+            raise ApiError(409, "opponent_has_no_team", "Your friend has no team ready yet.")
+        try:
+            theirs = _team_members(status, their_team)
+        except ApiError as exc:  # their team is no longer valid: it is their problem, not the request's
+            raise ApiError(409, "opponent_has_no_team", "Your friend has no valid team right now.") from exc
+        catalogue = services.monsters.details(sorted({m["monster_id"] for m in mine + theirs}))
+    except Unavailable as exc:
+        log.warning("Could not start a challenge: %s", exc)
+        raise _unavailable() from exc
+
+    mine_snap, theirs_snap = _snapshot(mine, catalogue), _snapshot(theirs, catalogue)
+    seed = battle.new_seed()
+    result = battle.duel([_snapshot_fighter(m) for m in mine_snap], [_snapshot_fighter(m) for m in theirs_snap], seed)
+    challenge = Challenge(uuid.uuid4(), player, body.opponent_id, mine_snap, theirs_snap, seed, result.winner,
+                          result.rounds, datetime.now(timezone.utc))
+    repo.create_challenge(challenge)
+    return _challenge_out(challenge, player)
+
+
+@app.get("/challenges", response_model=list[ChallengeOut])
+def list_challenges(player: Player, repo: Repo) -> list[ChallengeOut]:
+    """The latest challenges the player sent or received, newest first."""
+    return [_challenge_out(c, player) for c in repo.challenges_of(player, CHALLENGE_LIST_LIMIT)]
+
+
+@app.get("/challenges/{challenge_id}", response_model=ChallengeOut)
+def get_challenge(challenge_id: Annotated[uuid.UUID, Path()], player: Player, repo: Repo) -> ChallengeOut:
+    c = repo.get_challenge(challenge_id)
+    if c is None:
+        raise ApiError(404, "challenge_not_found", "This challenge does not exist.")
+    if player not in (c.challenger_id, c.opponent_id):
+        raise ApiError(403, "forbidden", "You did not take part in this challenge.")
+    return _challenge_out(c, player)

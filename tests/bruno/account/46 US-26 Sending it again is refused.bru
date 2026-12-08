@@ -1,0 +1,26 @@
+meta {
+  name: US-26 Sending it again is refused
+  type: http
+  seq: 46
+}
+
+post {
+  url: {{baseUrl}}/me/friends
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "username": "{{friend}}"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.error: eq already_requested
+}

@@ -1,0 +1,41 @@
+meta {
+  name: US-27 Challenge the friend
+  type: http
+  seq: 64
+}
+
+post {
+  url: {{baseUrl}}/challenges
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token3}}
+}
+
+body:json {
+  {
+    "opponent_id": "{{otherId}}",
+    "team_id": "{{teamId}}"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.challenger_id: eq {{playerId}}
+  res.body.opponent_team.length: eq 3
+  res.body.seed: isString
+}
+
+tests {
+  test("the result is from my side and matches the winner", function () {
+    const b = res.body;
+    const mine = { challenger: "won", opponent: "lost", draw: "draw" }[b.winner];
+    expect(b.result).to.equal(mine);
+  });
+}
+
+script:post-response {
+  bru.setVar("challengeId", res.body.challenge_id);
+}

@@ -178,3 +178,15 @@ Same team, same Duskfang, different luck: Flameling faints in turn 3, Aquaris in
 ### Balance
 
 With the 3 starters (IVs 5/5/5) and auto-battle, over 2,000 seeds: easy and medium encounters are always won, dusk-hunt about 88% and storm-coast about 75% of the time, the boss never. A team of the four strongest species wins every hard encounter and the boss about 89% of the time.
+
+## 10. Challenges between friends (US-27)
+
+A challenge uses the same turn, damage and element rules with two player teams:
+
+- the challenger's chosen team against the friend's **active** team, both as snapshots with their final stats;
+- each turn the challenger's monster acts first, then the friend's; both pick the move with the best power x accuracy x bonus (like auto-battle);
+- when a monster faints the next one of that team comes in and acts from the next turn;
+- the team whose monsters all faint loses; after 50 turns with both teams standing it is a draw;
+- the random values come from the challenge seed with the labels `<turn>:challenger` and `<turn>:opponent`, so a stored challenge can be replayed.
+
+Nothing is rewarded or lost.

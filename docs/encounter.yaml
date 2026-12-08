@@ -349,6 +349,132 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
+  /challenges:
+    post:
+      tags: [challenges]
+      summary: Challenge a friend (US-27, optional/green)
+      description: |
+        The friend's active team defends. The server plays the whole battle at once with the
+        encounter rules (both sides pick their moves automatically, the challenger acts first)
+        and stores the result for both players. Nothing is won or lost.
+      security:
+        - oauth2: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [opponent_id, team_id]
+              properties:
+                opponent_id: {type: string, format: uuid}
+                team_id: {type: string, format: uuid, description: one of my teams}
+      responses:
+        '201':
+          description: The battle was played
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Challenge'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Not friends (not_friends) or the team is someone else's (forbidden)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: not_friends
+                message: You can only challenge your friends.
+        '404':
+          description: My team does not exist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: team_not_found
+                message: This team does not exist.
+        '409':
+          description: The friend has no valid active team
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: opponent_has_no_team
+                message: Your friend has no team ready yet.
+        '422':
+          description: My team breaks the team rules (invalid_team), or I challenged myself
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: cannot_challenge_yourself
+                message: Pick a friend to challenge.
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    get:
+      tags: [challenges]
+      summary: The last 20 challenges I sent or received, newest first (US-27)
+      security:
+        - oauth2: []
+      responses:
+        '200':
+          description: result is from my side
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Challenge'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /challenges/{challenge_id}:
+    get:
+      tags: [challenges]
+      summary: One challenge I took part in (US-27)
+      security:
+        - oauth2: []
+      parameters:
+        - name: challenge_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: The challenge
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Challenge'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: I was not one of the two players
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: forbidden
+                message: You did not take part in this challenge.
+        '404':
+          description: No challenge with this id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: challenge_not_found
+                message: This challenge does not exist.
+
   /health:
     get:
       tags: [internal]
@@ -618,6 +744,28 @@ components:
             - $ref: '#/components/schemas/Battle'
           nullable: true
           description: The live battle. Null for runs started before US-22.
+
+    Challenge:
+      type: object
+      required: [challenge_id, challenger_id, opponent_id, result, winner, rounds, seed, challenger_team, opponent_team, created_at]
+      properties:
+        challenge_id: {type: string, format: uuid}
+        challenger_id: {type: string, format: uuid}
+        opponent_id: {type: string, format: uuid}
+        result:
+          type: string
+          enum: [won, lost, draw]
+          description: from the side of the player who asks
+        winner: {type: string, enum: [challenger, opponent, draw]}
+        rounds: {type: integer, description: turns played (a draw after 50)}
+        seed: {type: string, description: the battle can be replayed from it}
+        challenger_team:
+          type: array
+          items: {$ref: '#/components/schemas/SnapshotMember'}
+        opponent_team:
+          type: array
+          items: {$ref: '#/components/schemas/SnapshotMember'}
+        created_at: {type: string, format: date-time}
 
     TurnRequest:
       type: object

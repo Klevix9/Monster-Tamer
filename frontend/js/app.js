@@ -82,7 +82,7 @@ for (const [name, selector] of Object.entries({
   login: "section#login", main: "section#main", collection: "section#collection",
   monster: "section#monster-details", teams: "section#teams", editor: "section#team-editor",
   encounters: "section#encounters", history: "section#history", result: "section#encounter-resolution",
-  battle: "section#battle",
+  battle: "section#battle", friends: "section#friends",
 })) screens[name] = new Screen(selector);
 
 let current = screens.login;
@@ -196,6 +196,7 @@ document.querySelector("#coll-btn").addEventListener("click", guarded(() => go(s
 document.querySelector("#team-btn").addEventListener("click", guarded(() => go(screens.teams)));
 document.querySelector("#enc-btn").addEventListener("click", guarded(() => go(screens.encounters)));
 document.querySelector("#hist-btn").addEventListener("click", guarded(() => go(screens.history)));
+document.querySelector("#friends-btn").addEventListener("click", guarded(() => go(screens.friends)));
 document.querySelector("#logout-btn").addEventListener("click", guarded(async () => {
   await api.logout();
   await goToLogin();
@@ -606,6 +607,77 @@ async function showEntry(runId) {
   };
   await go(s);
 }
+
+// ---------------------------------------------------------------------------
+// Friends (US-26) and challenges (US-27): the friend's active team defends, the server plays it at once
+// ---------------------------------------------------------------------------
+const challengeTeam = document.querySelector("#challenge-team-selector");
+let friendNames = {};
+
+function friendRow(f, ...buttons) {
+  return el("div", { cls: ["row", "friend"] },
+    el("span", {}, el("b", { text: f.display_name }), " ", el("small", { text: `@${f.username}` })), el("span", {}, ...buttons));
+}
+function friendButton(text, call, done) {
+  const b = el("button", { text });
+  b.addEventListener("click", guarded(async () => { await call(); await screens.friends.show(); if (done) say(done, true); }));
+  return b;
+}
+
+function challengeText(c) {
+  // I am never in friendNames, so the one who is there is the other player
+  const them = friendNames[c.challenger_id] || friendNames[c.opponent_id] || "a former friend";
+  return `${c.result === "won" ? "Won" : c.result === "lost" ? "Lost" : "Draw"} against ${them} in ${c.rounds} turns`;
+}
+
+screens.friends.onShow = async () => {
+  await loadNames();
+  const [friends, teams, challenges] = await Promise.all([api.getFriends(), api.getTeams(), api.getChallenges()]);
+  friendNames = Object.fromEntries([...friends.friends, ...friends.incoming, ...friends.outgoing].map((f) => [f.player_id, f.display_name]));
+  challengeTeam.replaceChildren(...teams.map((t) => el("option", { text: t.name + (t.active ? " (active)" : ""), attrs: { value: t.team_id } })));
+  const active = teams.find((t) => t.active);
+  if (active) challengeTeam.value = active.team_id;
+
+  document.querySelector("#friend-requests").replaceChildren(
+    ...friends.incoming.map((f) => friendRow(f,
+      friendButton("Accept", () => api.acceptFriend(f.player_id), `You and ${f.display_name} are now friends.`),
+      friendButton("Decline", () => api.declineFriend(f.player_id)))),
+    ...friends.outgoing.map((f) => friendRow(f, el("small", { text: "waiting for an answer " }),
+      friendButton("Cancel", () => api.removeFriend(f.player_id)))));
+
+  const list = document.querySelector("#friend-list");
+  if (!friends.friends.length) list.replaceChildren(el("p", { text: "No friends yet. Add one by username." }));
+  else list.replaceChildren(...friends.friends.map((f) => {
+    const fightBtn = el("button", { text: "Challenge" });
+    fightBtn.addEventListener("click", guarded(async () => {
+      if (!challengeTeam.value) { say("Make a team first (Teams menu)."); return; }
+      const c = await api.challenge(f.player_id, challengeTeam.value);
+      await screens.friends.show();
+      say(challengeText(c) + ".", c.result === "won");
+    }));
+    return friendRow(f, fightBtn, friendButton("Remove", () => api.removeFriend(f.player_id)));
+  }));
+
+  document.querySelector("#challenge-list").replaceChildren(...(challenges.length ? challenges.map((c) =>
+    el("div", { cls: "row" }, el("span", {},
+      el("span", { cls: ["tag", c.result === "won" ? "win" : c.result === "lost" ? "lose" : "draw"], text: c.result }), " ",
+      challengeText(c), el("br"),
+      el("small", { text: `${c.challenger_team.map((m) => nameOf(m.monster_id)).join(", ")} vs ${c.opponent_team.map((m) => nameOf(m.monster_id)).join(", ")} · ${new Date(c.created_at).toLocaleString()}` }))))
+    : [el("p", { text: "No challenges yet." })]));
+};
+
+document.querySelector("#friend-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  guarded(async () => {
+    const input = document.querySelector("#friend-ipt");
+    const name = input.value.trim();
+    if (!name) return;
+    const friends = await api.addFriend(name);
+    input.value = "";
+    await screens.friends.show();
+    say(friends.friends.some((f) => f.username.toLowerCase() === name.toLowerCase()) ? "You are now friends." : "Request sent.", true);
+  })();
+});
 
 // ---------------------------------------------------------------------------
 // Start

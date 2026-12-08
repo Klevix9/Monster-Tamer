@@ -140,3 +140,9 @@ button:disabled { cursor: wait; opacity: 0.6; }
 .choice img { image-rendering: pixelated; }
 .nickname-form { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
 .card small { color: #bbbbbb; }
+
+/* US-26/27: friends and challenges */
+.row.friend { cursor: default; }
+.row.friend button { margin-left: 4px; }
+.draw { color: #ffd88c; }
+#friends h3 { margin-top: 16px; }

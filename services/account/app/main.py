@@ -7,12 +7,13 @@ check them with the public key.
 
 import logging
 import re
+import uuid
 from collections.abc import Iterator
 from contextlib import asynccontextmanager
 from typing import Annotated
 from urllib.parse import parse_qs
 
-from fastapi import Depends, FastAPI, Request, Response
+from fastapi import Depends, FastAPI, Path, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from starlette.concurrency import run_in_threadpool
@@ -20,7 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from . import db
 from .errors import ApiError, install_error_handlers
-from .repository import AccountRepository, PlayerRecord, PostgresAccountRepository, init_schema
+from .repository import AccountRepository, FriendRecord, PlayerRecord, PostgresAccountRepository, init_schema
 from .security import DUMMY_HASH, hash_password, verify_password
 from .tokens import InvalidToken, TokenClaims, issue_token, verify_token
 from .validation import check_avatar, check_password, clean_display_name, clean_username
@@ -301,3 +302,92 @@ def choose_faction(body: FactionChoice, claims: CurrentToken, repo: Repo) -> Fac
     if not repo.choose_faction(claims.player_id, body.faction):
         raise ApiError(409, "faction_already_chosen", "You have already chosen a faction.")
     return _faction_out(body.faction)
+
+
+# ---------------------------------------------------------------------------
+# US-26 friends
+# ---------------------------------------------------------------------------
+class FriendOut(BaseModel):
+    player_id: str
+    username: str
+    display_name: str
+
+
+class FriendsOut(BaseModel):
+    friends: list[FriendOut]
+    incoming: list[FriendOut]   # requests waiting for my answer
+    outgoing: list[FriendOut]   # my requests they have not answered yet
+
+
+class FriendRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    username: str = Field(max_length=64)
+
+
+class FriendCheckOut(BaseModel):
+    friends: bool
+
+
+OtherId = Annotated[uuid.UUID, Path()]
+
+
+def _friends_out(rows: list[FriendRecord]) -> FriendsOut:
+    pick = lambda status: [FriendOut(player_id=str(r.player_id), username=r.username,  # noqa: E731
+                                     display_name=r.display_name) for r in rows if r.status == status]
+    return FriendsOut(friends=pick("friend"), incoming=pick("incoming"), outgoing=pick("outgoing"))
+
+
+@app.get("/me/friends", response_model=FriendsOut)
+def list_friends(claims: CurrentToken, repo: Repo) -> FriendsOut:
+    _me(claims, repo)
+    return _friends_out(repo.friendships(claims.player_id))
+
+
+@app.post("/me/friends", response_model=FriendsOut, status_code=201)
+def request_friend(body: FriendRequest, claims: CurrentToken, repo: Repo, response: Response) -> FriendsOut:
+    """Sends a friend request. If they had already asked me, we become friends at once (200)."""
+    me = _me(claims, repo)
+    other = repo.by_username(clean_username(body.username))
+    if other is None:
+        raise ApiError(404, "player_not_found", "There is no player with this username.")
+    if other.id == me.id:
+        raise ApiError(422, "cannot_befriend_yourself", "You cannot send a friend request to yourself.")
+    result = repo.request_friend(me.id, other.id)
+    if result == "already_friends":
+        raise ApiError(409, "already_friends", "You are already friends.")
+    if result == "already_requested":
+        raise ApiError(409, "already_requested", "You have already sent a request to this player.")
+    if result == "accepted":
+        response.status_code = 200
+    return _friends_out(repo.friendships(me.id))
+
+
+@app.post("/me/friends/{player_id}/accept", response_model=FriendsOut)
+def accept_friend(player_id: OtherId, claims: CurrentToken, repo: Repo) -> FriendsOut:
+    me = _me(claims, repo)
+    if not repo.accept_friend(me.id, player_id):
+        raise ApiError(404, "no_friend_request", "This player has not sent you a friend request.")
+    return _friends_out(repo.friendships(me.id))
+
+
+@app.post("/me/friends/{player_id}/decline", response_model=FriendsOut)
+def decline_friend(player_id: OtherId, claims: CurrentToken, repo: Repo) -> FriendsOut:
+    me = _me(claims, repo)
+    if not repo.delete_friendship(me.id, player_id, incoming_request_only=True):
+        raise ApiError(404, "no_friend_request", "This player has not sent you a friend request.")
+    return _friends_out(repo.friendships(me.id))
+
+
+@app.delete("/me/friends/{player_id}", status_code=204)
+def remove_friend(player_id: OtherId, claims: CurrentToken, repo: Repo) -> Response:
+    """Removes a friend, or cancels my own request."""
+    me = _me(claims, repo)
+    if not repo.delete_friendship(me.id, player_id, incoming_request_only=False):
+        raise ApiError(404, "not_friends", "This player is not your friend.")
+    return Response(status_code=204)
+
+
+@app.get("/internal/players/{player_id}/friends/{other_id}", response_model=FriendCheckOut)
+def internal_are_friends(player_id: OtherId, other_id: Annotated[uuid.UUID, Path()], repo: Repo) -> FriendCheckOut:
+    """For Encounter (US-27 challenges). The gateway blocks /internal/."""
+    return FriendCheckOut(friends=repo.are_friends(player_id, other_id))

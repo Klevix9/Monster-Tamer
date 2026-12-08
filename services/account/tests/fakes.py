@@ -3,13 +3,14 @@
 import time
 import uuid
 
-from app.repository import PlayerRecord
+from app.repository import FriendRecord, PlayerRecord
 
 
 class InMemoryRepo:
     def __init__(self) -> None:
         self.players: dict[uuid.UUID, dict] = {}
         self.revoked: dict[str, int] = {}
+        self.pairs: dict[frozenset, dict] = {}  # US-26: {requester, accepted}
 
     def _record(self, d: dict) -> PlayerRecord:
         locked = max(0, int(d["locked_until"] - time.time() + 0.999)) if d["locked_until"] else 0
@@ -68,3 +69,48 @@ class InMemoryRepo:
             return False
         d["faction"] = faction
         return True
+
+    def friendships(self, player_id):
+        rows = []
+        for pair, f in self.pairs.items():
+            if player_id in pair:
+                (other,) = pair - {player_id}
+                status = "friend" if f["accepted"] else "outgoing" if f["requester"] == player_id else "incoming"
+                d = self.players[other]
+                rows.append(FriendRecord(other, d["username"], d["display_name"], status))
+        return sorted(rows, key=lambda r: r.username)
+
+    def request_friend(self, player_id, other):
+        pair = frozenset((player_id, other))
+        f = self.pairs.get(pair)
+        if f is None:
+            self.pairs[pair] = {"requester": player_id, "accepted": False}
+            return "requested"
+        if f["accepted"]:
+            return "already_friends"
+        if f["requester"] == player_id:
+            return "already_requested"
+        f["accepted"] = True
+        return "accepted"
+
+    def accept_friend(self, player_id, other):
+        f = self.pairs.get(frozenset((player_id, other)))
+        if f and not f["accepted"] and f["requester"] == other:
+            f["accepted"] = True
+            return True
+        return False
+
+    def delete_friendship(self, player_id, other, incoming_request_only):
+        pair = frozenset((player_id, other))
+        f = self.pairs.get(pair)
+        if f is None:
+            return False
+        mine = f["requester"] == player_id
+        ok = (not f["accepted"] and not mine) if incoming_request_only else (f["accepted"] or mine)
+        if ok:
+            del self.pairs[pair]
+        return ok
+
+    def are_friends(self, a, b):
+        f = self.pairs.get(frozenset((a, b)))
+        return bool(f and f["accepted"])

@@ -34,7 +34,8 @@ Unit tests are in `services/<name>/tests`.
 | US-23 my history | red | done | `GET /history` | historian | `historian` 11-16, `integration` 34, 36, 38 |
 | US-24 history details | red | done | `GET /history/{run_id}` | historian | `historian` 17-22, `integration` 35, 37 |
 | US-25 saved game protected | yellow | done | no write endpoint for collection or history; `/internal/*` blocked; result saved before side effects, retried; `tools/backup.sh` / `restore.sh` | all | `integration` 24-27, 52-53; unit tests of durable delivery in `services/encounter/tests/test_main.py` |
-| US-26, US-27 friends, challenges | green | not done | | | |
+| US-26 friends | green | done | `GET/POST /me/friends`, `POST /me/friends/{id}/accept\|decline`, `DELETE /me/friends/{id}`; Friends screen | account | `account` 41-52, `integration` 59-60; `services/account/tests/test_friends.py` |
+| US-27 challenge a friend | green | done | `POST /challenges`, `GET /challenges`, `GET /challenges/{id}`; Challenge button on the Friends screen | encounter, account, ownership, monsters | `integration` 56-66; `services/encounter/tests/test_main.py`, `test_battle.py` |
 | US-28 simple interface | red | done | the frontend (separate container) | frontend | manual + browser run, see report |
 | US-29 screens and navigation | red | done except criterion 3 | frontend | frontend | back button, failed screens show an error |
 | US-30 main menu | red | done | frontend | frontend | |
@@ -48,6 +49,8 @@ Unit tests are in `services/<name>/tests`.
 - **US-07:** US-06 already gives all three starters, so US-07 is an extra choice: once, the player picks ONE more starter, with IVs 7/7/7 instead of 5/5/5. A second choice is refused (409), a monster that is not a starter too (422). A full collection refuses it and the choice stays open.
 - **US-08:** four factions (Ember Order, Tide Circle, Stone Guard, Dusk Pact, one per element), chosen once and stored in the account database. The game rules do not allow changing faction. A faction is the player's banner on the main menu; it has no effect in battles.
 - **US-13:** the allowed attribute is the nickname (1-20 letters, digits, spaces, ' or -). Every other attribute (IVs, species, gender) cannot be changed: such a request is refused (400) and nothing changes. Someone else's monster: 403.
+- **US-26:** friends are found by username. A request waits until the other player accepts or declines; if both ask each other, the second request accepts the first. Removing works from both sides and also cancels a request I sent.
+- **US-27:** a challenge does not wait for the friend to be online: their **active team** defends and the server plays the battle at once with the encounter rules (both sides auto-pick moves, the challenger acts first, a draw after 50 turns). The result is stored once and both players see it in their challenge list. Nothing is won or lost, so a challenge is not in the history of encounters.
 - **US-14:** "1 to 4 monsters"; the same owned monster cannot be twice in a team, two different owned monsters of one species can. Up to 3 teams, one of them active.
 - **US-12 / full collection:** limit 50; with a full collection the run is still a success but the reward is skipped.
 - **US-19 / expiry:** a run ends after 10 minutes without a turn or a resolve (each turn restarts the timer); then it is `expired` (counts as a failure, recorded in the history, nothing is lost).

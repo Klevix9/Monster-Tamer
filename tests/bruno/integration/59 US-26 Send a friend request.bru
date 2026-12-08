@@ -1,0 +1,25 @@
+meta {
+  name: US-26 Send a friend request
+  type: http
+  seq: 59
+}
+
+post {
+  url: {{baseUrl}}/me/friends
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token3}}
+}
+
+body:json {
+  {
+    "username": "{{user2}}"
+  }
+}
+
+assert {
+  res.status: eq 201
+}

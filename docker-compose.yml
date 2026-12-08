@@ -280,6 +280,7 @@ services:
       MONSTERS_URL: https://monsters:5002
       OWNERSHIP_URL: https://ownership:5001
       HISTORIAN_URL: https://historian:5004
+      ACCOUNT_URL: https://account:5000
       JWT_PUBLIC_KEY_FILE: /run/secrets/jwt_public_key
       JWT_ISSUER: monster-tamer-account
       JWT_AUDIENCE: monster-tamer

@@ -320,7 +320,20 @@ def activate_team(team_id: TeamIdPath, player: Player, repo: Repo) -> TeamOut:
 def internal_team_check(player_id: PlayerIdPath, team_id: TeamIdPath, repo: Repo) -> TeamCheckOut:
     # encounter calls this when a fight starts and keeps the answer
     # TODO: check a service token here
-    team = _my_team(repo, team_id, player_id)
+    return _team_check(repo, player_id, _my_team(repo, team_id, player_id))
+
+
+@app.get("/internal/players/{player_id}/active-team", response_model=TeamCheckOut)
+def internal_active_team(player_id: PlayerIdPath, repo: Repo) -> TeamCheckOut:
+    # US-27: encounter fights a challenged friend's active team
+    # TODO: check a service token here
+    team = next((t for t in repo.list_teams(player_id) if t.active), None)
+    if team is None:
+        raise ApiError(404, "team_not_found", "This player has no active team.")
+    return _team_check(repo, player_id, team)
+
+
+def _team_check(repo: OwnershipRepository, player_id: uuid.UUID, team: Team) -> TeamCheckOut:
     members = [m.owned_id for m in team.members]
     result = _result(_check(repo, player_id, members))
     owned = {m.owned_id: m for m in repo.collection(player_id)}
