@@ -1272,6 +1272,378 @@
             "params": []
           },
           "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-07 Starter options",
+          "seq": 19,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/collection/starter",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.chosen",
+                "value": "isNull",
+                "enabled": true
+              },
+              {
+                "name": "res.body.options.length",
+                "value": "eq 3",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-07 A monster that is not a starter is rejected",
+          "seq": 20,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/collection/starter",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"monster_id\": \"mon-011\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 422",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq not_a_starter",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-07 Choose a starter",
+          "seq": 21,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/collection/starter",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"monster_id\": \"mon-002\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              },
+              {
+                "name": "res.body.monster_id",
+                "value": "eq mon-002",
+                "enabled": true
+              },
+              {
+                "name": "res.body.ivs.hp",
+                "value": "eq 7",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-07 A second choice is rejected",
+          "seq": 22,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/collection/starter",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"monster_id\": \"mon-001\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 409",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq starter_already_chosen",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-13 Give a monster a nickname",
+          "seq": 23,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/collection/{{ownedId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"nickname\": \"Sparky\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.nickname",
+                "value": "eq Sparky",
+                "enabled": true
+              },
+              {
+                "name": "res.body.owned_id",
+                "value": "eq {{ownedId}}",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-13 A nickname the rules do not allow is rejected",
+          "seq": 24,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/collection/{{ownedId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"nickname\": \"<script>\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 422",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_nickname",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-13 IVs cannot be changed",
+          "seq": 25,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/collection/{{ownedId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"ivs\": {\n    \"hp\": 10,\n    \"attack\": 10,\n    \"defence\": 10\n  }\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-13 Someone else's monster cannot be changed",
+          "seq": 26,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/collection/{{ownedId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{otherToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"nickname\": \"Stolen\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 403",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq forbidden",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-13 The collection shows the nickname",
+          "seq": 27,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/collection",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              }
+            ],
+            "tests": "test(\"only my renamed monster has the nickname\", function () {\n  const m = res.body.find((x) => x.owned_id === bru.getVar(\"ownedId\"));\n  expect(m.nickname).to.equal(\"Sparky\");\n});",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
         }
       ]
     },
@@ -3132,6 +3504,709 @@
               {
                 "name": "res.body.error",
                 "value": "eq too_many_attempts",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-08 Log in again",
+          "seq": 36,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"{{user}}\",\n  \"password\": \"{{pw}}\"\n}",
+              "mode": "json"
+            },
+            "script": {
+              "res": "bru.setVar(\"token\", res.body.access_token);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-08 Faction options",
+          "seq": 37,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/me/faction",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.faction",
+                "value": "isNull",
+                "enabled": true
+              },
+              {
+                "name": "res.body.options.length",
+                "value": "eq 4",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-08 An unknown faction is rejected",
+          "seq": 38,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/me/faction",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"faction\": \"pirates\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 422",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq unknown_faction",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-08 Choose a faction",
+          "seq": 39,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/me/faction",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"faction\": \"tide-circle\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.faction",
+                "value": "eq tide-circle",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-08 A second choice is rejected",
+          "seq": 40,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/me/faction",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"faction\": \"ember-order\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 409",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq faction_already_chosen",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-26 A second player registers",
+          "seq": 41,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"{{friend}}\",\n  \"password\": \"{{pw}}\"\n}",
+              "mode": "json"
+            },
+            "script": {
+              "req": "bru.setVar(\"friend\", \"friend\" + Date.now().toString(36).slice(-8));",
+              "res": "bru.setVar(\"friendId\", res.body.id);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-26 The second player logs in",
+          "seq": 42,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"{{friend}}\",\n  \"password\": \"{{pw}}\"\n}",
+              "mode": "json"
+            },
+            "script": {
+              "res": "bru.setVar(\"friendToken\", res.body.access_token);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-26 You cannot befriend yourself",
+          "seq": 43,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/me/friends",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"{{user}}\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 422",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq cannot_befriend_yourself",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-26 An unknown player",
+          "seq": 44,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/me/friends",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"nobodyherezz\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 404",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq player_not_found",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-26 Send a friend request",
+          "seq": 45,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/me/friends",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"{{friend}}\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              },
+              {
+                "name": "res.body.outgoing.length",
+                "value": "eq 1",
+                "enabled": true
+              },
+              {
+                "name": "res.body.outgoing[0].player_id",
+                "value": "eq {{friendId}}",
+                "enabled": true
+              },
+              {
+                "name": "res.body.friends.length",
+                "value": "eq 0",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-26 Sending it again is refused",
+          "seq": 46,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/me/friends",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"{{friend}}\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 409",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq already_requested",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-26 The other player sees the request",
+          "seq": 47,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/me/friends",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{friendToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.incoming.length",
+                "value": "eq 1",
+                "enabled": true
+              },
+              {
+                "name": "res.body.incoming[0].player_id",
+                "value": "eq {{playerId}}",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-26 Accept the request",
+          "seq": 48,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/me/friends/{{playerId}}/accept",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{friendToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.friends.length",
+                "value": "eq 1",
+                "enabled": true
+              },
+              {
+                "name": "res.body.incoming.length",
+                "value": "eq 0",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-26 Accepting twice is refused",
+          "seq": 49,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/me/friends/{{playerId}}/accept",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{friendToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 404",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq no_friend_request",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-26 Both are friends now",
+          "seq": 50,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/me/friends",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.friends.length",
+                "value": "eq 1",
+                "enabled": true
+              },
+              {
+                "name": "res.body.friends[0].player_id",
+                "value": "eq {{friendId}}",
+                "enabled": true
+              },
+              {
+                "name": "res.body.outgoing.length",
+                "value": "eq 0",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-26 Remove the friend",
+          "seq": 51,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/me/friends/{{friendId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 204",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-26 Removing again is refused",
+          "seq": 52,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/me/friends/{{friendId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{friendToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 404",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq not_friends",
                 "enabled": true
               }
             ],
@@ -6250,6 +7325,459 @@
               {
                 "name": "res.status",
                 "value": "eq 401",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-27 Log in again to challenge a friend",
+          "seq": 56,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"{{user}}\",\n  \"password\": \"{{pw}}\"\n}",
+              "mode": "json"
+            },
+            "script": {
+              "res": "bru.setVar(\"token3\", res.body.access_token);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-27 The second player's id",
+          "seq": 57,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/me",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{otherToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {
+              "res": "bru.setVar(\"otherId\", res.body.id);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-27 Only friends can be challenged",
+          "seq": 58,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/challenges",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token3}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"opponent_id\": \"{{otherId}}\",\n  \"team_id\": \"{{teamId}}\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 403",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq not_friends",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-26 Send a friend request",
+          "seq": 59,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/me/friends",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token3}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"username\": \"{{user2}}\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-26 The second player accepts",
+          "seq": 60,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/me/friends/{{playerId}}/accept",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{otherToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.friends.length",
+                "value": "eq 1",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-27 A friend without a team cannot be challenged",
+          "seq": 61,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/challenges",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token3}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"opponent_id\": \"{{otherId}}\",\n  \"team_id\": \"{{teamId}}\"\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 409",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq opponent_has_no_team",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-27 The second player gets the starters",
+          "seq": 62,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/collection",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{otherToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {
+              "res": "bru.setVar(\"otherOwnedIds\", JSON.stringify(res.body.map(m => m.owned_id)));"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.length",
+                "value": "eq 3",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-27 The second player makes a team",
+          "seq": 63,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/teams",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{otherToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"name\": \"Defenders\",\n  \"members\": []\n}",
+              "mode": "json"
+            },
+            "script": {
+              "req": "req.setBody({ name: \"Defenders\", members: JSON.parse(bru.getVar(\"otherOwnedIds\")) });"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              },
+              {
+                "name": "res.body.active",
+                "value": "eq true",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-27 Challenge the friend",
+          "seq": 64,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/challenges",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token3}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"opponent_id\": \"{{otherId}}\",\n  \"team_id\": \"{{teamId}}\"\n}",
+              "mode": "json"
+            },
+            "script": {
+              "res": "bru.setVar(\"challengeId\", res.body.challenge_id);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              },
+              {
+                "name": "res.body.challenger_id",
+                "value": "eq {{playerId}}",
+                "enabled": true
+              },
+              {
+                "name": "res.body.opponent_team.length",
+                "value": "eq 3",
+                "enabled": true
+              },
+              {
+                "name": "res.body.seed",
+                "value": "isString",
+                "enabled": true
+              }
+            ],
+            "tests": "test(\"the result is from my side and matches the winner\", function () {\n  const b = res.body;\n  const mine = { challenger: \"won\", opponent: \"lost\", draw: \"draw\" }[b.winner];\n  expect(b.result).to.equal(mine);\n});",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-27 The friend sees the challenge",
+          "seq": 65,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/challenges",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{otherToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.length",
+                "value": "eq 1",
+                "enabled": true
+              },
+              {
+                "name": "res.body[0].challenge_id",
+                "value": "eq {{challengeId}}",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-27 One challenge",
+          "seq": 66,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/challenges/{{challengeId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{otherToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.opponent_id",
+                "value": "eq {{otherId}}",
                 "enabled": true
               }
             ],
