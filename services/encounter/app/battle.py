@@ -222,7 +222,7 @@ def simulate(team: list[Fighter], wild: Fighter, seed: str) -> BattleResult:
     return result_of(state, won)
 
 
-# ---- US-27: a challenge between two friends' teams (no player input: both sides auto-battle)
+# US-27: a challenge between two friends' teams (no player input: both sides auto-battle)
 CHALLENGER, OPPONENT = "challenger", "opponent"
 
 

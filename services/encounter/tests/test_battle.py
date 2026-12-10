@@ -107,7 +107,7 @@ def test_new_seed_has_16_letters_and_digits():
     assert all(len(s) == 16 and s.isalnum() and s == s.lower() for s in seeds)
 
 
-# --- turn by turn (US-22) ---------------------------------------------------
+# turn by turn (US-22)
 from app.battle import HP_FACTOR, auto_move, play_turn, start  # noqa: E402
 
 
@@ -166,7 +166,7 @@ def test_auto_move_prefers_the_strongest_expected_damage():
     assert auto_move(TEAM[1], fire) == "riptide"
 
 
-# --- US-27: duel between two teams -------------------------------------------
+# US-27: duel between two teams
 def test_duel_is_decided_by_the_seed_and_a_stronger_team_wins():
     from app.battle import duel
     weak = [Fighter("mon-006", ("earth",), 40, 20, 30, 20, tuple(moves_of("mon-006")))]

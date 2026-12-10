@@ -39,10 +39,8 @@ ENCOUNTERS = [
 BY_ID = {e.encounter_id: e for e in ENCOUNTERS}
 
 
-# ---------------------------------------------------------------------------
 # Moves (US-22). Battle rules, so they live here and not in the Monsters catalogue.
 # The moves of each monster are copied into the run when it starts, like its stats.
-# ---------------------------------------------------------------------------
 @dataclass(frozen=True)
 class Move:
     move_id: str

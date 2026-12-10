@@ -14,7 +14,7 @@ def _scrypt(password: str, salt: bytes, n: int, r: int, p: int) -> bytes:
 
 
 def hash_password(password: str) -> str:
-    salt = secrets.token_bytes(SALT_BYTES)  # a new random salt for every password
+    salt = secrets.token_bytes(SALT_BYTES)
     digest = _scrypt(password, salt, N, R, P)
     return f"scrypt${N}${R}${P}${salt.hex()}${digest.hex()}"
 

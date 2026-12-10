@@ -31,7 +31,7 @@ def test_health(client):
     assert client.get("/health").json() == {"status": "ok"}
 
 
-# --- US-01 register --------------------------------------------------------
+# US-01 register
 
 def test_register_creates_player_without_password(client):
     response = register(client)
@@ -83,7 +83,7 @@ def test_register_missing_or_extra_fields_is_400(client):
     assert client.post("/auth/register", content=b"not json").status_code == 400
 
 
-# --- US-02 login -----------------------------------------------------------
+# US-02 login
 
 def test_login_returns_rs256_token_with_expected_claims(client):
     player_id = register(client).json()["id"]
@@ -156,7 +156,7 @@ def test_lockout_is_per_account(client):
     assert login(client, username="misty").status_code == 200
 
 
-# --- OAuth2 password grant -------------------------------------------------
+# OAuth2 password grant
 
 def form(client, data, **kw):
     return client.post("/auth/token", data=data, **kw)
@@ -204,7 +204,7 @@ def test_token_endpoint_body_size_limit(client):
     assert response.status_code == 400
 
 
-# --- /me and logout (US-05) ------------------------------------------------
+# /me and logout (US-05)
 
 def test_me_returns_own_profile(client):
     headers = auth(client)
@@ -252,7 +252,7 @@ def test_a_new_login_after_logout_works(client):
     assert client.get("/me", headers=fresh).status_code == 200
 
 
-# --- US-04 profile (optional) ----------------------------------------------
+# US-04 profile (optional)
 
 def test_patch_me_changes_name_and_avatar(client):
     headers = auth(client)

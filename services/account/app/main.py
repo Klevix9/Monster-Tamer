@@ -63,9 +63,7 @@ Repo = Annotated[AccountRepository, Depends(get_repo)]
 _bearer = HTTPBearer(auto_error=False)
 
 
-# ---------------------------------------------------------------------------
 # Bodies
-# ---------------------------------------------------------------------------
 class Credentials(BaseModel):
     # length limits only stop huge inputs; the real rules are in validation.py
     model_config = ConfigDict(extra="forbid")
@@ -115,9 +113,7 @@ def _player_out(p: PlayerRecord) -> PlayerOut:
     return PlayerOut(id=str(p.id), username=p.username, display_name=p.display_name, avatar=p.avatar)
 
 
-# ---------------------------------------------------------------------------
 # Login (shared by /auth/login and /auth/token)
-# ---------------------------------------------------------------------------
 class LoginFailed(Exception):
     pass
 
@@ -157,9 +153,7 @@ def _token_body(token: str, expires_in: int) -> dict:
 _NO_STORE = {"Cache-Control": "no-store", "Pragma": "no-cache"}  # RFC 6749: token responses
 
 
-# ---------------------------------------------------------------------------
 # Current player (for /me and /auth/logout)
-# ---------------------------------------------------------------------------
 def _unauthorized() -> ApiError:
     return ApiError(401, "unauthorized", "Please log in again.", {"WWW-Authenticate": "Bearer"})
 
@@ -175,7 +169,7 @@ def current_token(
     except InvalidToken as exc:
         log.info("Rejected token: %s", exc)
         raise _unauthorized() from exc
-    if repo.is_revoked(claims.jti):  # logged out
+    if repo.is_revoked(claims.jti):
         raise _unauthorized()
     return claims
 
@@ -183,9 +177,7 @@ def current_token(
 CurrentToken = Annotated[TokenClaims, Depends(current_token)]
 
 
-# ---------------------------------------------------------------------------
 # Endpoints
-# ---------------------------------------------------------------------------
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok"}
@@ -305,9 +297,7 @@ def choose_faction(body: FactionChoice, claims: CurrentToken, repo: Repo) -> Fac
     return _faction_out(body.faction)
 
 
-# ---------------------------------------------------------------------------
 # US-26 friends
-# ---------------------------------------------------------------------------
 class FriendOut(BaseModel):
     player_id: str
     username: str

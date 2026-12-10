@@ -3,9 +3,7 @@
 // Text from the API is always put in with textContent, never innerHTML.
 import * as api from "./api.js";
 
-// ---------------------------------------------------------------------------
 // Small helpers
-// ---------------------------------------------------------------------------
 function el(tag, { cls = [], text = "", attrs = {} } = {}, ...children) {
   const node = document.createElement(tag);
   node.classList.add(...[].concat(cls).filter(Boolean));
@@ -77,9 +75,7 @@ async function loadNames() {
 }
 const nameOf = (id) => names[id] || id;
 
-// ---------------------------------------------------------------------------
 // Screens
-// ---------------------------------------------------------------------------
 class Screen {
   constructor(selector, title) {
     this.element = document.querySelector(selector);
@@ -162,9 +158,7 @@ async function goToLogin() {
 }
 document.querySelectorAll("button.back-btn").forEach((b) => b.addEventListener("click", guarded(() => back())));
 
-// ---------------------------------------------------------------------------
 // Login and registration
-// ---------------------------------------------------------------------------
 const usernameInput = document.querySelector("#usrname-ipt");
 const passwordInput = document.querySelector("#pwd-ipt");
 
@@ -189,9 +183,7 @@ document.querySelector("#register-btn").addEventListener("click", guarded(async 
   say("Welcome! Your first monsters are waiting in your collection.", true);
 }));
 
-// ---------------------------------------------------------------------------
 // Main menu
-// ---------------------------------------------------------------------------
 screens.main.onShow = async () => {
   trail = [];
   await loadNames();
@@ -241,9 +233,7 @@ document.querySelector("#logout-btn").addEventListener("click", guarded(async ()
   await goToLogin();
 }));
 
-// ---------------------------------------------------------------------------
 // Collection and monster details
-// ---------------------------------------------------------------------------
 let collection = []; // the player's owned monsters, loaded when the collection or the editor opens
 
 // a monster's display name: its nickname (US-13) or the species name
@@ -309,9 +299,7 @@ document.querySelector("#nickname-form").addEventListener("submit", (event) => {
 });
 document.querySelector("#nickname-clear-btn").addEventListener("click", guarded(() => saveNickname(null)));
 
-// ---------------------------------------------------------------------------
 // Teams
-// ---------------------------------------------------------------------------
 screens.teams.onShow = async () => {
   await loadNames();
   const teams = await api.getTeams();
@@ -391,9 +379,7 @@ document.querySelector("#activate-team-btn").addEventListener("click", guarded(a
   say("Team is now active.", true);
 }));
 
-// ---------------------------------------------------------------------------
 // Encounters: start a run, then ask the server to resolve it
-// ---------------------------------------------------------------------------
 const teamSelector = document.querySelector("#encounter-team-selector");
 screens.encounters.onShow = async () => {
   await loadNames();
@@ -429,10 +415,8 @@ async function fight(enc) {
   await openBattle(run);
 }
 
-// ---------------------------------------------------------------------------
 // Battle (US-22): the player picks a move, the server plays the turn.
 // Everything shown here (HP, who fainted, what happened) comes from the server's answer.
-// ---------------------------------------------------------------------------
 let battleRun = null;
 const shownSprites = { wild: null, mine: null };
 
@@ -613,9 +597,7 @@ async function resumeBattle() {
 }
 document.querySelector("button.back-and-reload").addEventListener("click", guarded(() => back(true)));
 
-// ---------------------------------------------------------------------------
 // History
-// ---------------------------------------------------------------------------
 screens.history.onShow = async () => {
   await loadNames();
   const entries = await api.getHistory();
@@ -647,9 +629,7 @@ async function showEntry(runId) {
   await go(s);
 }
 
-// ---------------------------------------------------------------------------
 // Friends (US-26) and challenges (US-27): the friend's active team defends, the server plays it at once
-// ---------------------------------------------------------------------------
 const challengeTeam = document.querySelector("#challenge-team-selector");
 let friendNames = {};
 
@@ -718,9 +698,7 @@ document.querySelector("#friend-form").addEventListener("submit", (event) => {
   })();
 });
 
-// ---------------------------------------------------------------------------
 // Start
-// ---------------------------------------------------------------------------
 if (api.isLoggedIn()) {
   guarded(async () => { current = screens.login; await go(screens.main); await resumeBattle(); })();
 } else {

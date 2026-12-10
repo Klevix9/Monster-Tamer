@@ -15,8 +15,6 @@ case "$(uname -s)" in
   MINGW*|MSYS*) export MSYS2_ARG_CONV_EXCL='/CN=' ;;
 esac
 
-# TODO (guide step 2): add every new service here, using the same name as in
-# docker-compose.yml. The name becomes the certificate's hostname.
 SERVICES=(
   gateway
   monsters

@@ -242,7 +242,7 @@ class PostgresRunRepository:
         )
         return [_run(r) for r in rows]
 
-    # ---- US-27 challenges
+    # US-27 challenges
     _CHALLENGE = """SELECT challenge_id, challenger_id, opponent_id, challenger_team, opponent_team, seed, winner,
                            rounds, created_at FROM challenges"""
 
