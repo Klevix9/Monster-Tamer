@@ -8,7 +8,8 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Path as PathParam, Query, Response
+from fastapi import Depends, FastAPI, Query, Response
+from fastapi import Path as PathParam
 from pydantic import BaseModel
 
 from . import db

@@ -3,7 +3,6 @@ import tempfile
 from pathlib import Path
 
 import pytest
-
 from fakes import Clock, FakeAccount, FakeHistorian, FakeMonsters, FakeOwnership, InMemoryRepo
 from helpers import PUBLIC_PEM
 

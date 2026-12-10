@@ -2,10 +2,11 @@
 
 import uuid
 
-from app.rules import MAX_COLLECTION
-from app.starters import PARTNER_IV
 from fakes import STARTERS
 from helpers import make_token
+
+from app.rules import MAX_COLLECTION
+from app.starters import PARTNER_IV
 
 
 def auth(player):

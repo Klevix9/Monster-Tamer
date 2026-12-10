@@ -1,7 +1,7 @@
 """In-memory stand-ins for the database and the other services."""
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from app.clients import Rejected, Unavailable
 from app.repository import ACTIVE, Run
@@ -9,7 +9,7 @@ from app.repository import ACTIVE, Run
 
 class Clock:
     def __init__(self) -> None:
-        self.now = datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc)
+        self.now = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
 
     def advance(self, **kw) -> None:
         self.now += timedelta(**kw)
@@ -136,7 +136,7 @@ class FakeOwnership:
         per_member = list(ivs) if isinstance(ivs, list) else [ivs] * len(monster_ids)
         members = [{"owned_id": str(uuid.uuid4()), "monster_id": m,
                     "ivs": {"hp": v[0], "attack": v[1], "defence": v[2]}, "gender": "female"}
-                   for m, v in zip(monster_ids, per_member)]
+                   for m, v in zip(monster_ids, per_member, strict=True)]
         self.teams[team_id] = (player_id, members, valid, list(violations))
         return team_id
 

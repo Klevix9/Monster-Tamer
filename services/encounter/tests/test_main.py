@@ -3,7 +3,6 @@
 import uuid
 
 import pytest
-
 from helpers import DROP, make_token
 
 PLAYER = uuid.uuid4()
@@ -144,7 +143,7 @@ def test_start_run_when_a_service_is_down_is_503_and_starts_nothing(client, worl
 
 def test_changing_the_team_later_does_not_change_the_run(client, world):
     run = start(client, world).json()
-    for team_id, (owner, members, *_rest) in world.ownership.teams.items():
+    for _owner, members, *_rest in world.ownership.teams.values():
         members[0]["monster_id"] = "mon-004"  # the team is edited after the run started
     again = client.get(f"/runs/{run['run_id']}", headers=headers()).json()
     assert again["team"] == run["team"]

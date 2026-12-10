@@ -4,10 +4,9 @@ import json
 import shutil
 
 import pytest
+from conftest import SEED_DIR
 
 from app.seed import SeedError, load_seed
-
-from conftest import SEED_DIR
 
 
 def test_real_seed_is_valid(seed):

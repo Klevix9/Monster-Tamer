@@ -12,7 +12,7 @@ import uuid
 from collections.abc import Iterator
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Path, Request
@@ -23,8 +23,16 @@ from . import battle, db
 from .auth import Player
 from .catalogue import BY_ID, ENCOUNTERS, MAX_TEAM_SIZE, MOVES, RUN_MINUTES, Encounter, moves_of
 from .clients import (
-    AccountApi, HistorianApi, HttpAccount, HttpHistorian, HttpMonsters, HttpOwnership, MonstersApi, OwnershipApi,
-    Rejected, Unavailable,
+    AccountApi,
+    HistorianApi,
+    HttpAccount,
+    HttpHistorian,
+    HttpMonsters,
+    HttpOwnership,
+    MonstersApi,
+    OwnershipApi,
+    Rejected,
+    Unavailable,
 )
 from .errors import ApiError, install_error_handlers
 from .repository import ACTIVE, Challenge, PostgresRunRepository, Run, RunRepository, init_schema
@@ -282,7 +290,7 @@ def _battle_out(run: Run) -> BattleOut | None:
     return BattleOut(
         turn=state.turn, max_turns=battle.MAX_ROUNDS, active=state.active,
         team=[FighterHp(monster_id=f.monster_id, hp=hp, max_hp=f.hp * battle.HP_FACTOR)
-              for f, hp in zip(team, state.team_hp)],
+              for f, hp in zip(team, state.team_hp, strict=True)],
         wild=FighterHp(monster_id=wild.monster_id, hp=state.wild_hp, max_hp=wild.hp * battle.HP_FACTOR),
         moves=[_move_out(m) for m in team[state.active].moves] if run.status == ACTIVE else [],
         last_turn=state.last_turn, player_moves=state.moves,
@@ -383,7 +391,8 @@ def start_run(encounter_id: EncounterIdPath, body: StartRunRequest, player: Play
 
     snapshot = _snapshot(members, catalogue)
     wild = battle.scale_wild(_fighter(catalogue[encounter.wild_monster_id]), encounter.enemy_scale)
-    wild_snapshot = {"monster_id": wild.monster_id, "elements": list(wild.elements), "enemy_scale": encounter.enemy_scale,
+    wild_snapshot = {"monster_id": wild.monster_id, "elements": list(wild.elements),
+                     "enemy_scale": encounter.enemy_scale,
                      "stats": {"hp": wild.hp, "attack": wild.attack, "defence": wild.defence, "speed": wild.speed},
                      "moves": list(wild.moves)}
     state = battle.start([_snapshot_fighter(m) for m in snapshot], wild, battle.new_seed())
@@ -551,7 +560,7 @@ def create_challenge(body: ChallengeRequest, player: Player, repo: Repo, service
     seed = battle.new_seed()
     result = battle.duel([_snapshot_fighter(m) for m in mine_snap], [_snapshot_fighter(m) for m in theirs_snap], seed)
     challenge = Challenge(uuid.uuid4(), player, body.opponent_id, mine_snap, theirs_snap, seed, result.winner,
-                          result.rounds, datetime.now(timezone.utc))
+                          result.rounds, datetime.now(UTC))
     repo.create_challenge(challenge)
     return _challenge_out(challenge, player)
 

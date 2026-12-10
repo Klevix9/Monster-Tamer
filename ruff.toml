@@ -1,0 +1,12 @@
+# Ruff lint settings for all the Python in the repo (services, tests, tools).
+# Run from the repo root: ruff check .
+line-length = 120
+target-version = "py312"
+extend-exclude = [".venv", "certs/out", "docs"]
+
+[lint]
+# E/W pycodestyle, F pyflakes, I import order, B bugbear, UP pyupgrade
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[lint.isort]
+known-first-party = ["app"]

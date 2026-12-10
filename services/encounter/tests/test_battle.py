@@ -3,7 +3,16 @@
 import pytest
 
 from app.battle import (
-    Fighter, damage, element_bonus, luck, new_seed, roll_reward, round_half_up, scale_wild, simulate, unit,
+    Fighter,
+    damage,
+    element_bonus,
+    luck,
+    new_seed,
+    roll_reward,
+    round_half_up,
+    scale_wild,
+    simulate,
+    unit,
 )
 from app.catalogue import moves_of
 

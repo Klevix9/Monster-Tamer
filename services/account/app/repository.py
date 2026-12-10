@@ -138,12 +138,14 @@ class PostgresAccountRepository:
     def by_username(self, username):
         return self._one("""SELECT id, username, display_name, avatar, password_hash, failed_attempts,
                        CASE WHEN locked_until > now()
-                            THEN CEIL(EXTRACT(EPOCH FROM (locked_until - now())))::int ELSE 0 END FROM players WHERE username = %s""", (username,))
+                            THEN CEIL(EXTRACT(EPOCH FROM (locked_until - now())))::int ELSE 0 END
+                       FROM players WHERE username = %s""", (username,))
 
     def by_id(self, player_id):
         return self._one("""SELECT id, username, display_name, avatar, password_hash, failed_attempts,
                        CASE WHEN locked_until > now()
-                            THEN CEIL(EXTRACT(EPOCH FROM (locked_until - now())))::int ELSE 0 END FROM players WHERE id = %s""", (str(player_id),))
+                            THEN CEIL(EXTRACT(EPOCH FROM (locked_until - now())))::int ELSE 0 END
+                       FROM players WHERE id = %s""", (str(player_id),))
 
     def record_failure(self, player_id, max_attempts, lock_seconds):
         # one atomic UPDATE: an old lockout that already ended starts a new count

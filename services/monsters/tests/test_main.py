@@ -1,7 +1,6 @@
 """Tests for the monsters endpoints (no database needed)."""
 
 import pytest
-
 from helpers import ATTACKER_KEY, make_token
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"

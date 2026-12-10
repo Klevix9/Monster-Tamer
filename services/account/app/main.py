@@ -16,8 +16,8 @@ from urllib.parse import parse_qs
 from fastapi import Depends, FastAPI, Path, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.concurrency import run_in_threadpool
 
 from . import db
 from .errors import ApiError, install_error_handlers
@@ -283,7 +283,8 @@ def update_me(body: ProfileUpdate, claims: CurrentToken, repo: Repo) -> PlayerOu
 
 
 def _faction_out(faction: str | None) -> FactionOut:
-    return FactionOut(faction=faction, options=[FactionOption(id=k, name=n, element=e) for k, (n, e) in FACTIONS.items()])
+    options = [FactionOption(id=k, name=n, element=e) for k, (n, e) in FACTIONS.items()]
+    return FactionOut(faction=faction, options=options)
 
 
 @app.get("/me/faction", response_model=FactionOut)

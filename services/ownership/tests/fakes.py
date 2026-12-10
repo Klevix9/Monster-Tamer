@@ -1,11 +1,10 @@
 """Fake database and fake monsters service for the tests."""
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 
 from app.monsters_client import MonstersUnavailable
-from dataclasses import replace
-
 from app.repository import NewOwnedMonster, OwnedMonster, Team, TeamMember
 
 STARTERS = ["mon-001", "mon-002", "mon-003"]
@@ -19,7 +18,7 @@ class InMemoryRepo:
         self.teams: dict[uuid.UUID, Team] = {}
         self.rewards: dict[uuid.UUID, tuple[uuid.UUID, OwnedMonster]] = {}
         self.starter_choice: dict[uuid.UUID, str] = {}
-        self._clock = datetime(2026, 11, 1, tzinfo=timezone.utc)
+        self._clock = datetime(2026, 11, 1, tzinfo=UTC)
 
     def _now(self) -> datetime:
         self._clock += timedelta(seconds=1)

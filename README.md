@@ -124,6 +124,16 @@ pip install -r requirements.txt -r requirements-dev.txt
 python -m pytest
 ```
 
+### Lint (Ruff)
+
+Settings are in [ruff.toml](ruff.toml) (pycodestyle, pyflakes, import order, bugbear, pyupgrade; lines up to 120). From the repo root:
+
+```bash
+pip install ruff==0.17.7
+ruff check .          # list problems
+ruff check . --fix    # fix the ones Ruff can fix by itself
+```
+
 ### Bruno API tests ([tests/bruno](tests/bruno))
 
 Open `tests/bruno` in the Bruno app, or use the CLI as below. Add `certs/out/ca.crt` as a custom CA in Bruno's settings (the CLI scripts pass `--cacert`). Every endpoint has valid (2xx) and invalid-input tests, and assertions check bodies, not only status codes.
@@ -185,6 +195,7 @@ docker scout quickview monster-tamers/account:local                             
 
 | Job | What it does | Fails the build when |
 |---|---|---|
+| lint | `ruff check .` | a Ruff rule fails |
 | service (x5) | unit tests with the same Python as the image, Bandit, pip-audit, image build, Trivy | a test fails, a medium+ Bandit issue, a known vulnerability, a fixable CRITICAL/HIGH in the image |
 | gateway, frontend | image build + Trivy | a fixable CRITICAL/HIGH |
 | component (x4) | `tests/run-component.sh <service>` | a Bruno assertion fails |

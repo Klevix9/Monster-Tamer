@@ -5,7 +5,6 @@ from pathlib import Path
 import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
-
 from fakes import InMemoryRepo
 
 # a new key pair for every test run, written to a temp file like the docker secret

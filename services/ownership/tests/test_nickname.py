@@ -19,7 +19,8 @@ def test_a_nickname_is_saved(client):
     response = client.patch(f"/collection/{m['owned_id']}", json={"nickname": " Sparky "}, headers=auth(player))
     assert response.status_code == 200 and response.json()["nickname"] == "Sparky"
     assert first_monster(client, player)["nickname"] == "Sparky"
-    assert {k: v for k, v in response.json().items() if k != "nickname"} == {k: v for k, v in m.items() if k != "nickname"}
+    changed = {k: v for k, v in response.json().items() if k != "nickname"}
+    assert changed == {k: v for k, v in m.items() if k != "nickname"}
 
 
 def test_null_removes_the_nickname(client):

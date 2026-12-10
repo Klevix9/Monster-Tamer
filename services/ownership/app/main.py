@@ -17,7 +17,11 @@ from .auth import Player
 from .errors import ApiError, install_error_handlers
 from .monsters_client import MonstersClient, MonstersUnavailable
 from .repository import (
-    NewOwnedMonster, OwnedMonster, OwnershipRepository, PostgresOwnershipRepository, Team,
+    NewOwnedMonster,
+    OwnedMonster,
+    OwnershipRepository,
+    PostgresOwnershipRepository,
+    Team,
     init_schema,
 )
 from .rules import MAX_COLLECTION, MAX_TEAMS, Violation, check_team
