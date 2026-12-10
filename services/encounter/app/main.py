@@ -71,9 +71,7 @@ RunIdPath = Annotated[uuid.UUID, Path()]
 EncounterIdPath = Annotated[str, Path(pattern=r"^[a-z0-9-]{1,40}$")]
 
 
-# ---------------------------------------------------------------------------
 # Delivering the reward and the history entry (after the result is saved)
-# ---------------------------------------------------------------------------
 def _iso(value: datetime | None) -> str | None:
     return value.isoformat() if value else None
 
@@ -160,9 +158,7 @@ app = FastAPI(title="Monster Tamers - Encounter", version="0.2.0", lifespan=life
 install_error_handlers(app)
 
 
-# ---------------------------------------------------------------------------
 # Bodies
-# ---------------------------------------------------------------------------
 class EncounterOut(BaseModel):
     encounter_id: str
     name: str
@@ -256,9 +252,7 @@ def _run_out(run: Run) -> RunOut:
     )
 
 
-# ---------------------------------------------------------------------------
 # The battle of a run (US-22)
-# ---------------------------------------------------------------------------
 def _snapshot_fighter(m: dict) -> battle.Fighter:
     stats = m["stats"]
     return battle.Fighter(m["monster_id"], tuple(m["elements"]), stats["hp"], stats["attack"], stats["defence"],
@@ -311,9 +305,7 @@ def _unavailable() -> ApiError:
     return ApiError(503, "service_unavailable", "Please try again in a moment.")
 
 
-# ---------------------------------------------------------------------------
 # Endpoints
-# ---------------------------------------------------------------------------
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok"}
@@ -501,9 +493,7 @@ def abandon_run(run_id: RunIdPath, player: Player, repo: Repo, services: Svc) ->
     return _run_out(repo.get_run(run_id) or finished)
 
 
-# ---------------------------------------------------------------------------
 # US-27: challenge a friend. The friend's active team defends; the battle is played at once.
-# ---------------------------------------------------------------------------
 CHALLENGE_LIST_LIMIT = 20
 
 

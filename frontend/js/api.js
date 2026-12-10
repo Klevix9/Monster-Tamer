@@ -63,7 +63,7 @@ async function request(method, path, options) {
   return data;
 }
 
-// ---- Account ---------------------------------------------------------------
+// Account
 export async function login(username, password) {
   const data = await request("POST", "/auth/token", {
     form: { grant_type: "password", username, password },
@@ -85,7 +85,7 @@ export async function logout() {
   }
 }
 
-// ---- Monsters --------------------------------------------------------------
+// Monsters
 export const getMonsters = () => request("GET", "/monsters");
 export const getMonster = (id) => request("GET", `/monsters/${encodeURIComponent(id)}`);
 
@@ -100,7 +100,7 @@ export async function monsterImage(id) {
   return url;
 }
 
-// ---- Ownership -------------------------------------------------------------
+// Ownership
 export const getCollection = () => request("GET", "/collection");
 export const renameMonster = (ownedId, nickname) => request("PATCH", `/collection/${ownedId}`, { json: { nickname } });
 export const getStarterChoice = () => request("GET", "/collection/starter");
@@ -111,7 +111,7 @@ export const updateTeam = (id, name, members) => request("PUT", `/teams/${id}`, 
 export const deleteTeam = (id) => request("DELETE", `/teams/${id}`);
 export const activateTeam = (id) => request("POST", `/teams/${id}/activate`);
 
-// ---- Encounters ------------------------------------------------------------
+// Encounters
 export const getEncounters = () => request("GET", "/encounters");
 export const startRun = (encounterId, teamId) =>
   request("POST", `/encounters/${encodeURIComponent(encounterId)}/runs`, { json: { team_id: teamId } });
@@ -121,7 +121,7 @@ export const getRun = (runId) => request("GET", `/runs/${runId}`);
 export const playTurn = (runId, moveId) => request("POST", `/runs/${runId}/turns`, { json: { move_id: moveId } });
 export const abandonRun = (runId) => request("POST", `/runs/${runId}/abandon`);
 
-// ---- History ---------------------------------------------------------------
+// History
 // US-26/27: friends (Account) and challenges (Encounter)
 export const getFriends = () => request("GET", "/me/friends");
 export const addFriend = (username) => request("POST", "/me/friends", { json: { username } });

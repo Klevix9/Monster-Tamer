@@ -24,7 +24,6 @@ def _read_public_key(path: str) -> str:
 
 
 def public_key() -> str:
-    # public key file, created by certs/generate-certs.sh
     return _read_public_key(os.environ.get("JWT_PUBLIC_KEY_FILE", "/run/secrets/jwt_public_key"))
 
 

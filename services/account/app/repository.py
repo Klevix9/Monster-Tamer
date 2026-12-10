@@ -250,7 +250,7 @@ class PostgresAccountRepository:
         finally:
             cur.close()
 
-    # ---- US-26 friends -------------------------------------------------------
+    # US-26 friends
     def _run(self, sql: str, params: tuple) -> list:
         cur = self._conn.cursor()
         try:

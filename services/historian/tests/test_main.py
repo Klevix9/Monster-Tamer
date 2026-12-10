@@ -43,7 +43,7 @@ def test_health(client):
     assert client.get("/health").json() == {"status": "ok"}
 
 
-# --- internal write (Encounter) --------------------------------------------
+# internal write (Encounter)
 
 def test_record_creates_then_repeats_without_change(client, repo):
     data = entry()
@@ -95,7 +95,7 @@ def test_expired_and_abandoned_runs_have_no_outcome(client):
     assert record(client, entry(status="abandoned", outcome=None, reward_monster_id=None)).status_code == 201
 
 
-# --- US-23: list my history ------------------------------------------------
+# US-23: list my history
 
 def test_list_is_newest_first_and_only_mine(client):
     old = entry(ended="2026-12-01T10:00:00+00:00")
@@ -129,7 +129,7 @@ def test_list_rejects_bad_paging(client, params):
     assert response.status_code == 400 and response.json()["error"] == "invalid_request"
 
 
-# --- US-24: one entry ------------------------------------------------------
+# US-24: one entry
 
 def test_get_one_entry_with_the_team_as_it_was(client):
     data = entry()

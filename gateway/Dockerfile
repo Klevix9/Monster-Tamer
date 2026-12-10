@@ -4,7 +4,6 @@ USER root
 RUN apk upgrade --no-cache
 USER 101
 
-# Replace the default site with our gateway config.
 COPY gateway.conf /etc/nginx/conf.d/default.conf
 
 EXPOSE 8443

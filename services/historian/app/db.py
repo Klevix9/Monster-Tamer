@@ -35,7 +35,6 @@ def connect() -> pg8000.dbapi.Connection:
 
 
 def connect_with_retry(attempts: int = 10, delay: float = 2.0) -> pg8000.dbapi.Connection:
-    # used at startup, in case the db is not ready yet
     for attempt in range(1, attempts + 1):
         try:
             return connect()

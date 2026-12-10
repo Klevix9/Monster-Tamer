@@ -28,7 +28,7 @@ def play(client, world, seed, monkeypatch, **kw):
     return client.post(f"/runs/{run['run_id']}/resolve", headers=headers(kw.get("player", PLAYER)))
 
 
-# --- US-17: list encounters ------------------------------------------------
+# US-17: list encounters
 
 def test_health(client):
     assert client.get("/health").json() == {"status": "ok"}
@@ -64,7 +64,7 @@ def test_endpoints_need_a_token(client, path):
     assert client.get(path, headers={"Authorization": f"Bearer {make_token(sub=DROP)}"}).status_code == 401
 
 
-# --- US-18: start a run ----------------------------------------------------
+# US-18: start a run
 
 def test_start_run_takes_a_snapshot_with_final_stats(client, world):
     response = start(client, world)
@@ -149,7 +149,7 @@ def test_changing_the_team_later_does_not_change_the_run(client, world):
     assert again["team"] == run["team"]
 
 
-# --- US-19 / US-20: resolve ------------------------------------------------
+# US-19 / US-20: resolve
 
 def test_resolve_win_gives_outcome_reward_and_history(client, world, monkeypatch):
     response = play(client, world, WIN_SEED, monkeypatch)
@@ -163,7 +163,6 @@ def test_resolve_win_gives_outcome_reward_and_history(client, world, monkeypatch
     given = world.ownership.rewards[uuid.UUID(run["run_id"])]
     assert given["ivs"] == {"hp": 6, "attack": 3, "defence": 5} and given["gender"] == "female"
     assert run["reward"]["owned_id"] == given["owned_id"]
-    # Historian got the entry
     entry = world.historian.entries[run["run_id"]]
     assert entry["status"] == "success" and entry["reward_monster_id"] == "mon-011"
     assert entry["player_id"] == str(PLAYER) and entry["encounter_name"] == "Dusk hunt"
@@ -226,7 +225,7 @@ def test_a_real_random_seed_gives_a_valid_outcome(client, world):
     assert len(resolved["outcome"]["seed"]) == 16 and 1 <= resolved["outcome"]["rounds"] <= 50
 
 
-# --- the 10 minute limit ---------------------------------------------------
+# the 10 minute limit
 
 def test_resolve_after_ten_minutes_is_expired_and_loses_nothing(client, world, clock):
     run = start(client, world).json()
@@ -252,7 +251,7 @@ def test_starting_a_run_expires_an_overdue_one(client, world, clock):
     assert client.get(f"/runs/{first['run_id']}", headers=headers()).json()["status"] == "expired"
 
 
-# --- durable completion: the result is kept even if the other services fail -
+# durable completion: the result is kept even if the other services fail
 
 def test_result_is_kept_and_reward_retried_when_ownership_is_down(client, world, monkeypatch, repo):
     monkeypatch.setattr("app.battle.new_seed", lambda: WIN_SEED)
@@ -297,7 +296,7 @@ def test_a_refused_reward_is_not_retried_forever(client, world, monkeypatch, rep
     assert repo.pending(10) == []
 
 
-# --- US-21 abandon (optional) ----------------------------------------------
+# US-21 abandon (optional)
 
 def test_abandon_ends_the_run_without_reward(client, world):
     run = start(client, world).json()
@@ -319,7 +318,7 @@ def test_abandon_errors(client, world):
     assert client.post(f"/runs/{run['run_id']}/abandon", headers=headers()).status_code == 409
 
 
-# --- US-22: choose a move each turn ----------------------------------------
+# US-22: choose a move each turn
 
 def turn(client, run_id, move_id, player=PLAYER):
     return client.post(f"/runs/{run_id}/turns", json={"move_id": move_id}, headers=headers(player))
@@ -413,7 +412,7 @@ def test_a_turn_played_twice_at_the_same_time_counts_once(client, world, repo):
     assert repo.save_turn(stale.run_id, 0, {"turn": 1}, 10) is None
 
 
-# --- US-27: challenge a friend ---------------------------------------------
+# US-27: challenge a friend
 def challenge(client, world, opponent=OTHER, team=None, player=PLAYER):
     team_id = team or world.ownership.add_team(player, EXAMPLE_TEAM, EXAMPLE_IVS)
     return client.post("/challenges", json={"opponent_id": str(opponent), "team_id": str(team_id)},
