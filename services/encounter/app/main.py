@@ -16,12 +16,12 @@ from datetime import datetime
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Path, Request
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
 from . import battle, db
 from .auth import Player
-from .catalogue import BY_ID, ENCOUNTERS, MAX_TEAM_SIZE, RUN_MINUTES, Encounter
+from .catalogue import BY_ID, ENCOUNTERS, MAX_TEAM_SIZE, MOVES, RUN_MINUTES, Encounter, moves_of
 from .clients import (
     HistorianApi, HttpHistorian, HttpMonsters, HttpOwnership, MonstersApi, OwnershipApi,
     Rejected, Unavailable,
@@ -177,6 +177,38 @@ class RewardOut(BaseModel):
     status: str  # pending (will be added, retried) or granted
 
 
+class TurnRequest(BaseModel):
+    """US-22: the only thing the player sends is the move. The server plays the turn."""
+    model_config = ConfigDict(extra="forbid")
+    move_id: str = Field(pattern=r"^[a-z0-9-]{1,40}$")
+
+
+class MoveOut(BaseModel):
+    move_id: str
+    name: str
+    element: str | None
+    power: int
+    accuracy: int
+
+
+class FighterHp(BaseModel):
+    monster_id: str
+    hp: int
+    max_hp: int
+
+
+class BattleOut(BaseModel):
+    """The live battle. The seed is not here: it stays secret until the run has ended."""
+    turn: int
+    max_turns: int
+    active: int                # index in team of the monster that is fighting
+    team: list[FighterHp]
+    wild: FighterHp
+    moves: list[MoveOut]       # the moves the player can choose now (empty once the run has ended)
+    last_turn: list[dict]      # what happened in the last turn, in order
+    player_moves: list[str]    # every move the player chose so far
+
+
 class RunOut(BaseModel):
     run_id: uuid.UUID
     encounter_id: str
@@ -189,6 +221,7 @@ class RunOut(BaseModel):
     ended_at: datetime | None
     outcome: dict | None
     reward: RewardOut | None
+    battle: BattleOut | None
 
 
 def _encounter_out(e: Encounter) -> EncounterOut:
@@ -210,6 +243,48 @@ def _run_out(run: Run) -> RunOut:
         run_id=run.run_id, encounter_id=run.encounter_id, encounter_name=BY_ID[run.encounter_id].name,
         status=run.status, team=run.team, wild=run.wild, started_at=run.started_at,
         expires_at=run.expires_at, ended_at=run.ended_at, outcome=run.outcome, reward=reward,
+        battle=_battle_out(run),
+    )
+
+
+# ---------------------------------------------------------------------------
+# The battle of a run (US-22)
+# ---------------------------------------------------------------------------
+def _snapshot_fighter(m: dict) -> battle.Fighter:
+    stats = m["stats"]
+    return battle.Fighter(m["monster_id"], tuple(m["elements"]), stats["hp"], stats["attack"], stats["defence"],
+                          stats.get("speed", 0), tuple(m.get("moves") or moves_of(m["monster_id"])))
+
+
+def _fighters(run: Run) -> tuple[list[battle.Fighter], battle.Fighter]:
+    return [_snapshot_fighter(m) for m in run.team], _snapshot_fighter(run.wild)
+
+
+def _state(run: Run) -> battle.BattleState:
+    """The saved battle, or a fresh one for a run started before turn-based battles."""
+    if run.battle:
+        return battle.BattleState.from_dict(run.battle)
+    team, wild = _fighters(run)
+    return battle.start(team, wild, battle.new_seed())
+
+
+def _move_out(move_id: str) -> MoveOut:
+    m = MOVES[move_id]
+    return MoveOut(move_id=m.move_id, name=m.name, element=m.element, power=m.power, accuracy=m.accuracy)
+
+
+def _battle_out(run: Run) -> BattleOut | None:
+    if not run.battle and run.status != ACTIVE:
+        return None  # an old run that ended before turn-based battles
+    state = _state(run)
+    team, wild = _fighters(run)
+    return BattleOut(
+        turn=state.turn, max_turns=battle.MAX_ROUNDS, active=state.active,
+        team=[FighterHp(monster_id=f.monster_id, hp=hp, max_hp=f.hp * battle.HP_FACTOR)
+              for f, hp in zip(team, state.team_hp)],
+        wild=FighterHp(monster_id=wild.monster_id, hp=state.wild_hp, max_hp=wild.hp * battle.HP_FACTOR),
+        moves=[_move_out(m) for m in team[state.active].moves] if run.status == ACTIVE else [],
+        last_turn=state.last_turn, player_moves=state.moves,
     )
 
 
@@ -250,7 +325,8 @@ def get_encounter(encounter_id: EncounterIdPath, _player: Player) -> EncounterOu
 
 def _fighter(details: dict) -> battle.Fighter:
     stats = details["stats"]
-    return battle.Fighter(details["id"], tuple(details["elements"]), stats["hp"], stats["attack"], stats["defence"])
+    return battle.Fighter(details["id"], tuple(details["elements"]), stats["hp"], stats["attack"], stats["defence"],
+                          stats.get("speed", 0), tuple(moves_of(details["id"])))
 
 
 @app.post("/encounters/{encounter_id}/runs", response_model=RunOut, status_code=201)
@@ -290,13 +366,17 @@ def start_run(encounter_id: EncounterIdPath, body: StartRunRequest, player: Play
             "ivs": ivs,
             "stats": {"hp": battle.final_stat(stats["hp"], ivs["hp"]),
                       "attack": battle.final_stat(stats["attack"], ivs["attack"]),
-                      "defence": battle.final_stat(stats["defence"], ivs["defence"])},
+                      "defence": battle.final_stat(stats["defence"], ivs["defence"]),
+                      "speed": stats.get("speed", 0)},
+            "moves": moves_of(m["monster_id"]),
         })
     wild = battle.scale_wild(_fighter(catalogue[encounter.wild_monster_id]), encounter.enemy_scale)
     wild_snapshot = {"monster_id": wild.monster_id, "elements": list(wild.elements), "enemy_scale": encounter.enemy_scale,
-                     "stats": {"hp": wild.hp, "attack": wild.attack, "defence": wild.defence}}
+                     "stats": {"hp": wild.hp, "attack": wild.attack, "defence": wild.defence, "speed": wild.speed},
+                     "moves": list(wild.moves)}
+    state = battle.start([_snapshot_fighter(m) for m in snapshot], wild, battle.new_seed())
 
-    run = repo.create_run(uuid.uuid4(), player, encounter_id, snapshot, wild_snapshot, RUN_MINUTES)
+    run = repo.create_run(uuid.uuid4(), player, encounter_id, snapshot, wild_snapshot, RUN_MINUTES, state.to_dict())
     if run is None:
         raise ApiError(409, "run_in_progress", "Finish your current encounter first.")
     return _run_out(run)
@@ -333,27 +413,57 @@ def _resolve_run(run_id: uuid.UUID, has_body: bool, player, repo: RunRepository,
     if run.status != ACTIVE:
         raise _ended_error(run)
 
-    team = [battle.Fighter(m["monster_id"], tuple(m["elements"]), m["stats"]["hp"], m["stats"]["attack"],
-                           m["stats"]["defence"]) for m in run.team]
-    wild = run.wild
-    wild_fighter = battle.Fighter(wild["monster_id"], tuple(wild["elements"]), wild["stats"]["hp"],
-                                  wild["stats"]["attack"], wild["stats"]["defence"])
-    seed = battle.new_seed()
-    result = battle.simulate(team, wild_fighter, seed)
-    outcome = {"seed": seed, "won": result.won, "rounds": result.rounds,
-               "wild_hp_left": result.wild_hp_left, "team_defeated": result.team_defeated}
+    team, wild = _fighters(run)
+    before = _state(run)
+    state, won = battle.auto_play(team, wild, before)  # plays the remaining turns, auto-picking moves
+    return _finish(repo, services, run, before.turn, state, won, player)
+
+
+def _conflict(repo: RunRepository, run: Run, player: uuid.UUID) -> ApiError:
+    """The save did not happen: the run ended meanwhile, or another request played this turn."""
+    repo.expire_overdue(player)
+    now = repo.get_run(run.run_id) or run
+    if now.status != ACTIVE:
+        return _ended_error(now)
+    return ApiError(409, "turn_conflict", "This turn was already played. Reload the battle.")
+
+
+def _finish(repo: RunRepository, services: Services, run: Run, expected_turn: int,
+            state: battle.BattleState, won: bool, player: uuid.UUID) -> RunOut:
+    """Saves the result in one atomic update, then delivers reward and history (retried if needed)."""
+    outcome = {"seed": state.seed, "won": won, "rounds": state.turn, "wild_hp_left": state.wild_hp,
+               "team_defeated": len(state.fainted_in), "moves": state.moves}
     reward = None
-    if result.won:
-        roll = battle.roll_reward(seed)
+    if won:
+        roll = battle.roll_reward(state.seed)
         reward = {"monster_id": BY_ID[run.encounter_id].reward_monster_id, "owned_id": None, "gender": roll.gender,
                   "ivs": {"hp": roll.iv_hp, "attack": roll.iv_attack, "defence": roll.iv_defence}}
-
-    finished = repo.finish_run(run_id, "success" if result.won else "failure", outcome, reward)
-    if finished is None:  # someone else resolved it first, or the time ran out meanwhile
-        repo.expire_overdue(player)
-        raise _ended_error(repo.get_run(run_id) or run)
+    finished = repo.finish_run(run.run_id, "success" if won else "failure", outcome, reward,
+                               state.to_dict(), expected_turn)
+    if finished is None:
+        raise _conflict(repo, run, player)
     deliver(repo, services, finished)
-    return _run_out(repo.get_run(run_id) or finished)
+    return _run_out(repo.get_run(run.run_id) or finished)
+
+
+@app.post("/runs/{run_id}/turns", response_model=RunOut)
+def take_turn(run_id: RunIdPath, body: TurnRequest, player: Player, repo: Repo, services: Svc) -> RunOut:
+    """US-22: the player picks a move for the active monster; the server plays the whole turn."""
+    run = _my_run(repo, run_id, player)
+    if run.status != ACTIVE:
+        raise _ended_error(run)
+    team, wild = _fighters(run)
+    before = _state(run)
+    fighter = team[before.active]
+    if body.move_id not in fighter.moves:
+        raise ApiError(422, "move_not_allowed", "Your active monster does not know this move.")
+    state, result = battle.play_turn(team, wild, before, body.move_id)
+    if result:
+        return _finish(repo, services, run, before.turn, state, result == "won", player)
+    saved = repo.save_turn(run.run_id, before.turn, state.to_dict(), RUN_MINUTES)
+    if saved is None:
+        raise _conflict(repo, run, player)
+    return _run_out(saved)
 
 
 @app.post("/runs/{run_id}/abandon", response_model=RunOut)

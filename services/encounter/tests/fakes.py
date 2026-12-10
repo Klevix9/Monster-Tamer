@@ -25,11 +25,11 @@ class InMemoryRepo:
         self.runs[run.run_id] = new
         return new
 
-    def create_run(self, run_id, player_id, encounter_id, team, wild, minutes):
+    def create_run(self, run_id, player_id, encounter_id, team, wild, minutes, battle=None):
         if any(r.player_id == player_id and r.status == ACTIVE for r in self.runs.values()):
             return None
         run = Run(run_id, player_id, encounter_id, ACTIVE, team, wild, self.clock.now,
-                  self.clock.now + timedelta(minutes=minutes), None, None, None, "none", "pending")
+                  self.clock.now + timedelta(minutes=minutes), None, None, None, "none", "pending", battle)
         self.runs[run_id] = run
         return run
 
@@ -41,12 +41,24 @@ class InMemoryRepo:
             if run.status == ACTIVE and run.expires_at <= self.clock.now and player_id in (None, run.player_id):
                 self._put(run, status="expired", ended_at=run.expires_at, history_state="pending")
 
-    def finish_run(self, run_id, status, outcome, reward):
+    def _turn_ok(self, run, expected_turn):
+        return expected_turn is None or (run.battle or {}).get("turn", 0) == expected_turn
+
+    def save_turn(self, run_id, expected_turn, battle, minutes):
         run = self.runs.get(run_id)
-        if run is None or run.status != ACTIVE or run.expires_at <= self.clock.now:
+        if (run is None or run.status != ACTIVE or run.expires_at <= self.clock.now
+                or not self._turn_ok(run, expected_turn)):
+            return None
+        return self._put(run, battle=battle, expires_at=self.clock.now + timedelta(minutes=minutes))
+
+    def finish_run(self, run_id, status, outcome, reward, battle=None, expected_turn=None):
+        run = self.runs.get(run_id)
+        if (run is None or run.status != ACTIVE or run.expires_at <= self.clock.now
+                or not self._turn_ok(run, expected_turn)):
             return None
         return self._put(run, status=status, ended_at=self.clock.now, outcome=outcome, reward=reward,
-                         reward_state="pending" if reward else "none", history_state="pending")
+                         reward_state="pending" if reward else "none", history_state="pending",
+                         battle=battle or run.battle)
 
     def mark_reward_done(self, run_id, owned_id):
         run = self.runs[run_id]

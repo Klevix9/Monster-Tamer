@@ -237,6 +237,7 @@ components:
         hp: {type: integer, minimum: 0}
         attack: {type: integer, minimum: 0}
         defence: {type: integer, minimum: 0}
+        speed: {type: integer, minimum: 0, description: Absent for entries from before US-22}
 
     SnapshotMember:
       type: object
@@ -259,6 +260,11 @@ components:
             defence: {type: integer, minimum: 0, maximum: 10}
         stats:
           $ref: '#/components/schemas/Stats'
+        moves:
+          type: array
+          maxItems: 4
+          description: Moves the monster could use (entries from before US-22 have none)
+          items: {type: string, pattern: '^[a-z0-9-]{1,40}$'}
 
     WildSnapshot:
       type: object
@@ -273,6 +279,11 @@ components:
         enemy_scale: {type: number}
         stats:
           $ref: '#/components/schemas/Stats'
+        moves:
+          type: array
+          maxItems: 4
+          description: Moves the monster could use (entries from before US-22 have none)
+          items: {type: string, pattern: '^[a-z0-9-]{1,40}$'}
 
     Outcome:
       type: object
@@ -284,6 +295,11 @@ components:
         rounds: {type: integer, minimum: 1, maximum: 50}
         wild_hp_left: {type: integer, minimum: 0}
         team_defeated: {type: integer, minimum: 0}
+        moves:
+          type: array
+          maxItems: 50
+          description: The moves the player's side used, turn by turn (US-22)
+          items: {type: string, pattern: '^[a-z0-9-]{1,40}$'}
 
     HistorySummary:
       type: object

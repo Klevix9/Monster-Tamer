@@ -82,6 +82,7 @@ for (const [name, selector] of Object.entries({
   login: "section#login", main: "section#main", collection: "section#collection",
   monster: "section#monster-details", teams: "section#teams", editor: "section#team-editor",
   encounters: "section#encounters", history: "section#history", result: "section#encounter-resolution",
+  battle: "section#battle",
 })) screens[name] = new Screen(selector);
 
 let current = screens.login;
@@ -100,6 +101,12 @@ async function go(screen) {
     throw error;
   }
   trail.push(previous);
+}
+// like go(), but the current screen is not kept for "back" (a finished battle is not a place to return to)
+async function replace(screen) {
+  current.hide();
+  current = screen;
+  await screen.show();
 }
 async function back(reload = false) {
   if (!trail.length) return;
@@ -130,6 +137,7 @@ document.querySelector("#login-form").addEventListener("submit", (event) => {
     await api.login(usernameInput.value.trim(), passwordInput.value);
     passwordInput.value = "";
     await go(screens.main);
+    await resumeBattle();
   })();
 });
 
@@ -306,24 +314,203 @@ screens.encounters.onShow = async () => {
   }));
 };
 
+const RUN_KEY = "monster-tamer-run"; // the battle in progress, so a page reload can pick it up again
+
 async function fight(enc) {
   if (!teamSelector.value) { say("Make a team first (Teams menu)."); return; }
-  const run = await api.startRun(enc.encounter_id, teamSelector.value);
-  const result = await api.resolveRun(run.run_id);
+  let run;
+  try {
+    run = await api.startRun(enc.encounter_id, teamSelector.value);
+  } catch (error) {
+    // 409: a battle is still going on; open it if this tab knows it
+    if (error instanceof api.ApiError && error.status === 409 && await resumeBattle()) return;
+    throw error;
+  }
+  sessionStorage.setItem(RUN_KEY, run.run_id);
+  await openBattle(run);
+}
+
+// ---------------------------------------------------------------------------
+// Battle (US-22): the player picks a move, the server plays the turn.
+// Everything shown here (HP, who fainted, what happened) comes from the server's answer.
+// ---------------------------------------------------------------------------
+let battleRun = null;
+const shownSprites = { wild: null, mine: null };
+
+function elementTags(elements) {
+  return (elements || []).map((e) => el("span", { cls: ["tag", `el-${e}`], text: e }));
+}
+
+function setHp(fillId, textId, hp, max) {
+  const pct = max ? Math.max(0, Math.round((100 * hp) / max)) : 0;
+  const fill = document.querySelector(fillId);
+  fill.style.width = `${pct}%`;
+  fill.classList.toggle("mid", pct <= 50 && pct > 20);
+  fill.classList.toggle("low", pct <= 20);
+  document.querySelector(textId).textContent = `HP ${hp} / ${max}`;
+}
+
+async function setSprite(slot, selector, monsterId) {
+  if (shownSprites[slot] === monsterId) return;
+  shownSprites[slot] = monsterId;
+  document.querySelector(selector).replaceChildren(await image(monsterId, 128));
+}
+
+function shake(selector) {
+  const node = document.querySelector(selector);
+  node.classList.remove("hit");
+  void node.offsetWidth; // restart the animation
+  node.classList.add("hit");
+}
+
+function describe(event, mine) {
+  const who = event.side === "wild" ? `Wild ${nameOf(event.monster_id)}` : nameOf(event.monster_id);
+  const lines = [`${who} used ${event.move_name}!`];
+  if (!event.hit) lines.push("It missed!");
+  else {
+    if (event.effect === "strong") lines.push("It's very effective!");
+    if (event.effect === "weak") lines.push("It's not very effective...");
+    lines.push(`${event.damage} damage.`);
+  }
+  if (event.fainted) {
+    lines.push(event.side === "team" ? `Wild ${nameOf(battleRun.wild.monster_id)} fainted!` : `${nameOf(mine)} fainted!`);
+    if (event.next_monster_id) lines.push(`Go, ${nameOf(event.next_monster_id)}!`);
+  }
+  return lines.join(" ");
+}
+
+async function renderBattle(run) {
+  // the monster that was fighting when this turn started (the one an enemy blow can knock out)
+  let fighting = battleRun?.run_id === run.run_id ? battleRun.battle.team[battleRun.battle.active].monster_id : null;
+  battleRun = run;
+  const b = run.battle;
+  const mine = b.team[b.active];
+  const myMonster = run.team[b.active];
+  document.querySelector("#battle-title").textContent = run.encounter_name;
+  document.querySelector("#battle-turn").textContent = `Turn ${b.turn + 1} of ${b.max_turns} at most`;
+  document.querySelector("#wild-name").textContent = `Wild ${nameOf(b.wild.monster_id)}`;
+  document.querySelector("#wild-elements").replaceChildren(...elementTags(run.wild.elements));
+  document.querySelector("#my-name").textContent = nameOf(mine.monster_id);
+  document.querySelector("#my-elements").replaceChildren(...elementTags(myMonster.elements));
+  setHp("#wild-hp-fill", "#wild-hp-text", b.wild.hp, b.wild.max_hp);
+  setHp("#my-hp-fill", "#my-hp-text", mine.hp, mine.max_hp);
+  await Promise.all([setSprite("wild", "#wild-sprite", b.wild.monster_id), setSprite("mine", "#my-sprite", mine.monster_id)]);
+
+  document.querySelector("#bench").replaceChildren(...b.team.map((f, i) => el("span", {
+    cls: ["tag", f.hp === 0 ? "fainted" : i === b.active ? "active" : "ready"],
+    text: `${nameOf(f.monster_id)} ${f.hp}/${f.max_hp}`,
+  })));
+
+  const log = document.querySelector("#battle-log");
+  if (!b.last_turn.length) log.replaceChildren(el("p", { text: `A wild ${nameOf(b.wild.monster_id)} appears! What will you do?` }));
+  else log.replaceChildren(...b.last_turn.map((e) => {
+    const line = el("p", { cls: e.side === "wild" ? "foe-line" : "my-line", text: describe(e, fighting ?? mine.monster_id) });
+    if (e.side === "team") fighting = e.monster_id;
+    else if (e.next_monster_id) fighting = e.next_monster_id;
+    return line;
+  }));
+
+  document.querySelector("#move-buttons").replaceChildren(...b.moves.map((m) => {
+    const button = el("button", { cls: ["move", `el-${m.element || "neutral"}`] },
+      el("b", { text: m.name }), el("br"), el("small", { text: `${m.element || "neutral"} · power ${m.power} · ${m.accuracy}%` }));
+    button.addEventListener("click", guarded(() => takeTurn(m.move_id)));
+    return button;
+  }));
+}
+
+async function openBattle(run) {
+  await loadNames();
+  shownSprites.wild = shownSprites.mine = null;
+  screens.battle.onShow = () => renderBattle(run);
+  await go(screens.battle);
+}
+
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const STEP_MS = 1000; // between your attack and the wild monster's answer
+
+// Replays one turn action by action, starting from the HP the screen showed before it.
+async function playEvents(prev, run) {
+  const p = prev.battle, b = run.battle;
+  let wildHp = p.wild.hp, myHp = p.team[p.active].hp;
+  const log = document.querySelector("#battle-log");
+  log.replaceChildren();
+  for (const [i, e] of b.last_turn.entries()) {
+    if (i) await pause(STEP_MS);
+    log.append(el("p", { cls: e.side === "wild" ? "foe-line" : "my-line", text: describe(e, p.team[p.active].monster_id) }));
+    if (!e.hit) continue;
+    if (e.side === "team") {
+      wildHp = Math.max(0, wildHp - e.damage);
+      setHp("#wild-hp-fill", "#wild-hp-text", wildHp, b.wild.max_hp);
+      shake("#wild-sprite");
+    } else {
+      myHp = Math.max(0, myHp - e.damage);
+      setHp("#my-hp-fill", "#my-hp-text", myHp, p.team[p.active].max_hp);
+      shake("#my-sprite");
+    }
+  }
+  if (b.last_turn.at(-1)?.fainted) await pause(STEP_MS); // let the faint sink in before the next monster or the result
+}
+
+async function afterTurn(run) {
+  const prev = battleRun;
+  // one turn further: replay it step by step (auto-battle jumps many turns and just shows the end)
+  if (prev?.run_id === run.run_id && run.battle && run.battle.turn === prev.battle.turn + 1) await playEvents(prev, run);
+  await renderBattle(run);
+  if (run.status === "in_progress") return;
+  sessionStorage.removeItem(RUN_KEY);
+  await pause(900);
+  await showResult(run);
+}
+
+// 409: the run moved on without us (timed out, or the same turn sent twice): show where it really is
+async function battleAction(call) {
+  try {
+    await afterTurn(await call());
+  } catch (error) {
+    if (!(error instanceof api.ApiError && error.status === 409)) throw error;
+    await afterTurn(await api.getRun(battleRun.run_id));
+  }
+}
+
+const takeTurn = (moveId) => battleAction(() => api.playTurn(battleRun.run_id, moveId));
+
+document.querySelector("#auto-btn").addEventListener("click", guarded(() => battleAction(() => api.resolveRun(battleRun.run_id))));
+document.querySelector("#flee-btn").addEventListener("click", guarded(async () => {
+  if (!window.confirm("Run away? The encounter counts as lost and you get no reward.")) return;
+  await battleAction(() => api.abandonRun(battleRun.run_id));
+}));
+
+async function showResult(result) {
   const s = screens.result;
   s.onShow = async () => {
     const won = result.status === "success";
     const box = document.querySelector("#resolution-text");
-    const lines = [el("h2", { cls: won ? "win" : "lose", text: won ? "VICTORY!" : "DEFEAT!" }),
-      el("p", { text: `${enc.name}: ${result.outcome.rounds} rounds, ${result.outcome.team_defeated} of your monsters fainted.` })];
+    const title = { success: "VICTORY!", failure: "DEFEAT!", abandoned: "You ran away.", expired: "Time is up." }[result.status];
+    const lines = [el("h2", { cls: won ? "win" : "lose", text: title || result.status })];
+    if (result.outcome) {
+      lines.push(el("p", { text: `${result.encounter_name}: ${result.outcome.rounds} turns, ${result.outcome.team_defeated} of your monsters fainted.` }));
+      if (result.outcome.moves?.length) lines.push(el("p", { cls: "hint", text: `Your moves: ${result.outcome.moves.join(", ")}` }));
+    }
     if (result.reward) {
-      lines.push(el("p", { text: `You won a ${nameOf(result.reward.monster_id)}!` }), await image(result.reward.monster_id, 96));
+      lines.push(el("p", { text: `You caught a ${nameOf(result.reward.monster_id)}!` }), await image(result.reward.monster_id, 96));
       if (result.reward.status === "pending") lines.push(el("p", { cls: "hint", text: "It is being added to your collection." }));
     }
-    lines.push(el("p", { cls: "hint", text: `Battle seed: ${result.outcome.seed}` }));
+    if (result.outcome) lines.push(el("p", { cls: "hint", text: `Battle seed: ${result.outcome.seed}` }));
     box.replaceChildren(...lines);
   };
-  await go(s);
+  await replace(s);
+}
+
+// a battle that was going on when the page was reloaded
+async function resumeBattle() {
+  const runId = sessionStorage.getItem(RUN_KEY);
+  if (!runId) return false;
+  try {
+    const run = await api.getRun(runId);
+    if (run.status === "in_progress" && run.battle) { await openBattle(run); return true; }
+  } catch { /* gone or not ours any more */ }
+  sessionStorage.removeItem(RUN_KEY);
+  return false;
 }
 document.querySelector("button.back-and-reload").addEventListener("click", guarded(() => back(true)));
 
@@ -352,7 +539,8 @@ async function showEntry(runId) {
     const box = document.querySelector("#resolution-text");
     box.replaceChildren(
       el("h2", { text: e.encounter_name }),
-      el("p", { text: `Result: ${e.status}` + (e.outcome ? ` after ${e.outcome.rounds} rounds (seed ${e.outcome.seed})` : "") }),
+      el("p", { text: `Result: ${e.status}` + (e.outcome ? ` after ${e.outcome.rounds} turns (seed ${e.outcome.seed})` : "") }),
+      ...(e.outcome?.moves?.length ? [el("p", { text: `Your moves: ${e.outcome.moves.join(", ")}` })] : []),
       el("p", { text: `Your team: ${e.team.map((m) => `${nameOf(m.monster_id)} ${m.stats.hp}/${m.stats.attack}/${m.stats.defence}`).join(", ")}` }),
       el("p", { text: `Wild: ${nameOf(e.wild.monster_id)} ${e.wild.stats.hp}/${e.wild.stats.attack}/${e.wild.stats.defence}` }),
       el("p", { text: e.reward_monster_id ? `Reward: ${nameOf(e.reward_monster_id)}` : "No reward" }));
@@ -364,7 +552,7 @@ async function showEntry(runId) {
 // Start
 // ---------------------------------------------------------------------------
 if (api.isLoggedIn()) {
-  guarded(async () => { current = screens.login; await go(screens.main); })();
+  guarded(async () => { current = screens.login; await go(screens.main); await resumeBattle(); })();
 } else {
   screens.login.show();
 }

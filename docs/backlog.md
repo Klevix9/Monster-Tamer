@@ -11,9 +11,9 @@ Unit tests are in `services/<name>/tests`.
 |---|---|---|---|---|---|
 | US-01 register | red | done | `POST /auth/register` | account | `account` 01-08, `integration` 01-03 |
 | US-02 log in | red | done | `POST /auth/token`, `POST /auth/login` | account | `account` 09-16, lockout 28-35, `integration` 04-05 |
-| US-03 progress when I return | red | done | `GET /collection`, `/teams`, `/history` after a new login | account, ownership, encounter, historian | `integration` "Returning player" 42-45 |
+| US-03 progress when I return | red | done | `GET /collection`, `/teams`, `/history` after a new login | account, ownership, encounter, historian | `integration` "Returning player" 48-51 |
 | US-04 name and avatar | green | done | `PATCH /me` | account | `account` 20-24 |
-| US-05 account data protected | yellow | done | tokens (RS256, 1 h), scrypt hashes, `GET /me`, `POST /auth/logout` | account (+ all, token check) | `account` 17-19, 25-27, `integration` 06-07, 48-49 |
+| US-05 account data protected | yellow | done | tokens (RS256, 1 h), scrypt hashes, `GET /me`, `POST /auth/logout` | account (+ all, token check) | `account` 17-19, 25-27, `integration` 06-07, 54-55 |
 | US-06 starter monsters | red | done | first `GET /collection` grants mon-001..003 once | ownership, monsters | `integration` 08-09, `ownership` 01-02 |
 | US-07, US-08 | green | not done | | | |
 | US-09 view my monsters | red | done | `GET /collection` | ownership | `ownership` 01-02, `integration` 08-09 |
@@ -29,10 +29,10 @@ Unit tests are in `services/<name>/tests`.
 | US-19 resolve by the rules | red | done | `POST /runs/{id}/resolve` (no body allowed) | encounter | `integration` 28-32 |
 | US-20 result details | red | done | `GET /runs/{id}` | encounter | `integration` 21, 32 |
 | US-21 leave an encounter | green | done | `POST /runs/{id}/abandon` | encounter | `integration` 39-41 |
-| US-22 choose actions | green | not done | | | |
+| US-22 choose actions | green | done | `POST /runs/{id}/turns` (player picks a move; `/resolve` auto-battles the rest); fight screen in the frontend | encounter, historian | `integration` 42-47; unit tests in `services/encounter/tests/test_battle.py`, `test_main.py` |
 | US-23 my history | red | done | `GET /history` | historian | `historian` 11-16, `integration` 34, 36, 38 |
 | US-24 history details | red | done | `GET /history/{run_id}` | historian | `historian` 17-22, `integration` 35, 37 |
-| US-25 saved game protected | yellow | done | no write endpoint for collection or history; `/internal/*` blocked; result saved before side effects, retried; `tools/backup.sh` / `restore.sh` | all | `integration` 24-27, 46-47; unit tests of durable delivery in `services/encounter/tests/test_main.py` |
+| US-25 saved game protected | yellow | done | no write endpoint for collection or history; `/internal/*` blocked; result saved before side effects, retried; `tools/backup.sh` / `restore.sh` | all | `integration` 24-27, 52-53; unit tests of durable delivery in `services/encounter/tests/test_main.py` |
 | US-26, US-27 friends, challenges | green | not done | | | |
 | US-28 simple interface | red | done | the frontend (separate container) | frontend | manual + browser run, see report |
 | US-29 screens and navigation | red | done except criterion 3 | frontend | frontend | back button, failed screens show an error |
@@ -46,6 +46,6 @@ Unit tests are in `services/<name>/tests`.
 - **US-06:** all three starters (mon-001, 002, 003) are given, not a choice of one (a choice is US-07, green). Given on the first visit to the collection, so registration does not depend on Ownership being up.
 - **US-14:** "1 to 4 monsters"; the same owned monster cannot be twice in a team, two different owned monsters of one species can. Up to 3 teams, one of them active.
 - **US-12 / full collection:** limit 50; with a full collection the run is still a success but the reward is skipped.
-- **US-19 / expiry:** a run must be resolved within 10 minutes; later it is `expired` (counts as a failure, recorded in the history, nothing is lost).
+- **US-19 / expiry:** a run ends after 10 minutes without a turn or a resolve (each turn restarts the timer); then it is `expired` (counts as a failure, recorded in the history, nothing is lost).
 - **US-25 criterion 3 (failure half-way):** the result is saved first in one atomic update; the reward and the history entry are delivered afterwards and retried. During an outage the run shows `reward.status = pending`; nothing is lost or duplicated (idempotent on `run_id`).
 - **US-25 criterion 4 (restore):** `tools/backup.sh` / `tools/restore.sh` (pg_dump per database).

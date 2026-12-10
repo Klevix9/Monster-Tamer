@@ -89,6 +89,37 @@
                 <div id="history-list" class="list"></div>
             </section>
 
+            <section id="battle">
+                <h2 id="battle-title"></h2>
+                <p class="hint" id="battle-turn"></p>
+                <div class="arena">
+                    <div class="side foe">
+                        <div class="info">
+                            <b id="wild-name"></b> <span id="wild-elements"></span>
+                            <div class="hp-bar"><div class="hp-fill" id="wild-hp-fill"></div></div>
+                            <small id="wild-hp-text"></small>
+                        </div>
+                        <div class="sprite" id="wild-sprite"></div>
+                    </div>
+                    <div class="side mine">
+                        <div class="sprite" id="my-sprite"></div>
+                        <div class="info">
+                            <b id="my-name"></b> <span id="my-elements"></span>
+                            <div class="hp-bar"><div class="hp-fill" id="my-hp-fill"></div></div>
+                            <small id="my-hp-text"></small>
+                        </div>
+                    </div>
+                </div>
+                <div id="bench" class="bench"></div>
+                <div id="battle-log" class="battle-log" aria-live="polite"></div>
+                <p class="hint">Choose a move:</p>
+                <div id="move-buttons" class="moves"></div>
+                <div>
+                    <button id="auto-btn">Auto-battle</button>
+                    <button id="flee-btn">Run away</button>
+                </div>
+            </section>
+
             <section id="encounter-resolution">
                 <div id="resolution-text"></div>
                 <button class="back-and-reload">&lt;- back</button>

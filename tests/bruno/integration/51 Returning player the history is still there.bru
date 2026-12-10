@@ -1,7 +1,7 @@
 meta {
   name: Returning player: the history is still there
   type: http
-  seq: 45
+  seq: 51
 }
 
 get {
@@ -16,5 +16,5 @@ auth:bearer {
 
 assert {
   res.status: eq 200
-  res.body.length: eq 2
+  res.body.length: eq 3
 }

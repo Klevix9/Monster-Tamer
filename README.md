@@ -35,7 +35,7 @@ Group name: Unnamed
 
 Why Historian is separate: [decision 002-historian](docs/decisions/002-historian.md). Security: [docs/security.md](docs/security.md).
 
-**Game flow (all decided by the backend):** register -> login -> `GET /collection` (first visit grants the 3 starters, once) -> `POST /teams` -> `POST /encounters/{id}/runs` -> `POST /runs/{id}/resolve` -> the server plays the battle from a stored seed ([EncounterRules](docs/EncounterRules.md)), saves the result, then asks Ownership to add the reward and Historian to record the run. Both calls are retried until they work, so a crash or an outage does not lose a finished run.
+**Game flow (all decided by the backend):** register -> login -> `GET /collection` (first visit grants the 3 starters, once) -> `POST /teams` -> `POST /encounters/{id}/runs` -> `POST /runs/{id}/turns` (the player picks a move each turn) or `POST /runs/{id}/resolve` (auto-battle) -> the server plays the battle from a stored seed ([EncounterRules](docs/EncounterRules.md)), saves the result, then asks Ownership to add the reward and Historian to record the run. Both calls are retried until they work, so a crash or an outage does not lose a finished run.
 
 ## 3. What is implemented
 
@@ -43,7 +43,7 @@ All mandatory (red and yellow) user stories are implemented. The compact table w
 
 Not implemented, on purpose:
 
-- green stories US-07, 08, 13, 22, 26, 27, 31, 32, 33 (US-04 profile and US-21 abandon **are** done)
+- green stories US-07, 08, 13, 26, 27, 31, 32, 33 (US-04 profile, US-21 abandon and US-22 turn-based battles **are** done)
 - US-29 criterion 3 (do not rebuild a screen if nothing changed): the frontend always reloads
 - service to service calls are not authenticated (see section 9)
 

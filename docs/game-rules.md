@@ -18,11 +18,11 @@
 
 1. When the hp hits 0, be that due to fighting, effects or whatever the case, the monster is replaced by the next one as the starting monster in the roster.  
 2. Unless revived or through some other effect, dead monsters can not be used in battle or any other activity.  
-3. Each monster will have the following characteristics: HP, attack, defence, element(s), gender, IV(individual values)
+3. Each monster will have the following characteristics: HP, attack, defence, speed, element(s), gender, IV(individual values), and 4 moves to choose from in battle (US-22, see EncounterRules).  
 
 ### Gameplay Rules:
 
-1. An encounter cannot last longer than 10 minutes, or the player will be kicked from the encounter and the monster disappear.  
+1. An encounter ends after 10 minutes without a move (each turn restarts the timer); then the player is kicked from the encounter and the monster disappears.  
 2. The player can only participate at 1 encounter at a time.  
 3. 
 
@@ -48,7 +48,9 @@
 | `LOGIN_MAX_FAILED_ATTEMPTS` | 5 | US-02 |  |
 | `LOGIN_LOCKOUT_DURATION` | 15 min | US-02 |  |
 | `JWT_LIFETIME` | 60 min | US-05 | Expired login |
-| `ENCOUNTER_TIMEOUT` | 10 min/or unlimited | US-18, 19 | An unresolved encounter expires after this |
+| `ENCOUNTER_TIMEOUT` | 10 min without a turn | US-18, 19, 22 | An encounter with no turn or resolve for this long expires |
+| `MAX_TURNS` | 50 | US-19, 22 | No winner after 50 turns: the player loses |
+| `MOVES_PER_MONSTER` | 4 | US-22 | Chosen each turn; the player's monster always acts first |
 | `MAX_ACTIVE_ENCOUNTERS` | 1 per player | US-18 |  |
 | `MONSTER_STATS` | HP, attack, defence, element(s), gender, IV(individual values) | US-11, 13 | Plus which stats US-13 lets players edit |
 |  |  |  |  |
