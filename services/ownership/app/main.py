@@ -1,6 +1,7 @@
 """Ownership service: the monsters each player owns, their teams and rewards."""
 
 import logging
+import re
 import uuid
 from collections.abc import Iterator
 from contextlib import asynccontextmanager
@@ -16,11 +17,15 @@ from .auth import Player
 from .errors import ApiError, install_error_handlers
 from .monsters_client import MonstersClient, MonstersUnavailable
 from .repository import (
-    NewOwnedMonster, OwnedMonster, OwnershipRepository, PostgresOwnershipRepository, Team,
+    NewOwnedMonster,
+    OwnedMonster,
+    OwnershipRepository,
+    PostgresOwnershipRepository,
+    Team,
     init_schema,
 )
 from .rules import MAX_COLLECTION, MAX_TEAMS, Violation, check_team
-from .starters import StarterSource, ensure_starters
+from .starters import PARTNER_IV, StarterSource, ensure_starters, new_starter
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("ownership")
@@ -74,6 +79,16 @@ class OwnedMonsterOut(BaseModel):
     obtained_at: datetime
     ivs: IVs
     gender: Literal["male", "female"]
+    nickname: str | None = None
+
+
+# US-13: the nickname is the only thing a player may change; IVs, species, gender are not
+NICKNAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 '-]{0,19}")
+
+
+class MonsterUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # any other attribute is refused (400)
+    nickname: str | None = Field(max_length=40)  # null removes the nickname
 
 
 class RewardIVs(BaseModel):
@@ -89,6 +104,16 @@ class RewardInput(BaseModel):
     monster_id: str = Field(pattern=r"^[a-z0-9-]{1,40}$")
     ivs: RewardIVs
     gender: Literal["male", "female"]
+
+
+class StarterChoiceOut(BaseModel):
+    chosen: str | None   # the monster_id chosen, None while the player can still choose
+    options: list[str]   # the starter monsters to choose from
+
+
+class StarterChoiceInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    monster_id: str = Field(pattern=r"^[a-z0-9-]{1,40}$")
 
 
 class TeamInput(BaseModel):
@@ -140,7 +165,7 @@ class TeamCheckOut(BaseModel):
 def _out(m: OwnedMonster) -> OwnedMonsterOut:
     return OwnedMonsterOut(
         owned_id=m.owned_id, monster_id=m.monster_id, source=m.source,
-        obtained_at=m.obtained_at, gender=m.gender,
+        obtained_at=m.obtained_at, gender=m.gender, nickname=m.nickname,
         ivs=IVs(hp=m.iv_hp, attack=m.iv_attack, defence=m.iv_defence),
     )
 
@@ -200,6 +225,52 @@ def get_collection(player: Player, repo: Repo, monsters: Monsters) -> list[Owned
     return [_out(m) for m in repo.collection(player)]
 
 
+def _starter_ids(monsters: StarterSource) -> list[str]:
+    try:
+        return monsters.starter_ids()
+    except MonstersUnavailable as exc:
+        log.warning("Could not get starters from Monsters: %s", exc)
+        raise ApiError(503, "service_unavailable", "Please try again in a moment.") from exc
+
+
+@app.get("/collection/starter", response_model=StarterChoiceOut)
+def starter_choice(player: Player, repo: Repo, monsters: Monsters) -> StarterChoiceOut:
+    """US-07: which starter the player may choose (once), and the one chosen."""
+    _grant(repo, monsters, player)
+    return StarterChoiceOut(chosen=repo.chosen_starter(player), options=_starter_ids(monsters))
+
+
+@app.post("/collection/starter", response_model=OwnedMonsterOut, status_code=201)
+def choose_starter(body: StarterChoiceInput, player: Player, repo: Repo, monsters: Monsters) -> OwnedMonsterOut:
+    """US-07: one extra starter of the player's choice, with better IVs. Only once."""
+    _grant(repo, monsters, player)
+    if body.monster_id not in _starter_ids(monsters):
+        raise ApiError(422, "not_a_starter", "You can only choose one of the starter monsters.")
+    partner = new_starter(body.monster_id, PARTNER_IV)
+    result = repo.choose_starter(player, partner, MAX_COLLECTION)
+    if result == "already":
+        raise ApiError(409, "starter_already_chosen", "You have already chosen your starter.")
+    if result == "full":
+        raise ApiError(409, "collection_full", f"The collection is full ({MAX_COLLECTION} monsters).")
+    return next(_out(m) for m in repo.collection(player) if m.owned_id == partner.owned_id)
+
+
+@app.patch("/collection/{owned_id}", response_model=OwnedMonsterOut)
+def update_monster(owned_id: Annotated[uuid.UUID, Path()], body: MonsterUpdate, player: Player,
+                   repo: Repo) -> OwnedMonsterOut:
+    """US-13: give one of my monsters a nickname (or remove it with null)."""
+    nickname = None if body.nickname is None else body.nickname.strip()
+    if nickname is not None and not NICKNAME_RE.fullmatch(nickname):
+        raise ApiError(422, "invalid_nickname",
+                       "A nickname is 1-20 letters, digits, spaces, ' or -, starting with a letter or digit.")
+    result = repo.rename(player, owned_id, nickname)
+    if result == "missing":
+        raise ApiError(404, "monster_not_found", "This monster does not exist.")
+    if result == "forbidden":
+        raise ApiError(403, "forbidden", "This monster is not yours.")
+    return next(_out(m) for m in repo.collection(player) if m.owned_id == owned_id)
+
+
 @app.get("/teams", response_model=list[TeamOut])
 def list_teams(player: Player, repo: Repo) -> list[TeamOut]:
     return [_team_out(t) for t in repo.list_teams(player)]
@@ -253,7 +324,20 @@ def activate_team(team_id: TeamIdPath, player: Player, repo: Repo) -> TeamOut:
 def internal_team_check(player_id: PlayerIdPath, team_id: TeamIdPath, repo: Repo) -> TeamCheckOut:
     # encounter calls this when a fight starts and keeps the answer
     # TODO: check a service token here
-    team = _my_team(repo, team_id, player_id)
+    return _team_check(repo, player_id, _my_team(repo, team_id, player_id))
+
+
+@app.get("/internal/players/{player_id}/active-team", response_model=TeamCheckOut)
+def internal_active_team(player_id: PlayerIdPath, repo: Repo) -> TeamCheckOut:
+    # US-27: encounter fights a challenged friend's active team
+    # TODO: check a service token here
+    team = next((t for t in repo.list_teams(player_id) if t.active), None)
+    if team is None:
+        raise ApiError(404, "team_not_found", "This player has no active team.")
+    return _team_check(repo, player_id, team)
+
+
+def _team_check(repo: OwnershipRepository, player_id: uuid.UUID, team: Team) -> TeamCheckOut:
     members = [m.owned_id for m in team.members]
     result = _result(_check(repo, player_id, members))
     owned = {m.owned_id: m for m in repo.collection(player_id)}

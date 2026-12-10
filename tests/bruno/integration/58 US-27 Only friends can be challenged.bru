@@ -1,0 +1,27 @@
+meta {
+  name: US-27 Only friends can be challenged
+  type: http
+  seq: 58
+}
+
+post {
+  url: {{baseUrl}}/challenges
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token3}}
+}
+
+body:json {
+  {
+    "opponent_id": "{{otherId}}",
+    "team_id": "{{teamId}}"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body.error: eq not_friends
+}

@@ -4,7 +4,6 @@ import copy
 import uuid
 
 import pytest
-
 from helpers import make_token
 
 PLAYER = uuid.uuid4()

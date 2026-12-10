@@ -8,7 +8,6 @@ import uuid
 
 import jwt
 import pytest
-
 from conftest import PRIVATE_KEY
 
 USER = {"username": "ash", "password": "Pikachu@12"}

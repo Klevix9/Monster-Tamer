@@ -3,7 +3,6 @@ import tempfile
 from pathlib import Path
 
 import pytest
-
 from fakes import FakeMonsters, InMemoryRepo
 from helpers import PUBLIC_PEM
 

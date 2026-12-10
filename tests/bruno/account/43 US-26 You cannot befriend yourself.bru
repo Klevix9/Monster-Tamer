@@ -1,0 +1,26 @@
+meta {
+  name: US-26 You cannot befriend yourself
+  type: http
+  seq: 43
+}
+
+post {
+  url: {{baseUrl}}/me/friends
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "username": "{{user}}"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body.error: eq cannot_befriend_yourself
+}

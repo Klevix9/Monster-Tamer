@@ -130,3 +130,36 @@ button:disabled { cursor: wait; opacity: 0.6; }
 .el-dark { border-color: #8050c0 !important; }
 .tag.el-fire { background: #803018; } .tag.el-water { background: #184880; }
 .tag.el-earth { background: #604020; } .tag.el-dark { background: #482870; }
+
+/* ---- first steps (US-07, US-08) ---- */
+.panel { border: 1px solid #888888; border-radius: 9px; padding: 8px 12px; margin: 8px 0; text-align: center; }
+.panel h3 { margin: 4px 0; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.choice { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 10px;
+          border-radius: 9px; border: 2px solid #888; background: #333; color: white; cursor: pointer; }
+.choice img { image-rendering: pixelated; }
+.nickname-form { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+.card small { color: #bbbbbb; }
+
+/* US-26/27: friends and challenges */
+.row.friend { cursor: default; }
+.row.friend button { margin-left: 4px; }
+.draw { color: #ffd88c; }
+#friends h3 { margin-top: 16px; }
+
+/* US-31: what can be clicked reacts to the mouse and to the keyboard focus */
+button:hover:not(:disabled), .moves button:hover:not(:disabled) { filter: brightness(1.25); }
+.row:not(.friend):hover, .card:hover, .choice:hover { border-color: #ffd88c; background: rgba(255, 255, 255, 0.06); }
+button:focus-visible, input:focus-visible, select:focus-visible, .card:focus-visible, .row:focus-visible { outline: 3px solid #ffd88c; outline-offset: 2px; }
+
+/* US-32: loading line, shown when a request takes a while */
+.loading { margin: 4px auto; }
+.spinner { display: inline-block; width: 0.9em; height: 0.9em; border: 2px solid #888; border-top-color: #ffd88c;
+           border-radius: 50%; vertical-align: -0.1em; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+/* US-33: breadcrumbs */
+.breadcrumbs { font-size: 0.9em; margin: 4px 0; }
+.breadcrumbs .crumb { background: none; border: none; color: #8cc8ff; text-decoration: underline; padding: 0; }
+.breadcrumbs .crumb-here { font-weight: bold; }

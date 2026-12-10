@@ -1,0 +1,30 @@
+meta {
+  name: US-26 A second player registers
+  type: http
+  seq: 41
+}
+
+post {
+  url: {{baseUrl}}/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "{{friend}}",
+    "password": "{{pw}}"
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:pre-request {
+  bru.setVar("friend", "friend" + Date.now().toString(36).slice(-8));
+}
+
+script:post-response {
+  bru.setVar("friendId", res.body.id);
+}

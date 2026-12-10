@@ -3,10 +3,10 @@
 import uuid
 
 import pytest
+from fakes import STARTERS, FakeMonsters, InMemoryRepo
 
 from app.monsters_client import MonstersUnavailable
 from app.starters import STARTER_IV, ensure_starters
-from fakes import STARTERS, FakeMonsters, InMemoryRepo
 
 
 def test_new_player_gets_every_starter_once():

@@ -1,0 +1,26 @@
+meta {
+  name: US-07 A second choice is rejected
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{baseUrl}}/collection/starter
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "monster_id": "mon-001"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.error: eq starter_already_chosen
+}

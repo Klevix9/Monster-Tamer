@@ -3,8 +3,7 @@ import tempfile
 from pathlib import Path
 
 import pytest
-
-from fakes import Clock, FakeHistorian, FakeMonsters, FakeOwnership, InMemoryRepo
+from fakes import Clock, FakeAccount, FakeHistorian, FakeMonsters, FakeOwnership, InMemoryRepo
 from helpers import PUBLIC_PEM
 
 _key_dir = Path(tempfile.mkdtemp())
@@ -25,7 +24,7 @@ def repo(clock):
 @pytest.fixture
 def world():
     from app.main import Services
-    return Services(FakeMonsters(), FakeOwnership(), FakeHistorian())
+    return Services(FakeMonsters(), FakeOwnership(), FakeHistorian(), FakeAccount())
 
 
 @pytest.fixture

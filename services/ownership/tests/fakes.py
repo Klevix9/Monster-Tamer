@@ -1,11 +1,10 @@
 """Fake database and fake monsters service for the tests."""
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 
 from app.monsters_client import MonstersUnavailable
-from dataclasses import replace
-
 from app.repository import NewOwnedMonster, OwnedMonster, Team, TeamMember
 
 STARTERS = ["mon-001", "mon-002", "mon-003"]
@@ -18,7 +17,8 @@ class InMemoryRepo:
         self.owned: dict[uuid.UUID, list[OwnedMonster]] = {}
         self.teams: dict[uuid.UUID, Team] = {}
         self.rewards: dict[uuid.UUID, tuple[uuid.UUID, OwnedMonster]] = {}
-        self._clock = datetime(2026, 11, 1, tzinfo=timezone.utc)
+        self.starter_choice: dict[uuid.UUID, str] = {}
+        self._clock = datetime(2026, 11, 1, tzinfo=UTC)
 
     def _now(self) -> datetime:
         self._clock += timedelta(seconds=1)
@@ -96,6 +96,28 @@ class InMemoryRepo:
         self.owned.setdefault(player_id, []).append(saved)
         self.rewards[run_id] = (player_id, saved)
         return player_id, saved, True
+
+    def rename(self, player_id, owned_id, nickname):
+        for owner, monsters in self.owned.items():
+            for i, m in enumerate(monsters):
+                if m.owned_id == owned_id:
+                    if owner != player_id:
+                        return "forbidden"
+                    monsters[i] = replace(m, nickname=nickname)
+                    return "ok"
+        return "missing"
+
+    def chosen_starter(self, player_id):
+        return self.starter_choice.get(player_id)
+
+    def choose_starter(self, player_id, monster, max_collection):
+        if player_id in self.starter_choice:
+            return "already"
+        if len(self.owned.get(player_id, [])) >= max_collection:
+            return "full"
+        self.starter_choice[player_id] = monster.monster_id
+        self.owned.setdefault(player_id, []).append(OwnedMonster(**vars(monster), obtained_at=self._now()))
+        return "ok"
 
     # add a monster directly, for test setup
     def add(self, player_id, monster_id, source="encounter"):

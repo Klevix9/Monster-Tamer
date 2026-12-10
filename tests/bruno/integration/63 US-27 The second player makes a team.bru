@@ -1,0 +1,31 @@
+meta {
+  name: US-27 The second player makes a team
+  type: http
+  seq: 63
+}
+
+post {
+  url: {{baseUrl}}/teams
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{otherToken}}
+}
+
+body:json {
+  {
+    "name": "Defenders",
+    "members": []
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.active: eq true
+}
+
+script:pre-request {
+  req.setBody({ name: "Defenders", members: JSON.parse(bru.getVar("otherOwnedIds")) });
+}

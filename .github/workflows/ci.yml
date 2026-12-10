@@ -10,6 +10,19 @@ permissions:
 
 jobs:
 
+  # Ruff lint over all the Python in the repo (settings in ruff.toml).
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Ruff
+        run: pip install ruff==0.17.7
+      - name: Ruff
+        run: ruff check --output-format=github .
+
   # -------------------------------------------------------------------------
   # One run per service: tests, static analysis, dependency check, image scan.
   # -------------------------------------------------------------------------

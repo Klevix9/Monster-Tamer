@@ -4,11 +4,15 @@ import time
 import uuid
 
 import pytest
+from helpers import (
+    ATTACKER_KEY,
+    DROP,
+    hs256_with_public_key_token,
+    make_token,
+    none_alg_token,
+)
 
 from app.tokens import InvalidToken, verify_token
-from helpers import (
-    ATTACKER_KEY, DROP, hs256_with_public_key_token, make_token, none_alg_token,
-)
 
 
 def test_valid_token_gives_the_player_id():

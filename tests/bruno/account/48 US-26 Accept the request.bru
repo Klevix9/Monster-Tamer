@@ -1,0 +1,21 @@
+meta {
+  name: US-26 Accept the request
+  type: http
+  seq: 48
+}
+
+post {
+  url: {{baseUrl}}/me/friends/{{playerId}}/accept
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{friendToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.friends.length: eq 1
+  res.body.incoming.length: eq 0
+}

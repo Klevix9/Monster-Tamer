@@ -1,0 +1,26 @@
+meta {
+  name: US-27 Log in again to challenge a friend
+  type: http
+  seq: 56
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "{{user}}",
+    "password": "{{pw}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("token3", res.body.access_token);
+}

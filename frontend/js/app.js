@@ -15,6 +15,16 @@ function el(tag, { cls = [], text = "", attrs = {} } = {}, ...children) {
   return node;
 }
 
+// A card or row that acts like a button: clickable, reachable with Tab, and Enter/Space press it (US-31).
+function onActivate(node, handler) {
+  node.setAttribute("tabindex", "0");
+  node.setAttribute("role", "button");
+  node.addEventListener("click", handler);
+  node.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); handler(event); }
+  });
+}
+
 const messageBox = document.querySelector("#message");
 function say(text = "", ok = false) {
   messageBox.textContent = text;
@@ -23,12 +33,17 @@ function say(text = "", ok = false) {
 }
 
 // One request at a time: buttons are disabled while a request is running (no double clicks).
+// US-32: if it takes longer than LOADING_AFTER_MS, a "Loading..." line shows (not before, so fast answers do not flicker).
 let busy = false;
+const LOADING_AFTER_MS = 300;
+const loadingBox = document.querySelector("#loading");
 function guarded(fn) {
   return async (...args) => {
     if (busy) return;
     busy = true;
     document.querySelectorAll("button").forEach((b) => (b.disabled = true));
+    document.body.setAttribute("aria-busy", "true");
+    const timer = setTimeout(() => loadingBox.classList.remove("hidden"), LOADING_AFTER_MS);
     try {
       await fn(...args);
     } catch (error) {
@@ -41,6 +56,9 @@ function guarded(fn) {
       }
     } finally {
       busy = false;
+      clearTimeout(timer);
+      loadingBox.classList.add("hidden");
+      document.body.removeAttribute("aria-busy");
       document.querySelectorAll("button").forEach((b) => (b.disabled = false));
     }
   };
@@ -63,8 +81,9 @@ const nameOf = (id) => names[id] || id;
 // Screens
 // ---------------------------------------------------------------------------
 class Screen {
-  constructor(selector) {
+  constructor(selector, title) {
     this.element = document.querySelector(selector);
+    this.title = title;
     this.hide();
   }
   async onShow() {}
@@ -78,15 +97,31 @@ class Screen {
 }
 
 const screens = {};
-for (const [name, selector] of Object.entries({
-  login: "section#login", main: "section#main", collection: "section#collection",
-  monster: "section#monster-details", teams: "section#teams", editor: "section#team-editor",
-  encounters: "section#encounters", history: "section#history", result: "section#encounter-resolution",
-  battle: "section#battle",
-})) screens[name] = new Screen(selector);
+for (const [name, [selector, title]] of Object.entries({
+  login: ["section#login", "Login"], main: ["section#main", "Main menu"],
+  collection: ["section#collection", "Collection"], monster: ["section#monster-details", "Monster"],
+  teams: ["section#teams", "Teams"], editor: ["section#team-editor", "Team editor"],
+  encounters: ["section#encounters", "Encounters"], history: ["section#history", "History"],
+  result: ["section#encounter-resolution", "Result"], battle: ["section#battle", "Battle"],
+  friends: ["section#friends", "Friends"],
+})) screens[name] = new Screen(selector, title);
 
 let current = screens.login;
 let trail = [];
+
+// US-33: the way from the main menu to this screen. Earlier steps are buttons that go back to them.
+const crumbs = document.querySelector("#breadcrumbs");
+function showTrail() {
+  crumbs.classList.toggle("hidden", current === screens.login);
+  crumbs.replaceChildren(...trail.filter((s) => s !== screens.login).flatMap((s) => {
+    const b = el("button", { cls: "crumb", text: s.title });
+    b.addEventListener("click", guarded(() => backTo(s)));
+    return [b, el("span", { text: " / ", attrs: { "aria-hidden": "true" } })];
+  }), el("span", { cls: "crumb-here", text: current.title, attrs: { "aria-current": "page" } }));
+}
+async function backTo(screen) {
+  while (trail.length && current !== screen) await back();
+}
 async function go(screen) {
   const previous = current;
   previous.hide();
@@ -101,18 +136,21 @@ async function go(screen) {
     throw error;
   }
   trail.push(previous);
+  showTrail();
 }
 // like go(), but the current screen is not kept for "back" (a finished battle is not a place to return to)
 async function replace(screen) {
   current.hide();
   current = screen;
   await screen.show();
+  showTrail();
 }
 async function back(reload = false) {
   if (!trail.length) return;
   current.hide();
   current = trail.pop();
   if (reload) await current.show(); else { say(); current.resume(); }
+  showTrail();
 }
 async function goToLogin() {
   current.hide();
@@ -120,6 +158,7 @@ async function goToLogin() {
   names = {};
   current = screens.login;
   await screens.login.show();
+  showTrail();
 }
 document.querySelectorAll("button.back-btn").forEach((b) => b.addEventListener("click", guarded(() => back())));
 
@@ -156,13 +195,47 @@ document.querySelector("#register-btn").addEventListener("click", guarded(async 
 screens.main.onShow = async () => {
   trail = [];
   await loadNames();
-  const me = await api.getMe();
+  const [me, faction, starter] = await Promise.all([api.getMe(), api.getFaction(), api.getStarterChoice()]);
   document.querySelector("#welcome").textContent = `Hello, ${me.display_name}!`;
+  showFirstSteps(faction, starter);
 };
+
+// US-07 / US-08: the two one-time choices, shown on the main menu until they are made
+function showFirstSteps(faction, starter) {
+  const chosen = faction.options.find((o) => o.id === faction.faction);
+  const badge = document.querySelector("#faction-badge");
+  badge.classList.toggle("hidden", !chosen);
+  if (chosen) badge.replaceChildren(el("span", { cls: ["tag", `el-${chosen.element}`], text: chosen.name }));
+
+  document.querySelector("#faction-pick").classList.toggle("hidden", Boolean(chosen));
+  document.querySelector("#faction-options").replaceChildren(...faction.options.map((o) => {
+    const b = el("button", { cls: ["choice", `el-${o.element}`], text: `${o.name} (${o.element})` });
+    b.addEventListener("click", guarded(async () => {
+      showFirstSteps(await api.chooseFaction(o.id), starter);
+      say(`You joined the ${o.name}.`, true);
+    }));
+    return b;
+  }));
+
+  document.querySelector("#starter-pick").classList.toggle("hidden", Boolean(starter.chosen));
+  document.querySelector("#starter-options").replaceChildren(...starter.options.map((id) => {
+    const b = el("button", { cls: "choice" }, el("span", { text: nameOf(id) }));
+    image(id, 64).then((img) => b.prepend(img));
+    b.addEventListener("click", guarded(async () => {
+      await api.chooseStarter(id);
+      showFirstSteps(faction, { ...starter, chosen: id });
+      say(`${nameOf(id)} joined your collection!`, true);
+    }));
+    return b;
+  }));
+
+  document.querySelector("#first-steps").classList.toggle("hidden", Boolean(chosen && starter.chosen));
+}
 document.querySelector("#coll-btn").addEventListener("click", guarded(() => go(screens.collection)));
 document.querySelector("#team-btn").addEventListener("click", guarded(() => go(screens.teams)));
 document.querySelector("#enc-btn").addEventListener("click", guarded(() => go(screens.encounters)));
 document.querySelector("#hist-btn").addEventListener("click", guarded(() => go(screens.history)));
+document.querySelector("#friends-btn").addEventListener("click", guarded(() => go(screens.friends)));
 document.querySelector("#logout-btn").addEventListener("click", guarded(async () => {
   await api.logout();
   await goToLogin();
@@ -173,13 +246,17 @@ document.querySelector("#logout-btn").addEventListener("click", guarded(async ()
 // ---------------------------------------------------------------------------
 let collection = []; // the player's owned monsters, loaded when the collection or the editor opens
 
+// a monster's display name: its nickname (US-13) or the species name
+const ownedName = (owned) => owned.nickname || nameOf(owned.monster_id);
+
 function monsterCard(owned, onClick) {
   const card = el("div", { cls: "card" },
-    el("span", { text: nameOf(owned.monster_id) }),
+    el("span", { text: ownedName(owned) }),
+    owned.nickname ? el("small", { text: nameOf(owned.monster_id) }) : "",
     el("span", { cls: "tag", text: `IV ${owned.ivs.hp}/${owned.ivs.attack}/${owned.ivs.defence}` }),
     el("span", { cls: "tag", text: `${owned.gender}, ${owned.source}` }));
   image(owned.monster_id, 80).then((img) => card.prepend(img));
-  card.addEventListener("click", onClick);
+  onActivate(card, onClick);
   return card;
 }
 
@@ -197,7 +274,10 @@ async function showMonster(owned) {
   const s = screens.monster;
   s.onShow = async () => {
     s.element.querySelector(".img-container").replaceChildren(await image(owned.monster_id, 160));
-    s.element.querySelector(".name-container").textContent = details.name;
+    s.element.querySelector(".name-container").textContent =
+      owned.nickname ? `${owned.nickname} (${details.name})` : details.name;
+    document.querySelector("#nickname-ipt").value = owned.nickname || "";
+    shownMonster = { owned, details };
     const rows = [
       ["Elements", details.elements.join(", ")], ["Rarity", details.rarity],
       ["HP", `${details.stats.hp} (+${owned.ivs.hp} IV)`], ["Attack", `${details.stats.attack} (+${owned.ivs.attack} IV)`],
@@ -209,6 +289,25 @@ async function showMonster(owned) {
   };
   await go(s);
 }
+
+// US-13: rename the monster on the details screen
+let shownMonster = null;
+async function saveNickname(nickname) {
+  const updated = await api.renameMonster(shownMonster.owned.owned_id, nickname);
+  Object.assign(shownMonster.owned, updated);
+  const { details } = shownMonster;
+  document.querySelector("#monster-details .name-container").textContent =
+    updated.nickname ? `${updated.nickname} (${details.name})` : details.name;
+  document.querySelector("#nickname-ipt").value = updated.nickname || "";
+  await screens.collection.onShow(); // the collection behind this screen shows the new name too
+  say(updated.nickname ? `Renamed to ${updated.nickname}.` : "Nickname removed.", true);
+}
+document.querySelector("#nickname-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const value = document.querySelector("#nickname-ipt").value.trim();
+  guarded(() => saveNickname(value || null))();
+});
+document.querySelector("#nickname-clear-btn").addEventListener("click", guarded(() => saveNickname(null)));
 
 // ---------------------------------------------------------------------------
 // Teams
@@ -227,7 +326,7 @@ screens.teams.onShow = async () => {
     const row = el("div", { cls: "row" },
       el("span", {}, el("b", { text: team.name }), " ", team.active ? el("span", { cls: "tag", text: "active" }) : ""),
       members);
-    row.addEventListener("click", guarded(() => openEditor(team)));
+    onActivate(row, guarded(() => openEditor(team)));
     return row;
   }));
 };
@@ -309,7 +408,7 @@ screens.encounters.onShow = async () => {
         el("br"), el("small", { text: enc.description }),
         el("br"), el("small", { text: `Wild: ${nameOf(enc.wild_monster_id)}. You win it if you win.` })));
     image(enc.wild_monster_id, 64).then((img) => row.append(img));
-    row.addEventListener("click", guarded(() => fight(enc)));
+    onActivate(row, guarded(() => fight(enc)));
     return row;
   }));
 };
@@ -527,7 +626,7 @@ screens.history.onShow = async () => {
       el("span", {}, el("b", { text: e.encounter_name }), " ", el("span", { cls: ["tag", e.status === "success" ? "win" : "lose"], text: e.status }),
         el("br"), el("small", { text: new Date(e.ended_at).toLocaleString() })));
     if (e.reward_monster_id) image(e.reward_monster_id, 48).then((img) => row.append(img));
-    row.addEventListener("click", guarded(() => showEntry(e.run_id)));
+    onActivate(row, guarded(() => showEntry(e.run_id)));
     return row;
   }));
 };
@@ -547,6 +646,77 @@ async function showEntry(runId) {
   };
   await go(s);
 }
+
+// ---------------------------------------------------------------------------
+// Friends (US-26) and challenges (US-27): the friend's active team defends, the server plays it at once
+// ---------------------------------------------------------------------------
+const challengeTeam = document.querySelector("#challenge-team-selector");
+let friendNames = {};
+
+function friendRow(f, ...buttons) {
+  return el("div", { cls: ["row", "friend"] },
+    el("span", {}, el("b", { text: f.display_name }), " ", el("small", { text: `@${f.username}` })), el("span", {}, ...buttons));
+}
+function friendButton(text, call, done) {
+  const b = el("button", { text });
+  b.addEventListener("click", guarded(async () => { await call(); await screens.friends.show(); if (done) say(done, true); }));
+  return b;
+}
+
+function challengeText(c) {
+  // I am never in friendNames, so the one who is there is the other player
+  const them = friendNames[c.challenger_id] || friendNames[c.opponent_id] || "a former friend";
+  return `${c.result === "won" ? "Won" : c.result === "lost" ? "Lost" : "Draw"} against ${them} in ${c.rounds} turns`;
+}
+
+screens.friends.onShow = async () => {
+  await loadNames();
+  const [friends, teams, challenges] = await Promise.all([api.getFriends(), api.getTeams(), api.getChallenges()]);
+  friendNames = Object.fromEntries([...friends.friends, ...friends.incoming, ...friends.outgoing].map((f) => [f.player_id, f.display_name]));
+  challengeTeam.replaceChildren(...teams.map((t) => el("option", { text: t.name + (t.active ? " (active)" : ""), attrs: { value: t.team_id } })));
+  const active = teams.find((t) => t.active);
+  if (active) challengeTeam.value = active.team_id;
+
+  document.querySelector("#friend-requests").replaceChildren(
+    ...friends.incoming.map((f) => friendRow(f,
+      friendButton("Accept", () => api.acceptFriend(f.player_id), `You and ${f.display_name} are now friends.`),
+      friendButton("Decline", () => api.declineFriend(f.player_id)))),
+    ...friends.outgoing.map((f) => friendRow(f, el("small", { text: "waiting for an answer " }),
+      friendButton("Cancel", () => api.removeFriend(f.player_id)))));
+
+  const list = document.querySelector("#friend-list");
+  if (!friends.friends.length) list.replaceChildren(el("p", { text: "No friends yet. Add one by username." }));
+  else list.replaceChildren(...friends.friends.map((f) => {
+    const fightBtn = el("button", { text: "Challenge" });
+    fightBtn.addEventListener("click", guarded(async () => {
+      if (!challengeTeam.value) { say("Make a team first (Teams menu)."); return; }
+      const c = await api.challenge(f.player_id, challengeTeam.value);
+      await screens.friends.show();
+      say(challengeText(c) + ".", c.result === "won");
+    }));
+    return friendRow(f, fightBtn, friendButton("Remove", () => api.removeFriend(f.player_id)));
+  }));
+
+  document.querySelector("#challenge-list").replaceChildren(...(challenges.length ? challenges.map((c) =>
+    el("div", { cls: "row" }, el("span", {},
+      el("span", { cls: ["tag", c.result === "won" ? "win" : c.result === "lost" ? "lose" : "draw"], text: c.result }), " ",
+      challengeText(c), el("br"),
+      el("small", { text: `${c.challenger_team.map((m) => nameOf(m.monster_id)).join(", ")} vs ${c.opponent_team.map((m) => nameOf(m.monster_id)).join(", ")} · ${new Date(c.created_at).toLocaleString()}` }))))
+    : [el("p", { text: "No challenges yet." })]));
+};
+
+document.querySelector("#friend-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  guarded(async () => {
+    const input = document.querySelector("#friend-ipt");
+    const name = input.value.trim();
+    if (!name) return;
+    const friends = await api.addFriend(name);
+    input.value = "";
+    await screens.friends.show();
+    say(friends.friends.some((f) => f.username.toLowerCase() === name.toLowerCase()) ? "You are now friends." : "Request sent.", true);
+  })();
+});
 
 // ---------------------------------------------------------------------------
 // Start

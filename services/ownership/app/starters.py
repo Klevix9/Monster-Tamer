@@ -8,6 +8,7 @@ from .repository import NewOwnedMonster, OwnershipRepository
 
 # same IVs for everyone so all players start equal
 STARTER_IV = 5
+PARTNER_IV = 7  # US-07: the starter the player chooses is a bit stronger
 GENDERS = ("male", "female")
 
 
@@ -16,14 +17,14 @@ class StarterSource(Protocol):
     def monster_exists(self, monster_id: str) -> bool: ...
 
 
-def new_starter(monster_id: str) -> NewOwnedMonster:
+def new_starter(monster_id: str, iv: int = STARTER_IV) -> NewOwnedMonster:
     return NewOwnedMonster(
         owned_id=uuid.uuid4(),
         monster_id=monster_id,
         source="starter",
-        iv_hp=STARTER_IV,
-        iv_attack=STARTER_IV,
-        iv_defence=STARTER_IV,
+        iv_hp=iv,
+        iv_attack=iv,
+        iv_defence=iv,
         gender=secrets.choice(GENDERS),  # gender doesn't matter in battles
     )
 

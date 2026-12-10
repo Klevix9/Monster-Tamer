@@ -1,0 +1,20 @@
+meta {
+  name: US-27 One challenge
+  type: http
+  seq: 66
+}
+
+get {
+  url: {{baseUrl}}/challenges/{{challengeId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{otherToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.opponent_id: eq {{otherId}}
+}

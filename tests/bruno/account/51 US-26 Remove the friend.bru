@@ -1,0 +1,19 @@
+meta {
+  name: US-26 Remove the friend
+  type: http
+  seq: 51
+}
+
+delete {
+  url: {{baseUrl}}/me/friends/{{friendId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 204
+}

@@ -1,4 +1,4 @@
-"""Calls to the other services (Monsters, Ownership, Historian) over HTTPS.
+"""Calls to the other services (Monsters, Ownership, Historian, Account) over HTTPS.
 
 The server certificate is always checked with our own CA. Calls have a short
 timeout, and an unreachable service raises Unavailable, never a stack trace.
@@ -56,12 +56,17 @@ class MonstersApi(Protocol):
 
 class OwnershipApi(Protocol):
     def team(self, player_id: uuid.UUID, team_id: uuid.UUID) -> tuple[int, dict | None]: ...
+    def active_team(self, player_id: uuid.UUID) -> tuple[int, dict | None]: ...
     def reward(self, player_id: uuid.UUID, run_id: uuid.UUID, monster_id: str,
                ivs: dict, gender: str) -> dict: ...
 
 
 class HistorianApi(Protocol):
     def record(self, entry: dict) -> None: ...
+
+
+class AccountApi(Protocol):
+    def are_friends(self, a: uuid.UUID, b: uuid.UUID) -> bool: ...
 
 
 class HttpMonsters:
@@ -89,6 +94,12 @@ class HttpOwnership:
             return status, data if isinstance(data, dict) else None
         raise Unavailable(f"ownership answered {status}")
 
+    def active_team(self, player_id):
+        status, data = _call(self._base, "GET", f"/internal/players/{player_id}/active-team")
+        if status in (200, 404):
+            return status, data if isinstance(data, dict) else None
+        raise Unavailable(f"ownership answered {status}")
+
     def reward(self, player_id, run_id, monster_id, ivs, gender):
         payload = {"run_id": str(run_id), "monster_id": monster_id, "ivs": ivs, "gender": gender}
         status, data = _call(self._base, "POST", f"/internal/players/{player_id}/rewards", payload)
@@ -110,3 +121,14 @@ class HttpHistorian:
         if 400 <= status < 500:
             raise Rejected(status, data)
         raise Unavailable(f"historian answered {status}")
+
+
+class HttpAccount:
+    def __init__(self) -> None:
+        self._base = os.environ.get("ACCOUNT_URL", "https://account:5000")
+
+    def are_friends(self, a, b):
+        status, data = _call(self._base, "GET", f"/internal/players/{a}/friends/{b}")
+        if status == 200 and isinstance(data, dict) and isinstance(data.get("friends"), bool):
+            return data["friends"]
+        raise Unavailable(f"account answered {status}")

@@ -1,0 +1,26 @@
+meta {
+  name: US-13 The collection shows the nickname
+  type: http
+  seq: 27
+}
+
+get {
+  url: {{baseUrl}}/collection
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("only my renamed monster has the nickname", function () {
+    const m = res.body.find((x) => x.owned_id === bru.getVar("ownedId"));
+    expect(m.nickname).to.equal("Sparky");
+  });
+}

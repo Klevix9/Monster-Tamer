@@ -3,9 +3,8 @@ import tempfile
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
-
 from fakes import InMemoryMonsterRepository
+from fastapi.testclient import TestClient
 from helpers import PUBLIC_PEM, make_token
 
 # write the test public key to a temp file so the app can read it

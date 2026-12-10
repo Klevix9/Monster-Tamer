@@ -1,0 +1,26 @@
+meta {
+  name: US-08 An unknown faction is rejected
+  type: http
+  seq: 38
+}
+
+post {
+  url: {{baseUrl}}/me/faction
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "faction": "pirates"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body.error: eq unknown_faction
+}

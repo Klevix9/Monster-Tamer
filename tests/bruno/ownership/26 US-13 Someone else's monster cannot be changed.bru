@@ -1,0 +1,26 @@
+meta {
+  name: US-13 Someone else's monster cannot be changed
+  type: http
+  seq: 26
+}
+
+patch {
+  url: {{baseUrl}}/collection/{{ownedId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{otherToken}}
+}
+
+body:json {
+  {
+    "nickname": "Stolen"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body.error: eq forbidden
+}

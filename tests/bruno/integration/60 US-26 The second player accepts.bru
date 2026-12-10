@@ -1,0 +1,20 @@
+meta {
+  name: US-26 The second player accepts
+  type: http
+  seq: 60
+}
+
+post {
+  url: {{baseUrl}}/me/friends/{{playerId}}/accept
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{otherToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.friends.length: eq 1
+}

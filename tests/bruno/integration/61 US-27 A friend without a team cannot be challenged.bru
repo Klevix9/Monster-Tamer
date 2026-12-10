@@ -1,0 +1,27 @@
+meta {
+  name: US-27 A friend without a team cannot be challenged
+  type: http
+  seq: 61
+}
+
+post {
+  url: {{baseUrl}}/challenges
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token3}}
+}
+
+body:json {
+  {
+    "opponent_id": "{{otherId}}",
+    "team_id": "{{teamId}}"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.error: eq opponent_has_no_team
+}

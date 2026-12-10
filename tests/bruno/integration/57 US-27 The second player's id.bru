@@ -1,0 +1,23 @@
+meta {
+  name: US-27 The second player's id
+  type: http
+  seq: 57
+}
+
+get {
+  url: {{baseUrl}}/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{otherToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("otherId", res.body.id);
+}

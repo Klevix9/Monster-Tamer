@@ -1,0 +1,21 @@
+meta {
+  name: US-26 The other player sees the request
+  type: http
+  seq: 47
+}
+
+get {
+  url: {{baseUrl}}/me/friends
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{friendToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.incoming.length: eq 1
+  res.body.incoming[0].player_id: eq {{playerId}}
+}

@@ -61,10 +61,24 @@ paths:
     $ref: './account.yaml#/paths/~1auth~1logout'
   /me:
     $ref: './account.yaml#/paths/~1me'
+  /me/faction:
+    $ref: './account.yaml#/paths/~1me~1faction'
+  /me/friends:
+    $ref: './account.yaml#/paths/~1me~1friends'
+  /me/friends/{player_id}/accept:
+    $ref: './account.yaml#/paths/~1me~1friends~1{player_id}~1accept'
+  /me/friends/{player_id}/decline:
+    $ref: './account.yaml#/paths/~1me~1friends~1{player_id}~1decline'
+  /me/friends/{player_id}:
+    $ref: './account.yaml#/paths/~1me~1friends~1{player_id}'
 
   # ownership
   /collection:
     $ref: './ownership.yaml#/paths/~1collection'
+  /collection/starter:
+    $ref: './ownership.yaml#/paths/~1collection~1starter'
+  /collection/{owned_id}:
+    $ref: './ownership.yaml#/paths/~1collection~1{owned_id}'
   /teams:
     $ref: './ownership.yaml#/paths/~1teams'
   /teams/{team_id}:
@@ -91,8 +105,14 @@ paths:
     $ref: './encounter.yaml#/paths/~1runs~1{run_id}'
   /runs/{run_id}/resolve:
     $ref: './encounter.yaml#/paths/~1runs~1{run_id}~1resolve'
+  /runs/{run_id}/turns:
+    $ref: './encounter.yaml#/paths/~1runs~1{run_id}~1turns'
   /runs/{run_id}/abandon:
     $ref: './encounter.yaml#/paths/~1runs~1{run_id}~1abandon'
+  /challenges:
+    $ref: './encounter.yaml#/paths/~1challenges'
+  /challenges/{challenge_id}:
+    $ref: './encounter.yaml#/paths/~1challenges~1{challenge_id}'
 
   # historian
   /history:

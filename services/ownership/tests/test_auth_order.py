@@ -3,7 +3,6 @@
 import uuid
 
 import pytest
-
 from helpers import ATTACKER_KEY, make_token
 
 

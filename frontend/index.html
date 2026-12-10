@@ -8,6 +8,8 @@
     </head>
     <body>
         <div class="container">
+            <nav id="breadcrumbs" class="breadcrumbs hidden" aria-label="Where you are"></nav>
+            <p id="loading" class="loading hidden" role="status"><span class="spinner" aria-hidden="true"></span> Loading...</p>
             <p id="message" class="hidden" role="alert"></p>
 
             <section id="login">
@@ -31,6 +33,19 @@
 
             <section id="main">
                 <h2 id="welcome"></h2>
+                <p id="faction-badge" class="hidden"></p>
+                <div id="first-steps" class="panel hidden">
+                    <div id="faction-pick" class="hidden">
+                        <h3>Choose your faction</h3>
+                        <p class="hint">Your banner for the whole game. You choose once.</p>
+                        <div id="faction-options" class="choices"></div>
+                    </div>
+                    <div id="starter-pick" class="hidden">
+                        <h3>Choose your partner</h3>
+                        <p class="hint">One more starter of your choice, a bit stronger than the others (IVs 7/7/7). You choose once.</p>
+                        <div id="starter-options" class="choices"></div>
+                    </div>
+                </div>
                 <div>
                     <button id="coll-btn">Collection</button>
                     <button id="team-btn">Teams</button>
@@ -38,6 +53,9 @@
                 <div>
                     <button id="enc-btn">Encounters</button>
                     <button id="hist-btn">History</button>
+                </div>
+                <div>
+                    <button id="friends-btn">Friends</button>
                 </div>
                 <button id="logout-btn">Log out</button>
             </section>
@@ -52,6 +70,12 @@
                 <button class="back-btn">&lt;- back</button>
                 <div class="img-container"></div>
                 <h2 class="name-container"></h2>
+                <form id="nickname-form" class="nickname-form">
+                    <label for="nickname-ipt">Nickname:</label>
+                    <input id="nickname-ipt" maxlength="20" autocomplete="off"/>
+                    <button type="submit">Save</button>
+                    <button type="button" id="nickname-clear-btn">Remove</button>
+                </form>
                 <table class="stats-container"></table>
             </section>
 
@@ -87,6 +111,22 @@
                 <button class="back-btn">&lt;- back</button>
                 <h2>History</h2>
                 <div id="history-list" class="list"></div>
+            </section>
+
+            <section id="friends">
+                <button class="back-btn">&lt;- back</button>
+                <h2>Friends</h2>
+                <form id="friend-form" class="nickname-form">
+                    <label for="friend-ipt">Add a friend by username:</label>
+                    <input id="friend-ipt" maxlength="20" autocomplete="off"/>
+                    <button type="submit">Send request</button>
+                </form>
+                <div id="friend-requests" class="list"></div>
+                <label for="challenge-team-selector">Challenge with this team:</label>
+                <select id="challenge-team-selector"></select>
+                <div id="friend-list" class="list"></div>
+                <h3>Challenges</h3>
+                <div id="challenge-list" class="list"></div>
             </section>
 
             <section id="battle">

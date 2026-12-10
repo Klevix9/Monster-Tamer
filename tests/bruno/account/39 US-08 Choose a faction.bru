@@ -1,0 +1,26 @@
+meta {
+  name: US-08 Choose a faction
+  type: http
+  seq: 39
+}
+
+post {
+  url: {{baseUrl}}/me/faction
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "faction": "tide-circle"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.faction: eq tide-circle
+}

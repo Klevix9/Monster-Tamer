@@ -222,6 +222,41 @@ def simulate(team: list[Fighter], wild: Fighter, seed: str) -> BattleResult:
     return result_of(state, won)
 
 
+# ---- US-27: a challenge between two friends' teams (no player input: both sides auto-battle)
+CHALLENGER, OPPONENT = "challenger", "opponent"
+
+
+@dataclass(frozen=True)
+class DuelResult:
+    winner: str              # "challenger", "opponent" or "draw" (no winner after 50 turns)
+    rounds: int
+    challenger_defeated: int
+    opponent_defeated: int
+
+
+def duel(challenger: list[Fighter], opponent: list[Fighter], seed: str) -> DuelResult:
+    """Same rules as an encounter: the challenger acts first, like the player does against a wild monster."""
+    if not challenger or not opponent:
+        raise ValueError("both teams need at least one monster")
+    teams = {CHALLENGER: challenger, OPPONENT: opponent}
+    hp = {side: [f.hp * HP_FACTOR for f in team] for side, team in teams.items()}
+    active = {CHALLENGER: 0, OPPONENT: 0}
+    for rnd in range(1, MAX_ROUNDS + 1):
+        for side, other in ((CHALLENGER, OPPONENT), (OPPONENT, CHALLENGER)):
+            attacker, defender = teams[side][active[side]], teams[other][active[other]]
+            move = MOVES[auto_move(attacker, defender)]
+            if not hits(move, seed, rnd, side):
+                continue
+            target = active[other]
+            hp[other][target] = max(0, hp[other][target] - damage(attacker, defender, seed, rnd, side, move))
+            if hp[other][target] == 0:
+                if target + 1 == len(teams[other]):
+                    return DuelResult(side, rnd, hp[CHALLENGER].count(0), hp[OPPONENT].count(0))
+                active[other] += 1
+                break  # the next monster comes in; it acts from the next turn
+    return DuelResult("draw", MAX_ROUNDS, hp[CHALLENGER].count(0), hp[OPPONENT].count(0))
+
+
 @dataclass(frozen=True)
 class RewardRoll:
     iv_hp: int

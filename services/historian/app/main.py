@@ -5,10 +5,10 @@ Players can only read their own entries. An entry can never be changed once reco
 """
 
 import logging
-from datetime import timezone
 import uuid
 from collections.abc import Iterator
 from contextlib import asynccontextmanager
+from datetime import UTC
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, Path, Query, Response
@@ -124,7 +124,7 @@ def _normal(entry: HistoryEntry) -> dict:
     """The entry as stored. Same data always gives the same dict, whatever the time zone written."""
     data = entry.model_dump(mode="json")
     for key in ("started_at", "ended_at"):
-        data[key] = getattr(entry, key).astimezone(tz=timezone.utc).isoformat()
+        data[key] = getattr(entry, key).astimezone(tz=UTC).isoformat()
     return data
 
 

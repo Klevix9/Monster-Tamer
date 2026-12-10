@@ -74,6 +74,8 @@ export async function login(username, password) {
 
 export const register = (username, password) => request("POST", "/auth/register", { json: { username, password } });
 export const getMe = () => request("GET", "/me");
+export const getFaction = () => request("GET", "/me/faction");
+export const chooseFaction = (faction) => request("POST", "/me/faction", { json: { faction } });
 
 export async function logout() {
   try {
@@ -100,6 +102,9 @@ export async function monsterImage(id) {
 
 // ---- Ownership -------------------------------------------------------------
 export const getCollection = () => request("GET", "/collection");
+export const renameMonster = (ownedId, nickname) => request("PATCH", `/collection/${ownedId}`, { json: { nickname } });
+export const getStarterChoice = () => request("GET", "/collection/starter");
+export const chooseStarter = (monsterId) => request("POST", "/collection/starter", { json: { monster_id: monsterId } });
 export const getTeams = () => request("GET", "/teams");
 export const createTeam = (name, members) => request("POST", "/teams", { json: { name, members } });
 export const updateTeam = (id, name, members) => request("PUT", `/teams/${id}`, { json: { name, members } });
@@ -117,5 +122,15 @@ export const playTurn = (runId, moveId) => request("POST", `/runs/${runId}/turns
 export const abandonRun = (runId) => request("POST", `/runs/${runId}/abandon`);
 
 // ---- History ---------------------------------------------------------------
+// US-26/27: friends (Account) and challenges (Encounter)
+export const getFriends = () => request("GET", "/me/friends");
+export const addFriend = (username) => request("POST", "/me/friends", { json: { username } });
+export const acceptFriend = (id) => request("POST", `/me/friends/${id}/accept`);
+export const declineFriend = (id) => request("POST", `/me/friends/${id}/decline`);
+export const removeFriend = (id) => request("DELETE", `/me/friends/${id}`);
+export const challenge = (opponentId, teamId) =>
+  request("POST", "/challenges", { json: { opponent_id: opponentId, team_id: teamId } });
+export const getChallenges = () => request("GET", "/challenges");
+
 export const getHistory = () => request("GET", "/history?limit=100");
 export const getHistoryEntry = (runId) => request("GET", `/history/${runId}`);

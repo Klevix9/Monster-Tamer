@@ -3,7 +3,16 @@
 import pytest
 
 from app.battle import (
-    Fighter, damage, element_bonus, luck, new_seed, roll_reward, round_half_up, scale_wild, simulate, unit,
+    Fighter,
+    damage,
+    element_bonus,
+    luck,
+    new_seed,
+    roll_reward,
+    round_half_up,
+    scale_wild,
+    simulate,
+    unit,
 )
 from app.catalogue import moves_of
 
@@ -155,3 +164,19 @@ def test_auto_move_prefers_the_strongest_expected_damage():
     # Aquaris against fire-type: water moves get x1.25, Riptide 75 x 85% beats Splash Jet 55 x 100%
     fire = Fighter("f", ("fire",), 10, 10, 10)
     assert auto_move(TEAM[1], fire) == "riptide"
+
+
+# --- US-27: duel between two teams -------------------------------------------
+def test_duel_is_decided_by_the_seed_and_a_stronger_team_wins():
+    from app.battle import duel
+    weak = [Fighter("mon-006", ("earth",), 40, 20, 30, 20, tuple(moves_of("mon-006")))]
+    first, second = duel(TEAM, weak, WIN_SEED), duel(TEAM, weak, WIN_SEED)
+    assert first == second  # same seed, same result
+    assert first.winner == "challenger" and first.opponent_defeated == 1
+    assert duel(weak, TEAM, WIN_SEED).winner == "opponent"
+
+
+def test_duel_needs_two_teams():
+    from app.battle import duel
+    with pytest.raises(ValueError):
+        duel(TEAM, [], WIN_SEED)

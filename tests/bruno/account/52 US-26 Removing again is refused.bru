@@ -1,0 +1,20 @@
+meta {
+  name: US-26 Removing again is refused
+  type: http
+  seq: 52
+}
+
+delete {
+  url: {{baseUrl}}/me/friends/{{friendId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{friendToken}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.error: eq not_friends
+}

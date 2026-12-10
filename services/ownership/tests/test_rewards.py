@@ -3,7 +3,6 @@
 import uuid
 
 import pytest
-
 from fakes import STARTERS
 from helpers import make_token
 

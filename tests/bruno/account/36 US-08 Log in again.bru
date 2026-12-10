@@ -1,0 +1,26 @@
+meta {
+  name: US-08 Log in again
+  type: http
+  seq: 36
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "{{user}}",
+    "password": "{{pw}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("token", res.body.access_token);
+}

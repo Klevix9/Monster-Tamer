@@ -250,6 +250,239 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /me/faction:
+    get:
+      tags: [profile]
+      summary: My faction and the factions to choose from (US-08, optional/green)
+      description: A faction is the player's banner, chosen once. It has no effect in battles.
+      security:
+        - oauth2: []
+      responses:
+        '200':
+          description: faction is null until the player chooses
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Faction'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [profile]
+      summary: Choose my faction, once (US-08, optional/green)
+      security:
+        - oauth2: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [faction]
+              properties:
+                faction: {type: string, maxLength: 32}
+            example:
+              faction: tide-circle
+      responses:
+        '200':
+          description: The faction is stored with the account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Faction'
+        '400':
+          description: Malformed body (missing or extra fields)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: A faction was already chosen. It does not change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: faction_already_chosen
+                message: You have already chosen a faction.
+        '422':
+          description: Not one of the factions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: unknown_faction
+                message: This faction does not exist.
+
+  /me/friends:
+    get:
+      tags: [friends]
+      summary: My friends and open friend requests (US-26, optional/green)
+      security:
+        - oauth2: []
+      responses:
+        '200':
+          description: friends, requests waiting for my answer (incoming) and mine they have not answered (outgoing)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Friends'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [friends]
+      summary: Send a friend request by username (US-26, optional/green)
+      description: If the other player had already asked me, this accepts their request (200) instead.
+      security:
+        - oauth2: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [username]
+              properties:
+                username: {type: string, maxLength: 64}
+      responses:
+        '201':
+          description: Request sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Friends'
+        '200':
+          description: They had already asked me, so we are friends now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Friends'
+        '400':
+          description: Malformed body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: No player with this username
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: player_not_found
+                message: No player has this username.
+        '409':
+          description: Already friends (already_friends) or already asked (already_requested)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: already_requested
+                message: You already sent this player a request.
+        '422':
+          description: The username is my own
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: cannot_befriend_yourself
+                message: You cannot add yourself as a friend.
+
+  /me/friends/{player_id}/accept:
+    post:
+      tags: [friends]
+      summary: Accept a friend request (US-26, optional/green)
+      security:
+        - oauth2: []
+      parameters:
+        - name: player_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: We are friends now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Friends'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: This player has not sent me a request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: no_friend_request
+                message: There is no friend request from this player.
+
+  /me/friends/{player_id}/decline:
+    post:
+      tags: [friends]
+      summary: Decline a friend request (US-26, optional/green)
+      security:
+        - oauth2: []
+      parameters:
+        - name: player_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: The request is gone
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Friends'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: This player has not sent me a request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: no_friend_request
+                message: There is no friend request from this player.
+
+  /me/friends/{player_id}:
+    delete:
+      tags: [friends]
+      summary: Remove a friend, or cancel my request (US-26, optional/green)
+      security:
+        - oauth2: []
+      parameters:
+        - name: player_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '204':
+          description: Removed
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Not friends and no request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: not_friends
+                message: You are not friends with this player.
+
   /health:
     get:
       tags: [internal]
@@ -358,6 +591,46 @@ components:
           type: string
         avatar:
           type: string
+
+    Faction:
+      type: object
+      required: [faction, options]
+      properties:
+        faction:
+          type: string
+          nullable: true
+          enum: [ember-order, tide-circle, stone-guard, dusk-pact, null]
+        options:
+          type: array
+          items:
+            type: object
+            required: [id, name, element]
+            properties:
+              id: {type: string}
+              name: {type: string}
+              element: {type: string, enum: [fire, water, earth, dark]}
+
+    Friend:
+      type: object
+      required: [player_id, username, display_name]
+      properties:
+        player_id: {type: string, format: uuid}
+        username: {type: string}
+        display_name: {type: string}
+
+    Friends:
+      type: object
+      required: [friends, incoming, outgoing]
+      properties:
+        friends:
+          type: array
+          items: {$ref: '#/components/schemas/Friend'}
+        incoming:
+          type: array
+          items: {$ref: '#/components/schemas/Friend'}
+        outgoing:
+          type: array
+          items: {$ref: '#/components/schemas/Friend'}
 
     ProfileUpdate:
       type: object

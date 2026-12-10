@@ -1,0 +1,22 @@
+meta {
+  name: US-26 Both are friends now
+  type: http
+  seq: 50
+}
+
+get {
+  url: {{baseUrl}}/me/friends
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.friends.length: eq 1
+  res.body.friends[0].player_id: eq {{friendId}}
+  res.body.outgoing.length: eq 0
+}

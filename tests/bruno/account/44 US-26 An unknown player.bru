@@ -1,0 +1,26 @@
+meta {
+  name: US-26 An unknown player
+  type: http
+  seq: 44
+}
+
+post {
+  url: {{baseUrl}}/me/friends
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "username": "nobodyherezz"
+  }
+}
+
+assert {
+  res.status: eq 404
+  res.body.error: eq player_not_found
+}

@@ -72,6 +72,133 @@ paths:
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
+  /collection/{owned_id}:
+    patch:
+      tags: [collection]
+      summary: Give one of my monsters a nickname (US-13, optional/green)
+      description: |
+        The nickname is the only attribute a player may change. Any other field (IVs,
+        species, gender...) is refused with 400 and nothing changes. null removes the nickname.
+      security:
+        - oauth2: []
+      parameters:
+        - name: owned_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [nickname]
+              properties:
+                nickname:
+                  type: string
+                  nullable: true
+                  pattern: "^[A-Za-z0-9][A-Za-z0-9 '-]{0,19}$"
+            example:
+              nickname: Sparky
+      responses:
+        '200':
+          description: The monster with its new nickname
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnedMonster'
+        '400':
+          $ref: '#/components/responses/MalformedRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: No monster with this owned_id (monster_not_found)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: The nickname breaks the rules (invalid_nickname)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /collection/starter:
+    get:
+      tags: [collection]
+      summary: The starter I may choose and the one I chose (US-07, optional/green)
+      description: |
+        On top of the 3 starters every player gets (US-06), a player chooses ONE more
+        starter, once. It has IVs 7/7/7 instead of 5/5/5.
+      security:
+        - oauth2: []
+      responses:
+        '200':
+          description: chosen is null until the player chooses
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StarterChoice'
+              example:
+                chosen: null
+                options: [mon-001, mon-002, mon-003]
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    post:
+      tags: [collection]
+      summary: Choose my starter, once (US-07, optional/green)
+      security:
+        - oauth2: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [monster_id]
+              properties:
+                monster_id: {type: string, pattern: '^[a-z0-9-]{1,40}$'}
+            example:
+              monster_id: mon-002
+      responses:
+        '201':
+          description: The chosen monster, now in my collection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnedMonster'
+        '400':
+          $ref: '#/components/responses/MalformedRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: Already chosen (starter_already_chosen) or the collection is full (collection_full). Nothing is added.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: starter_already_chosen
+                message: You have already chosen your starter.
+        '422':
+          description: The monster is not one of the starter options
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: not_a_starter
+                message: You can only choose one of the starter monsters.
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
   /teams:
     get:
       tags: [teams]
@@ -547,6 +674,21 @@ components:
           type: string
           enum: [male, female]
           description: Doesn't change anything in fights
+        nickname:
+          type: string
+          nullable: true
+          description: Set by the player (US-13), null if none
+
+    StarterChoice:
+      type: object
+      required: [chosen, options]
+      properties:
+        chosen:
+          type: string
+          nullable: true
+        options:
+          type: array
+          items: {type: string}
 
     TeamInput:
       type: object
