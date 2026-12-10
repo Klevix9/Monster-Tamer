@@ -1,0 +1,13 @@
+# Static frontend + edge proxy for the public deployment. Build context: repo root.
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine3.24
+
+USER root
+RUN apk upgrade --no-cache
+USER 101
+
+COPY deploy/edge.conf      /etc/nginx/conf.d/default.conf
+COPY deploy/proxy_tls.inc  /etc/nginx/conf.d/proxy_tls.inc
+COPY frontend/index.html frontend/style.css /usr/share/nginx/html/
+COPY frontend/js /usr/share/nginx/html/js
+
+EXPOSE 8080

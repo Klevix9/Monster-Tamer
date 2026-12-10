@@ -1,6 +1,9 @@
 // All calls to the backend. The frontend only talks to the HTTPS gateway; it has no game logic:
 // results, rewards and team rules are decided by the backend.
-const GATEWAY = "https://localhost:8443";
+// Local dev (page on :5173) calls the gateway directly. When deployed behind the
+// edge proxy (deploy/), the page and the API share one origin and the API is under /api.
+const DEV_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"];
+const GATEWAY = DEV_ORIGINS.includes(window.location.origin) ? "https://localhost:8443" : "/api";
 
 // The login token lives in sessionStorage (gone when the tab closes). Tokens last 1 hour.
 let token = sessionStorage.getItem("token");

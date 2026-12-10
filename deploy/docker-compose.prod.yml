@@ -1,0 +1,105 @@
+# Public deployment overlay. Use together with the main file:
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build
+#
+# Relative paths below are resolved from the repo root (the first file's folder).
+# What changes compared to local development:
+# - The gateway no longer publishes port 8443. Only edge is published, on 127.0.0.1:8095.
+# - "edge" serves the frontend and forwards /api/* to the gateway (same origin, no CORS).
+# - A Cloudflare Tunnel (outbound only) forwards https://<your domain> to
+#   http://localhost:8095. Use an existing host cloudflared, or the optional
+#   "cloudflared" service below (profile "tunnel").
+# - Every container gets no-new-privileges; app containers drop all Linux capabilities.
+
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  gateway:
+    ports: !reset []
+    networks:
+      - backend
+      - edge
+    <<: [*hardening, *logging]
+
+  edge:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.edge
+    # Only on the host's loopback: reachable by a cloudflared running on this
+    # host (network_mode: host), never from the LAN or the internet directly.
+    ports:
+      - "127.0.0.1:8095:8080"
+    volumes:
+      - ./certs/out/ca.crt:/certs/ca.crt:ro
+    depends_on:
+      - gateway
+    networks:
+      - edge
+      - tunnel
+    read_only: true
+    tmpfs:
+      - /tmp
+    <<: [*hardening, *logging]
+    restart: unless-stopped
+
+  # Optional: a dedicated tunnel for this stack. Enable with
+  #   --profile tunnel  and TUNNEL_TOKEN=... in deploy/.env (chmod 600).
+  cloudflared:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    env_file:
+      - ./deploy/.env   # holds TUNNEL_TOKEN=..., chmod 600, never committed
+    depends_on:
+      - edge
+    networks:
+      - tunnel
+    read_only: true
+    <<: [*hardening, *logging]
+    restart: unless-stopped
+
+  monsters:
+    <<: [*hardening, *logging]
+  account:
+    <<: [*hardening, *logging]
+  ownership:
+    <<: [*hardening, *logging]
+  encounter:
+    <<: [*hardening, *logging]
+  historian:
+    <<: [*hardening, *logging]
+
+  # Postgres runs as the postgres user already; it keeps its default
+  # capabilities but cannot gain new privileges.
+  monsters-db:
+    security_opt: [no-new-privileges:true]
+    <<: *logging
+  account-db:
+    security_opt: [no-new-privileges:true]
+    <<: *logging
+  ownership-db:
+    security_opt: [no-new-privileges:true]
+    <<: *logging
+  encounter-db:
+    security_opt: [no-new-privileges:true]
+    <<: *logging
+  historian-db:
+    security_opt: [no-new-privileges:true]
+    <<: *logging
+
+networks:
+  # gateway <-> edge only
+  edge:
+    internal: true
+  # edge <-> cloudflared; not internal because cloudflared must reach Cloudflare
+  tunnel: {}
