@@ -37,6 +37,13 @@ sections 8 to 11) has the same content with diagrams and the STRIDE table.
 Allow-lists and strict schemas (unknown fields refused), parameterised SQL only, errors never echo the input,
 size limits (1 MB at the gateway, 4 KB for OAuth2 forms), frontend uses `textContent` and a Content-Security-Policy.
 
+## Friends, challenges and turn-by-turn battles
+
+- A challenge is only possible between accepted friends: Encounter asks Account (`/internal/players/{id}/friends/{other_id}`) before it starts one.
+- Challenges and turns are computed on the server from stored team snapshots and a secret seed; a turn only sends a `move_id` the active monster knows (422 otherwise), and the seed is shown only after the run ends.
+- A player can only play turns of their own run (403), and the same turn sent twice counts once (409 `turn_conflict`).
+- Accepted limitations: friend requests reveal whether a username exists; a challenge shows the friend's active team; there is no limit on how many challenges two friends play.
+
 ## Verification
 
 Unit tests (forged tokens, lockout, authorisation), Bruno component and integration tests (two players, 403/401),
