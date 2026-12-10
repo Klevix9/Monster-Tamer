@@ -1,0 +1,19 @@
+meta {
+  name: Internal history cannot be written from outside
+  type: http
+  seq: 47
+}
+
+post {
+  url: {{baseUrl}}/internal/history
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 404
+}

@@ -1,4 +1,4 @@
-"""Unit tests of the seed loader: the real seed is valid, broken seeds are refused."""
+"""Seed tests: the real seed loads, broken seeds are refused."""
 
 import json
 import shutil

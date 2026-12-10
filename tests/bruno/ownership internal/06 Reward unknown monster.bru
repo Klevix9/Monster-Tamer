@@ -1,0 +1,37 @@
+meta {
+  name: Reward unknown monster
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/internal/players/{{playerId}}/rewards
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "run_id": "{{runId2}}",
+    "monster_id": "ghostcat",
+    "ivs": {
+      "hp": 0,
+      "attack": 0,
+      "defence": 0
+    },
+    "gender": "male"
+  }
+}
+
+assert {
+  res.status: eq 404
+  res.body.error: eq monster_not_found
+}
+
+script:pre-request {
+  const uuid = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+      const r = Math.random() * 16 | 0;
+      return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+    });
+  bru.setVar("runId2", uuid());
+}

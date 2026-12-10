@@ -1,0 +1,29 @@
+meta {
+  name: Same reward again
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/internal/players/{{playerId}}/rewards
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "run_id": "{{runId}}",
+    "monster_id": "mon-011",
+    "ivs": {
+      "hp": 0,
+      "attack": 10,
+      "defence": 1
+    },
+    "gender": "female"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.owned_id: eq {{rewardOwnedId}}
+}

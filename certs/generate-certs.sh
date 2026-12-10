@@ -3,12 +3,17 @@
 # container, all signed by that CA. Every container trusts ca.crt, so services
 # can check each other's certificates.
 #
-# Run from the repo root:   ./certs/generate-certs.sh
+# Run from the repo root:   bash certs/generate-certs.sh
 # Output goes to certs/out/ (ignored by git, never commit keys).
 #
 # Development only: these are self-signed, as the requirements ask.
 
 set -euo pipefail
+
+# Git Bash otherwise converts OpenSSL subjects such as /CN=gateway into paths.
+case "$(uname -s)" in
+  MINGW*|MSYS*) export MSYS2_ARG_CONV_EXCL='/CN=' ;;
+esac
 
 # TODO (guide step 2): add every new service here, using the same name as in
 # docker-compose.yml. The name becomes the certificate's hostname.
@@ -20,12 +25,19 @@ SERVICES=(
   encounter
   ownership
   monsters-db
+  ownership-db
+  account-db
+  encounter-db
+  historian-db
 )
 
-# One database per service (Lab 05). Each gets a random password, stored as a
-# Docker secret file "<name>_db_password". Add ownership etc. here when their DB exists.
+# one database per service, each gets a random password file
 DATABASES=(
   monsters
+  ownership
+  account
+  encounter
+  historian
 )
 
 DAYS=365
@@ -34,12 +46,18 @@ mkdir -p "$OUT"
 cd "$OUT"
 
 # 1. The CA: made once, reused on later runs so existing certs stay valid.
-if [[ ! -f ca.key ]]; then
+if [[ -f ca.crt && ! -s ca.key ]]; then
+  echo "Missing private key for the existing development CA" >&2
+  exit 1
+fi
+if [[ ! -s ca.key ]]; then
   echo "Creating CA"
   openssl genrsa -out ca.key 4096 2>/dev/null
+fi
+if [[ ! -s ca.crt ]]; then
   # The extensions mark it as a real CA. Strict TLS clients (Python 3.13+)
   # reject a CA certificate without them.
-  openssl req -x509 -new -key ca.key -sha256 -days "$DAYS" \
+  openssl req -config ../openssl-req.cnf -x509 -new -key ca.key -sha256 -days "$DAYS" \
     -subj "/CN=Monster Tamers dev CA" \
     -addext "basicConstraints=critical,CA:TRUE,pathlen:0" \
     -addext "keyUsage=critical,keyCertSign,cRLSign" \
@@ -51,7 +69,7 @@ fi
 for name in "${SERVICES[@]}"; do
   echo "Creating certificate for $name"
   openssl genrsa -out "$name.key" 2048 2>/dev/null
-  openssl req -new -key "$name.key" -subj "/CN=$name" -out "$name.csr"
+  openssl req -config ../openssl-req.cnf -new -key "$name.key" -subj "/CN=$name" -out "$name.csr"
 
   # The certificate is valid for the docker hostname and for localhost
   # (localhost is used by the healthchecks and by the frontend for the gateway).
@@ -69,9 +87,8 @@ EOF
   rm -f "$name.csr" "$name.ext"
 done
 
-# 3. Database passwords. Made once and then kept: Postgres only reads the password
-# the first time it creates its data volume, so a new password would lock the
-# service out of an existing database (fix: "docker compose down -v").
+# 3. Database passwords. Only made once, because postgres keeps the first one
+# (if you delete them, also run "docker compose down -v").
 for db in "${DATABASES[@]}"; do
   if [[ ! -f "${db}_db_password" ]]; then
     echo "Creating database password for $db"
@@ -79,9 +96,17 @@ for db in "${DATABASES[@]}"; do
   fi
 done
 
+# 4. Key pair for login tokens. Only made once.
+# account uses the private key, the other services only the public one.
+if [[ ! -f jwt_private.pem ]]; then
+  echo "Creating JWT signing key pair"
+  openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out jwt_private.pem 2>/dev/null
+  openssl pkey -in jwt_private.pem -pubout -out jwt_public.pem
+fi
+
 # Containers run as non-root users with a different user id than yours, so they
 # need read access to their key. Acceptable for local self-signed dev certs only.
-chmod 644 ./*.key ./*.crt ./*_db_password
+chmod 644 ./*.key ./*.crt ./*_db_password ./jwt_*.pem
 chmod 600 ca.key
 
 echo "Done. Certificates and secrets are in certs/out/"

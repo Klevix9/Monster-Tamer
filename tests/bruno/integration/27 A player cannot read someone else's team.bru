@@ -1,0 +1,19 @@
+meta {
+  name: A player cannot read someone else's team
+  type: http
+  seq: 27
+}
+
+get {
+  url: {{baseUrl}}/teams/{{teamId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{otherToken}}
+}
+
+assert {
+  res.status: eq 403
+}

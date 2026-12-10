@@ -1,0 +1,28 @@
+meta {
+  name: Change display name and avatar
+  type: http
+  seq: 20
+}
+
+patch {
+  url: {{baseUrl}}/me
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "display_name": "Ash Ketchum",
+    "avatar": "avatar_03"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.display_name: eq Ash Ketchum
+  res.body.avatar: eq avatar_03
+}

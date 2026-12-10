@@ -1,0 +1,26 @@
+meta {
+  name: Change profile with a bad avatar
+  type: http
+  seq: 21
+}
+
+patch {
+  url: {{baseUrl}}/me
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "avatar": "../../etc/passwd"
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.error: eq invalid_avatar
+}

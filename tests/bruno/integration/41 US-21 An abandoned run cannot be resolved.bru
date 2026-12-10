@@ -1,0 +1,19 @@
+meta {
+  name: US-21 An abandoned run cannot be resolved
+  type: http
+  seq: 41
+}
+
+post {
+  url: {{baseUrl}}/runs/{{runId2}}/resolve
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 409
+}

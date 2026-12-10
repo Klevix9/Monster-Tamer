@@ -1,0 +1,21 @@
+meta {
+  name: US-11 One monster with its stats
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/monsters/mon-011
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.name: eq Duskfang
+  res.body.stats.attack: eq 90
+}

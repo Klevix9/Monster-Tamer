@@ -1,0 +1,29 @@
+meta {
+  name: Reward with bad body
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/internal/players/{{playerId}}/rewards
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "run_id": "not-a-uuid",
+    "monster_id": "mon-011",
+    "ivs": {
+      "hp": 11,
+      "attack": 0,
+      "defence": 0
+    },
+    "gender": "other"
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.error: eq invalid_request
+}

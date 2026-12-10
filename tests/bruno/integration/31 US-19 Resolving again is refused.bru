@@ -1,0 +1,20 @@
+meta {
+  name: US-19 Resolving again is refused
+  type: http
+  seq: 31
+}
+
+post {
+  url: {{baseUrl}}/runs/{{runId}}/resolve
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 409
+  res.body.error: eq run_already_ended
+}

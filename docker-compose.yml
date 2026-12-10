@@ -34,8 +34,7 @@ services:
   monsters:
     build:
       context: ./services/monsters
-      # seed/ is outside the service folder, so it is passed as a second,
-      # named build context. The Dockerfile copies it with COPY --from=seed.
+      # seed/ is outside the service folder, so it is passed in separately
       additional_contexts:
         seed: ./seed
     # No "ports:" here on purpose. Only other containers can reach it.
@@ -47,9 +46,14 @@ services:
       DB_USER: monsters
       DB_PASSWORD_FILE: /run/secrets/db_password
       CA_FILE: /certs/ca.crt
+      JWT_PUBLIC_KEY_FILE: /run/secrets/jwt_public_key
+      JWT_ISSUER: monster-tamer-account
+      JWT_AUDIENCE: monster-tamer
     secrets:
       - source: monsters_db_password
         target: db_password
+      - source: jwt_public_key
+        target: jwt_public_key
     volumes:
       # Each service only gets ITS OWN key, plus the CA to check the others.
       - ./certs/out/ca.crt:/certs/ca.crt:ro
@@ -71,13 +75,11 @@ services:
     restart: unless-stopped
 
   # ---------------------------------------------------------------------------
-  # monsters-db: Postgres owned by the monsters service only (Lab 05).
-  # Copy this block for ownership-db etc.: change the names, the secret and the
-  # network, and add the name to SERVICES and DATABASES in certs/generate-certs.sh.
+  # monsters-db: database used only by the monsters service
   # ---------------------------------------------------------------------------
   monsters-db:
     image: postgres:18.6-alpine
-    # Runs as the image's unprivileged "postgres" user, never as root.
+    # not root
     user: postgres
     environment:
       POSTGRES_DB: monsters
@@ -87,14 +89,13 @@ services:
       - source: monsters_db_password
         target: db_password
     volumes:
-      # Named volume: the data survives "docker compose down" (but not "down -v").
+      # data is kept after "docker compose down" (deleted with "down -v")
       - monsters-db-data:/var/lib/postgresql
       - ./certs/out/monsters-db.crt:/certs/service.crt:ro
       - ./certs/out/monsters-db.key:/certs/service.key:ro
       - ./db/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
-    # Postgres refuses a private key that other users can read, and the mounted
-    # one is readable by everyone (see the cert script). So we copy it to /tmp
-    # with mode 600 first, then start the normal Postgres entrypoint with TLS on.
+    # postgres needs the key file to be private, so we copy it first
+    # and then start postgres with ssl on
     entrypoint: ["/bin/sh", "-c"]
     command:
       - >-
@@ -119,93 +120,344 @@ services:
     build: ./services/account
     expose:
       - "5000"
+    environment:
+      DB_HOST: account-db
+      DB_NAME: account
+      DB_USER: account
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      CA_FILE: /certs/ca.crt
+      JWT_PRIVATE_KEY_FILE: /run/secrets/jwt_private_key
+      JWT_ISSUER: monster-tamer-account
+      JWT_AUDIENCE: monster-tamer
+    secrets:
+      - source: account_db_password
+        target: db_password
+      # only account can make tokens
+      - source: jwt_private_key
+        target: jwt_private_key
     volumes:
       # Each service only gets ITS OWN key, plus the CA to check the others.
       - ./certs/out/ca.crt:/certs/ca.crt:ro
       - ./certs/out/account.crt:/certs/service.crt:ro
       - ./certs/out/account.key:/certs/service.key:ro
+    depends_on:
+      account-db:
+        condition: service_healthy
     healthcheck:
-      # Calls its own /health over HTTPS. Change the port when you copy this.
       test: ["CMD", "python", "-c", "import ssl,urllib.request; urllib.request.urlopen('https://localhost:5000/health', context=ssl.create_default_context(cafile='/certs/ca.crt'), timeout=3)"]
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 5s
+      start_period: 15s
     networks:
       - backend
+      - account-data
+    restart: unless-stopped
+
+  # account-db: database used only by the account service (players, password hashes)
+  account-db:
+    image: postgres:18.6-alpine
+    user: postgres
+    environment:
+      POSTGRES_DB: account
+      POSTGRES_USER: account
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - source: account_db_password
+        target: db_password
+    volumes:
+      - account-db-data:/var/lib/postgresql
+      - ./certs/out/account-db.crt:/certs/service.crt:ro
+      - ./certs/out/account-db.key:/certs/service.key:ro
+      - ./db/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        cp /certs/service.key /tmp/server.key && chmod 600 /tmp/server.key &&
+        exec docker-entrypoint.sh postgres
+        -c ssl=on
+        -c ssl_cert_file=/certs/service.crt
+        -c ssl_key_file=/tmp/server.key
+        -c ssl_min_protocol_version=TLSv1.2
+        -c hba_file=/etc/postgresql/pg_hba.conf
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "account", "-d", "account"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - account-data
     restart: unless-stopped
 
   ownership:
     build: ./services/ownership
     expose:
       - "5001"
+    environment:
+      DB_HOST: ownership-db
+      DB_NAME: ownership
+      DB_USER: ownership
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      CA_FILE: /certs/ca.crt
+      MONSTERS_URL: https://monsters:5002
+      JWT_PUBLIC_KEY_FILE: /run/secrets/jwt_public_key
+      JWT_ISSUER: monster-tamer-account
+      JWT_AUDIENCE: monster-tamer
+    secrets:
+      - source: ownership_db_password
+        target: db_password
+      # only the public key, so ownership can check tokens but not make them
+      - source: jwt_public_key
+        target: jwt_public_key
     volumes:
       # Each service only gets ITS OWN key, plus the CA to check the others.
       - ./certs/out/ca.crt:/certs/ca.crt:ro
       - ./certs/out/ownership.crt:/certs/service.crt:ro
       - ./certs/out/ownership.key:/certs/service.key:ro
+    depends_on:
+      ownership-db:
+        condition: service_healthy
+      monsters:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import ssl,urllib.request; urllib.request.urlopen('https://localhost:5001/health', context=ssl.create_default_context(cafile='/certs/ca.crt'), timeout=3)"]
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 5s
+      start_period: 15s
     networks:
       - backend
+      - ownership-data
+    restart: unless-stopped
+
+  # ownership-db: database used only by the ownership service
+  ownership-db:
+    image: postgres:18.6-alpine
+    user: postgres
+    environment:
+      POSTGRES_DB: ownership
+      POSTGRES_USER: ownership
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - source: ownership_db_password
+        target: db_password
+    volumes:
+      - ownership-db-data:/var/lib/postgresql
+      - ./certs/out/ownership-db.crt:/certs/service.crt:ro
+      - ./certs/out/ownership-db.key:/certs/service.key:ro
+      - ./db/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        cp /certs/service.key /tmp/server.key && chmod 600 /tmp/server.key &&
+        exec docker-entrypoint.sh postgres
+        -c ssl=on
+        -c ssl_cert_file=/certs/service.crt
+        -c ssl_key_file=/tmp/server.key
+        -c ssl_min_protocol_version=TLSv1.2
+        -c hba_file=/etc/postgresql/pg_hba.conf
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "ownership", "-d", "ownership"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - ownership-data
     restart: unless-stopped
 
   encounter:
     build: ./services/encounter
     expose:
       - "5003"
+    environment:
+      DB_HOST: encounter-db
+      DB_NAME: encounter
+      DB_USER: encounter
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      CA_FILE: /certs/ca.crt
+      MONSTERS_URL: https://monsters:5002
+      OWNERSHIP_URL: https://ownership:5001
+      HISTORIAN_URL: https://historian:5004
+      JWT_PUBLIC_KEY_FILE: /run/secrets/jwt_public_key
+      JWT_ISSUER: monster-tamer-account
+      JWT_AUDIENCE: monster-tamer
+    secrets:
+      - source: encounter_db_password
+        target: db_password
+      - source: jwt_public_key
+        target: jwt_public_key
     volumes:
       # Each service only gets ITS OWN key, plus the CA to check the others.
       - ./certs/out/ca.crt:/certs/ca.crt:ro
       - ./certs/out/encounter.crt:/certs/service.crt:ro
       - ./certs/out/encounter.key:/certs/service.key:ro
+    depends_on:
+      encounter-db:
+        condition: service_healthy
+      monsters:
+        condition: service_healthy
+      ownership:
+        condition: service_healthy
+      historian:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import ssl,urllib.request; urllib.request.urlopen('https://localhost:5003/health', context=ssl.create_default_context(cafile='/certs/ca.crt'), timeout=3)"]
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 5s
+      start_period: 15s
     networks:
       - backend
+      - encounter-data
+    restart: unless-stopped
+
+  # encounter-db: database used only by the encounter service
+  encounter-db:
+    image: postgres:18.6-alpine
+    user: postgres
+    environment:
+      POSTGRES_DB: encounter
+      POSTGRES_USER: encounter
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - source: encounter_db_password
+        target: db_password
+    volumes:
+      - encounter-db-data:/var/lib/postgresql
+      - ./certs/out/encounter-db.crt:/certs/service.crt:ro
+      - ./certs/out/encounter-db.key:/certs/service.key:ro
+      - ./db/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        cp /certs/service.key /tmp/server.key && chmod 600 /tmp/server.key &&
+        exec docker-entrypoint.sh postgres
+        -c ssl=on
+        -c ssl_cert_file=/certs/service.crt
+        -c ssl_key_file=/tmp/server.key
+        -c ssl_min_protocol_version=TLSv1.2
+        -c hba_file=/etc/postgresql/pg_hba.conf
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "encounter", "-d", "encounter"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - encounter-data
     restart: unless-stopped
 
   historian:
     build: ./services/historian
     expose:
       - "5004"
+    environment:
+      DB_HOST: historian-db
+      DB_NAME: historian
+      DB_USER: historian
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      CA_FILE: /certs/ca.crt
+      JWT_PUBLIC_KEY_FILE: /run/secrets/jwt_public_key
+      JWT_ISSUER: monster-tamer-account
+      JWT_AUDIENCE: monster-tamer
+    secrets:
+      - source: historian_db_password
+        target: db_password
+      - source: jwt_public_key
+        target: jwt_public_key
     volumes:
       # Each service only gets ITS OWN key, plus the CA to check the others.
       - ./certs/out/ca.crt:/certs/ca.crt:ro
       - ./certs/out/historian.crt:/certs/service.crt:ro
       - ./certs/out/historian.key:/certs/service.key:ro
+    depends_on:
+      historian-db:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import ssl,urllib.request; urllib.request.urlopen('https://localhost:5004/health', context=ssl.create_default_context(cafile='/certs/ca.crt'), timeout=3)"]
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 5s
+      start_period: 15s
     networks:
       - backend
+      - historian-data
     restart: unless-stopped
 
-  # TODO (task 13): a database for the other services too, copying monsters-db.
+  # historian-db: database used only by the historian service
+  historian-db:
+    image: postgres:18.6-alpine
+    user: postgres
+    environment:
+      POSTGRES_DB: historian
+      POSTGRES_USER: historian
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - source: historian_db_password
+        target: db_password
+    volumes:
+      - historian-db-data:/var/lib/postgresql
+      - ./certs/out/historian-db.crt:/certs/service.crt:ro
+      - ./certs/out/historian-db.key:/certs/service.key:ro
+      - ./db/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        cp /certs/service.key /tmp/server.key && chmod 600 /tmp/server.key &&
+        exec docker-entrypoint.sh postgres
+        -c ssl=on
+        -c ssl_cert_file=/certs/service.crt
+        -c ssl_key_file=/tmp/server.key
+        -c ssl_min_protocol_version=TLSv1.2
+        -c hba_file=/etc/postgresql/pg_hba.conf
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "historian", "-d", "historian"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - historian-data
+    restart: unless-stopped
+
 
 networks:
   backend: {}
-  # One private network per database: only the owning service joins it, so no
-  # other container can even reach the DB. "internal" = no route to the internet.
+  # one private network per database, only its service can reach it
   monsters-data:
+    internal: true
+  ownership-data:
+    internal: true
+  account-data:
+    internal: true
+  encounter-data:
+    internal: true
+  historian-data:
     internal: true
 
 volumes:
   monsters-db-data: {}
+  ownership-db-data: {}
+  account-db-data: {}
+  encounter-db-data: {}
+  historian-db-data: {}
 
-# Docker secrets are mounted as files in /run/secrets/ (Lab 08). They are created
-# by certs/generate-certs.sh and never committed.
+# secrets are created by certs/generate-certs.sh (not in git)
 secrets:
   monsters_db_password:
     file: ./certs/out/monsters_db_password
+  ownership_db_password:
+    file: ./certs/out/ownership_db_password
+  account_db_password:
+    file: ./certs/out/account_db_password
+  encounter_db_password:
+    file: ./certs/out/encounter_db_password
+  historian_db_password:
+    file: ./certs/out/historian_db_password
+  # public key for checking tokens (the private key is only for account)
+  jwt_public_key:
+    file: ./certs/out/jwt_public.pem
+  jwt_private_key:
+    file: ./certs/out/jwt_private.pem

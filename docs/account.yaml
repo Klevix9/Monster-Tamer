@@ -1,22 +1,23 @@
 openapi: 3.0.3
 info:
   title: Monster Tamers - Account service
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Registration, login (OAuth2 password grant, JWT), logout and player profile.
     Covers US-01, US-02, US-04 (optional), US-05.
 
-    Constants (password rules, lockout, token lifetime) come from docs/game-rules.md.
-    Placeholder values used here: password >= 8 chars with a digit and a special
-    character; 5 failed logins -> 15 min lockout; access token lifetime 1 hour.
+    Constants (password rules, lockout, token lifetime) come from docs/game-rules.md:
+    password 8-128 chars with a digit and a special character; 5 failed logins in a row ->
+    locked for 15 minutes; access token lifetime 1 hour.
 
-    After a successful registration, Account calls Ownership
-    POST /internal/starter {player_id} so the new player gets the starter monsters (US-06).
-    That endpoint is documented in ownership.yaml.
+    Passwords are stored only as salted scrypt hashes. The access token is an RS256 JWT signed
+    with a private key that only this service has; the other services check it with the public
+    key. Claims: sub (player id), iss monster-tamer-account, aud monster-tamer, iat, exp, jti.
+
+    The starter monsters (US-06) are given by Ownership the first time the player opens the
+    collection (GET /collection), so registration does not depend on Ownership being up.
 
 servers:
-  - url: http://127.0.0.1:4010
-    description: Prism mock server, for trying the API before the real service exists
   - url: https://localhost:8443
     description: API Gateway
   - url: https://account:5000
@@ -54,7 +55,9 @@ paths:
                 display_name: ash
                 avatar: default
         '400':
-          description: Missing username, or password breaks the rules
+          description: |
+            invalid_username (3-20 letters, digits or _), invalid_password, or invalid_request
+            (missing or unknown field)
           content:
             application/json:
               schema:
@@ -237,7 +240,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/Player'
         '400':
-          description: Empty or invalid name, or avatar not in the allowed list. Old values are kept.
+          description: |
+            invalid_display_name, invalid_avatar (allowed: default, avatar_01 ... avatar_06) or
+            invalid_request (nothing to change). Old values are kept.
           content:
             application/json:
               schema:
@@ -330,7 +335,9 @@ components:
         access_token:
           type: string
           description: |
-            JWT. Claims: sub (player id), exp, iat, jti.
+            JWT signed with RS256 (private key: certs/out/jwt_private.pem).
+            Claims: sub (player id, UUID), iss = monster-tamer-account,
+            aud = monster-tamer, exp, iat, jti. See docs/decisions/002-player-tokens.md.
         token_type:
           type: string
           enum: [bearer]

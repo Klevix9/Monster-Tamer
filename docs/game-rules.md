@@ -3,16 +3,16 @@
 ### Player rules:
 
 1. A player must have a minimum of 1 monster tamed at a time.  
-2. A player can have a maximum of ...(tbd) monsters tamed at the same time.  
-3. A player must choose one from a predetermined roster of 3(tbd) monsters when first starting the game.  
+2. A player can have a maximum of 50 monsters at the same time. With a full collection an encounter can still be won, but the reward is skipped.  
+3. A new player gets the 3 starter monsters once: Flameling (mon-001), Aquaris (mon-002) and Stonehorn (mon-003). They get them the first time they open their collection, all with IVs 5/5/5 so everyone starts the same.  
 4. 
 
 ### Team rules:
 
-1. Minimum of 1 monster active in the roster, with a maximum of 4(tbd).  
+1. A team has at least 1 and at most 4 monsters, all owned by the player.  
 2. The same particular monster cannot be added more than once to an active roster. However the same type of monster, same species, same level etc, as long as there is no clash of ID's can be added as many times as the player wants to the maximum allowed.  
 3. Up to 2 non-active teams can be created at a time and up to 1 active team.  
-4. 
+4. The first team you make is the active one. You can pick another one. If you delete the active team, your oldest other team becomes active. 
 
 ###   Monster rules:
 
@@ -40,8 +40,9 @@
 | `TEAM_MIN_SIZE` | 1 monster | US-14, 15, 16 |  |
 | `TEAM_MAX_SIZE` | 4 monsters | US-14, 15, 16 |  |
 | `TEAM_ALLOW_DUPLICATE_MONSTER` | no | US-14, 16 | The same particular monster can’t appear twice in one team |
+| `MAX_COLLECTION` | 50 monsters | US-12 | Full collection: no reward (Ownership answers 409 `collection_full`) |
 | `MAX_SAVED_TEAMS` | 3 per player | US-14 | 1 active, 2 non-active |
-| `STARTER_MONSTER_COUNT` | 1, fixed set | US-03/starter story | List which 3 |
+| `STARTER_MONSTER_COUNT` | 3, all starters, granted once | US-06 | mon-001, mon-002, mon-003 (`is_starter` in seed); IVs 5/5/5 |
 | `COLLECTION_ALLOW_DUPLICATES` | yes, shown as separate entries | US-09 | Can multiple instances of the same “species” be caught |
 | `PASSWORD_MIN_LENGTH` | 8 chars, at least 1 special char \+ 1 digit | US-01 |  |
 | `LOGIN_MAX_FAILED_ATTEMPTS` | 5 | US-02 |  |

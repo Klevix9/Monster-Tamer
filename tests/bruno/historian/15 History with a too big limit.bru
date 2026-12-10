@@ -1,0 +1,20 @@
+meta {
+  name: History with a too big limit
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/history?limit=101
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 400
+  res.body.error: eq invalid_request
+}

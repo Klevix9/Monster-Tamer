@@ -1,0 +1,20 @@
+meta {
+  name: Filter by unknown element
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/monsters?element=lava
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 400
+  res.body.error: eq invalid_request
+}

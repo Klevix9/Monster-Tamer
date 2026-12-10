@@ -1,22 +1,8 @@
-const USE_MOCKS = false;
-
+// All calls to the backend. The frontend only talks to the HTTPS gateway; it has no game logic:
+// results, rewards and team rules are decided by the backend.
 const GATEWAY = "https://localhost:8443";
 
-// Which mock port answers which path (same ports as docs/openapi/README.md).
-const MOCK_PORTS = {
-  "/auth": 4010, "/me": 4010,
-  "/collection": 4011, "/teams": 4011,
-  "/monsters": 4012,
-  "/encounters": 4013, "/runs": 4013,
-  "/history": 4014,
-};
-
-function baseUrl(path) {
-  if (!USE_MOCKS) return GATEWAY;
-  const prefix = Object.keys(MOCK_PORTS).find((p) => path.startsWith(p));
-  return `http://127.0.0.1:${MOCK_PORTS[prefix]}`;
-}
-
+// The login token lives in sessionStorage (gone when the tab closes). Tokens last 1 hour.
 let token = sessionStorage.getItem("token");
 
 export function isLoggedIn() {
@@ -26,6 +12,8 @@ export function isLoggedIn() {
 function forgetToken() {
   token = null;
   sessionStorage.removeItem("token");
+  for (const url of imageCache.values()) URL.revokeObjectURL(url);
+  imageCache.clear();
 }
 
 export class ApiError extends Error {
@@ -38,16 +26,16 @@ export class ApiError extends Error {
 // Turns any error body into one sentence a player can read.
 function errorMessage(status, data) {
   if (data && Array.isArray(data.violations)) {
-    return data.violations.map((v) => v.message).join(" ");     // team rule errors
+    return data.violations.map((v) => v.message).join(" "); // team rule errors
   }
-  if (data && data.message) return data.message;                 // our {error, message}
+  if (data && data.message) return data.message; // our {error, message}
   if (data && data.error_description) return data.error_description; // OAuth2 errors
-  if (data && typeof data.detail === "string") return data.detail;   // FastAPI default
   if (status === 401) return "Please log in again.";
+  if (status === 503) return "The server is busy, please try again in a moment.";
   return `Something went wrong (error ${status}).`;
 }
 
-async function request(method, path, { json, form } = {}) {
+async function send(method, path, { json, form } = {}) {
   const headers = {};
   let body;
   if (json !== undefined) {
@@ -59,25 +47,23 @@ async function request(method, path, { json, form } = {}) {
     body = new URLSearchParams(form);
   }
   if (token) headers["Authorization"] = `Bearer ${token}`;
-
-  let response;
   try {
-    response = await fetch(baseUrl(path) + path, { method, headers, body });
+    return await fetch(GATEWAY + path, { method, headers, body });
   } catch {
-    throw new ApiError(0, "Can't reach the server. Is the backend running and the certificate trusted?");
+    throw new ApiError(0, "Can't reach the server. Is the backend running and its certificate trusted?");
   }
+}
 
-  if (response.status === 401) forgetToken();
+async function request(method, path, options) {
+  const response = await send(method, path, options);
+  if (response.status === 401 && token) forgetToken(); // expired or logged out
   if (response.status === 204) return null;
-
   const data = await response.json().catch(() => null);
   if (!response.ok) throw new ApiError(response.status, errorMessage(response.status, data));
   return data;
 }
 
-// ---------------------------------------------------------------------------
-// Account
-// ---------------------------------------------------------------------------
+// ---- Account ---------------------------------------------------------------
 export async function login(username, password) {
   const data = await request("POST", "/auth/token", {
     form: { grant_type: "password", username, password },
@@ -86,9 +72,8 @@ export async function login(username, password) {
   sessionStorage.setItem("token", token);
 }
 
-export function register(username, password) {
-  return request("POST", "/auth/register", { json: { username, password } });
-}
+export const register = (username, password) => request("POST", "/auth/register", { json: { username, password } });
+export const getMe = () => request("GET", "/me");
 
 export async function logout() {
   try {
@@ -98,12 +83,36 @@ export async function logout() {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Bestiary
-// ---------------------------------------------------------------------------
-export function getMonsters() {
-  return request("GET", "/monsters");
+// ---- Monsters --------------------------------------------------------------
+export const getMonsters = () => request("GET", "/monsters");
+export const getMonster = (id) => request("GET", `/monsters/${encodeURIComponent(id)}`);
+
+// <img src> cannot send the Authorization header, so images are fetched and shown from a blob URL.
+const imageCache = new Map();
+export async function monsterImage(id) {
+  if (imageCache.has(id)) return imageCache.get(id);
+  const response = await send("GET", `/monsters/${encodeURIComponent(id)}/image`);
+  if (!response.ok) throw new ApiError(response.status, "Could not load the image.");
+  const url = URL.createObjectURL(await response.blob());
+  imageCache.set(id, url);
+  return url;
 }
 
-// TODO: one small function per endpoint in section 5,
-// e.g. getCollection(), createTeam(name, members), startRun(encounterId, teamId), ...
+// ---- Ownership -------------------------------------------------------------
+export const getCollection = () => request("GET", "/collection");
+export const getTeams = () => request("GET", "/teams");
+export const createTeam = (name, members) => request("POST", "/teams", { json: { name, members } });
+export const updateTeam = (id, name, members) => request("PUT", `/teams/${id}`, { json: { name, members } });
+export const deleteTeam = (id) => request("DELETE", `/teams/${id}`);
+export const activateTeam = (id) => request("POST", `/teams/${id}/activate`);
+
+// ---- Encounters ------------------------------------------------------------
+export const getEncounters = () => request("GET", "/encounters");
+export const startRun = (encounterId, teamId) =>
+  request("POST", `/encounters/${encodeURIComponent(encounterId)}/runs`, { json: { team_id: teamId } });
+export const resolveRun = (runId) => request("POST", `/runs/${runId}/resolve`); // no body: the server decides
+export const getRun = (runId) => request("GET", `/runs/${runId}`);
+
+// ---- History ---------------------------------------------------------------
+export const getHistory = () => request("GET", "/history?limit=100");
+export const getHistoryEntry = (runId) => request("GET", `/history/${runId}`);

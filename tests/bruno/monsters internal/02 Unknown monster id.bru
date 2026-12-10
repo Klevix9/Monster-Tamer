@@ -1,0 +1,16 @@
+meta {
+  name: Unknown monster id
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/internal/monsters?ids=mon-001,ghostcat
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.error: eq monster_not_found
+}

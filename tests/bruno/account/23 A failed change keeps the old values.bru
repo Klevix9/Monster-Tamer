@@ -1,0 +1,21 @@
+meta {
+  name: A failed change keeps the old values
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{baseUrl}}/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.display_name: eq Ash Ketchum
+  res.body.avatar: eq avatar_03
+}

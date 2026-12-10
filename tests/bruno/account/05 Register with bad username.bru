@@ -1,0 +1,23 @@
+meta {
+  name: Register with bad username
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "bad name;",
+    "password": "Pikachu@12"
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.error: eq invalid_username
+}

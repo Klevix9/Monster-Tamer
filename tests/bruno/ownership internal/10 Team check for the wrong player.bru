@@ -1,0 +1,15 @@
+meta {
+  name: Team check for the wrong player
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/internal/players/{{newPlayerId}}/teams/{{checkTeamId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 403
+}

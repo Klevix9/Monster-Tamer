@@ -1,0 +1,19 @@
+meta {
+  name: Get image of unknown monster
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/monsters/does-not-exist/image
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 404
+}

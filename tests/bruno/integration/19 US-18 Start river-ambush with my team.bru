@@ -1,0 +1,40 @@
+meta {
+  name: US-18 Start river-ambush with my team
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{baseUrl}}/encounters/river-ambush/runs
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "team_id": "{{teamId}}"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.status: eq in_progress
+  res.body.team.length: eq 3
+  res.body.team[0].stats.hp: eq 65
+  res.body.wild.stats.hp: eq 52
+}
+
+script:post-response {
+  bru.setVar("runId", res.body.run_id);
+}
+
+tests {
+  test("the team is a snapshot with final stats (species + IV)", function () {
+    const m = res.body.team.find(x => x.monster_id === "mon-001");
+    expect(m.stats).to.eql({ hp: 65, attack: 75, defence: 45 });
+  });
+}

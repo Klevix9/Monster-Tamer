@@ -1,0 +1,21 @@
+meta {
+  name: US-20 The result stays the same
+  type: http
+  seq: 32
+}
+
+get {
+  url: {{baseUrl}}/runs/{{runId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.outcome.seed: eq {{seed}}
+  res.body.status: eq {{status}}
+}

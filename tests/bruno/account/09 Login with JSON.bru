@@ -1,0 +1,40 @@
+meta {
+  name: Login with JSON
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "{{user}}",
+    "password": "{{pw}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.token_type: eq bearer
+  res.body.expires_in: eq 3600
+}
+
+script:post-response {
+  bru.setVar("token", res.body.access_token);
+}
+
+tests {
+  test("the token is an RS256 JWT with the player id as sub", function () {
+    const decode = (part) => JSON.parse(Buffer.from(part.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString());
+    const parts = res.body.access_token.split(".");
+    const header = decode(parts[0]);
+    const claims = decode(parts[1]);
+    expect(header.alg).to.equal("RS256");
+    expect(claims.sub).to.equal(bru.getVar("playerId"));
+    expect(claims.exp - claims.iat).to.equal(3600);
+  });
+}

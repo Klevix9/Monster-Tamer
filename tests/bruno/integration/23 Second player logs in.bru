@@ -1,0 +1,26 @@
+meta {
+  name: Second player logs in
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "{{user2}}",
+    "password": "{{pw}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("otherToken", res.body.access_token);
+}

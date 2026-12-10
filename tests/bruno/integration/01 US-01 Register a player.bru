@@ -1,0 +1,33 @@
+meta {
+  name: US-01 Register a player
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "{{user}}",
+    "password": "{{pw}}"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.username: eq {{user}}
+}
+
+script:pre-request {
+  bru.setVar("user", "bruno" + Date.now().toString(36));
+  bru.setVar("user2", "bruno2" + Date.now().toString(36).slice(-8));
+  bru.setVar("pw", "Pikachu@12");
+}
+
+script:post-response {
+  bru.setVar("playerId", res.body.id);
+}

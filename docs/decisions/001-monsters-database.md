@@ -1,6 +1,6 @@
 # 001 - Monsters catalogue in its own Postgres database
 
-Issue: #35 (US-10, US-11). Status: accepted.
+User stories: US-10, US-11.
 
 ## Decision
 

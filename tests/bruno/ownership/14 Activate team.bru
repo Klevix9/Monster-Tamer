@@ -1,0 +1,20 @@
+meta {
+  name: Activate team
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/teams/{{teamId}}/activate
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.active: eq true
+}
