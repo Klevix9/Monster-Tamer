@@ -130,6 +130,11 @@ button:disabled { cursor: wait; opacity: 0.6; }
 .el-dark { border-color: #8050c0 !important; }
 .tag.el-fire { background: #803018; } .tag.el-water { background: #184880; }
 .tag.el-earth { background: #604020; } .tag.el-dark { background: #482870; }
+.el-fairy { border-color: #e070c0 !important; }
+.el-ice { border-color: #70d0f0 !important; }
+.el-lightning { border-color: #e0c020 !important; }
+.tag.el-fairy { background: #803070; } .tag.el-ice { background: #186880; }
+.tag.el-lightning { background: #806810; }
 
 /* ---- first steps (US-07, US-08) ---- */
 .panel { border: 1px solid #888888; border-radius: 9px; padding: 8px 12px; margin: 8px 0; text-align: center; }

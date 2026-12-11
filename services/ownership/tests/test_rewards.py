@@ -3,7 +3,6 @@
 import uuid
 
 import pytest
-from fakes import STARTERS
 from helpers import make_token
 
 
@@ -38,11 +37,10 @@ def test_reward_is_added_to_the_collection(client):
     assert body["owned_id"] in owned
 
 
-def test_new_player_also_gets_the_starters(client):
+def test_a_new_player_gets_only_the_reward(client):
     player = uuid.uuid4()
     give(client, player, reward())
-    ids = sorted(m["monster_id"] for m in collection(client, player))
-    assert ids == sorted(STARTERS + ["mon-011"])
+    assert [m["monster_id"] for m in collection(client, player)] == ["mon-011"]
 
 
 def test_same_run_twice_gives_one_monster(client):
@@ -52,7 +50,7 @@ def test_same_run_twice_gives_one_monster(client):
     assert first.status_code == 201
     assert second.status_code == 200
     assert second.json() == first.json()
-    assert len(collection(client, player)) == len(STARTERS) + 1
+    assert len(collection(client, player)) == 1
 
 
 def test_retry_works_even_if_monsters_is_down(client, monsters):
@@ -90,7 +88,7 @@ def test_unknown_monster_is_404_and_nothing_is_added(client):
     response = give(client, player, reward(monster_id="ghostcat"))
     assert response.status_code == 404
     assert response.json()["error"] == "monster_not_found"
-    assert all(m["source"] == "starter" for m in collection(client, player))
+    assert collection(client, player) == []
 
 
 def test_monsters_down_is_503_and_retry_works(client, monsters):

@@ -1,6 +1,6 @@
 # Monster Tamer
 
-Final project for the UNIPI ASE 26/27 course. It is a monster collecting game: you register, get three starter monsters, build a team of up to four, send it into encounters, and if you win you get the wild monster. Progress and history are saved. The backend is 5 microservices behind an HTTPS API gateway, started with `docker compose up`. The frontend is a separate container.
+Final project for the UNIPI ASE 26/27 course. It is a monster collecting game: you register, choose a starter monster, build a team of up to four, send it into encounters, and if you win you get the wild monster. Progress and history are saved. The backend is 5 microservices behind an HTTPS API gateway, started with `docker compose up`. The frontend is a separate container.
 
 Everything in this README was run from the commands shown. Where something could not be run on the author's machine, it says so (section 9).
 
@@ -29,13 +29,13 @@ Group name: Unnamed
 |---|---|---|---|---|
 | account | 5000 | `/auth/*`, `/me` | register, login (OAuth2 password grant, JWT), logout, profile | players, password hashes, logged-out tokens |
 | ownership | 5001 | `/collection`, `/teams` | owned monsters, starters, teams, rewards | owned monsters, teams |
-| monsters | 5002 | `/monsters` | catalogue, stats and images of all 15 monsters | monsters and images |
+| monsters | 5002 | `/monsters` | catalogue, stats and images of all 27 monsters | monsters and images |
 | encounter | 5003 | `/encounters`, `/runs` | start a run, play the battle on the server, reward | runs (team snapshot, outcome, seed) |
 | historian | 5004 | `/history` | list and details of finished runs | history entries |
 
 Why Historian is separate: [decision 002-historian](docs/decisions/002-historian.md). Security: [docs/security.md](docs/security.md).
 
-**Game flow (all decided by the backend):** register -> login -> `GET /collection` (first visit grants the 3 starters, once) -> `POST /teams` -> `POST /encounters/{id}/runs` -> `POST /runs/{id}/turns` (the player picks a move each turn) or `POST /runs/{id}/resolve` (auto-battle) -> the server plays the battle from a stored seed ([EncounterRules](docs/EncounterRules.md)), saves the result, then asks Ownership to add the reward and Historian to record the run. Both calls are retried until they work, so a crash or an outage does not lose a finished run.
+**Game flow (all decided by the backend):** register -> login -> `POST /collection/starter` (choose one starter, once) -> `POST /teams` -> `POST /encounters/{id}/runs` -> `POST /runs/{id}/turns` (the player picks a move each turn) or `POST /runs/{id}/resolve` (auto-battle) -> the server plays the battle from a stored seed ([EncounterRules](docs/EncounterRules.md)), saves the result, then asks Ownership to add the reward and Historian to record the run. Both calls are retried until they work, so a crash or an outage does not lose a finished run.
 
 ## 3. What is implemented
 
@@ -71,7 +71,7 @@ bash certs/generate-certs.sh
 docker compose up --build --detach --wait
 ```
 
-`certs/generate-certs.sh` runs once. It creates `certs/out/` (not in git): our CA, one certificate per container, random database passwords and the JWT key pair. No other initial data is needed: the 15 monsters are loaded into monsters-db from `seed/` when the service starts, and the other databases create their tables at startup.
+`certs/generate-certs.sh` runs once. It creates `certs/out/` (not in git): our CA, one certificate per container, random database passwords and the JWT key pair. No other initial data is needed: the 27 monsters are loaded into monsters-db from `seed/` when the service starts, and the other databases create their tables at startup.
 
 Check that it is healthy:
 
@@ -97,7 +97,7 @@ Open http://localhost:5173. The browser must trust the gateway certificate: eith
 CA="--cacert certs/out/ca.crt"
 curl $CA -H "Content-Type: application/json" -d '{"username":"ash","password":"Pikachu@12"}' https://localhost:8443/auth/register
 TOKEN=$(curl $CA -s -d "grant_type=password&username=ash&password=Pikachu%4012" https://localhost:8443/auth/token | python3 -c 'import sys,json;print(json.load(sys.stdin)["access_token"])')
-curl $CA -H "Authorization: Bearer $TOKEN" https://localhost:8443/collection      # 3 starters
+curl $CA -H "Authorization: Bearer $TOKEN" https://localhost:8443/collection      # [] until a starter is chosen
 curl $CA -H "Authorization: Bearer $TOKEN" https://localhost:8443/encounters
 curl $CA https://localhost:8443/internal/starters                                  # 404, blocked
 ```
@@ -157,7 +157,7 @@ docker compose up --build --detach --wait
 bash tests/run-integration.sh
 ```
 
-The `integration` folder registers real players and plays the full loop: starters, team, encounter, resolve, reward in the collection, history, another player getting 403, internal paths blocked, logout. No tokens need to be prepared.
+The `integration` folder registers real players and plays the full loop: starter choice, team, encounter, resolve, reward in the collection, history, another player getting 403, internal paths blocked, logout. No tokens need to be prepared.
 
 Exports: [docs/bruno/monster-tamer.bruno.json](docs/bruno/monster-tamer.bruno.json) (whole collection in Bruno's JSON format, made with `tools/export_bruno.js`). The folder `tests/bruno` is the source of truth.
 
@@ -234,7 +234,7 @@ Backup and restore of all databases (US-25): `bash tools/backup.sh` writes `back
 services/<name>/        one microservice: app/, tests/, Dockerfile, pinned requirements
 gateway/                nginx config and image
 frontend/               static UI, nginx, Dockerfile (own container)
-seed/                   the 15 monsters and their images
+seed/                   the 27 monsters and their images
 certs/                  CA and certificate script (output in certs/out, not in git)
 tests/bruno/            Bruno collection (component + integration)   tests/component/ compose files for component tests
 tests/locust/           performance tests

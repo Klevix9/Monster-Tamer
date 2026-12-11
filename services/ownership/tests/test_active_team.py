@@ -9,8 +9,9 @@ def auth(player):
     return {"Authorization": f"Bearer {make_token(sub=player)}"}
 
 
-def test_the_active_team_is_returned_with_ivs(client):
+def test_the_active_team_is_returned_with_ivs(client, repo):
     player = uuid.uuid4()
+    repo.add_starters(player)
     owned = [m["owned_id"] for m in client.get("/collection", headers=auth(player)).json()]
     team = client.post("/teams", json={"name": "A", "members": owned[:2]}, headers=auth(player)).json()
     client.post("/teams", json={"name": "B", "members": owned[2:]}, headers=auth(player))

@@ -1,0 +1,31 @@
+meta {
+  name: Update team
+  type: http
+  seq: 18
+}
+
+put {
+  url: {{baseUrl}}/teams/{{teamId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "name": "Bruno team 2",
+    "members": [
+      "{{ownedId}}",
+      "{{ownedId2}}"
+    ]
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.name: eq "Bruno team 2"
+  res.body.members.length: eq 2
+}

@@ -24,7 +24,7 @@ body:json {
 assert {
   res.status: eq 201
   res.body.challenger_id: eq {{playerId}}
-  res.body.opponent_team.length: eq 3
+  res.body.opponent_team.length: eq 1
   res.body.seed: isString
 }
 

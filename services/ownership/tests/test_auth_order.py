@@ -14,7 +14,7 @@ def alice_team(client, repo):
     # alice gets the starters and makes a team, returns its id
     alice = uuid.uuid4()
     client.get("/collection", headers=auth(alice))
-    owned = repo.collection(alice)[0].owned_id
+    owned = repo.add_starters(alice)[0]
     body = {"name": "Alice team", "members": [str(owned)]}
     return client.post("/teams", json=body, headers=auth(alice)).json()["team_id"]
 

@@ -600,10 +600,10 @@ components:
           type: string
         difficulty:
           type: string
-          enum: [easy, medium, hard, boss]
+          enum: [easy, medium, hard, boss, mega]
         enemy_scale:
           type: number
-          description: easy 0.8, medium 1.2, hard 1.5, boss 1.8 (docs/EncounterRules.md)
+          description: easy 0.8, medium 1.2, hard 1.5, boss 1.8, mega 2.0 (docs/EncounterRules.md)
         wild_monster_id:
           type: string
           description: The wild monster faced, as in the Monsters service

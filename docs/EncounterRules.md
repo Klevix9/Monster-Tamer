@@ -25,6 +25,7 @@ Difficulty values:
 | Medium | 1.2 |
 | Hard | 1.5 |
 | Boss | 1.8 |
+| Mega (end-game bosses) | 2.0 |
 
 The wild monster must be in the monster list.
 
@@ -46,10 +47,17 @@ Example: base HP 60 + HP IV 4 = 64.
 
 ## 3. Element bonuses
 
-- Water beats Fire.
-- Fire beats Earth.
-- Earth beats Water.
-- Dark is neutral.
+| Element | Beats | Is beaten by |
+|---|---|---|
+| Water | Fire | Earth, Lightning |
+| Fire | Earth, Ice | Water |
+| Earth | Water, Lightning | Fire, Ice |
+| Ice | Earth, Fairy | Fire, Lightning |
+| Lightning | Water, Ice | Earth, Fairy |
+| Fairy | Dark, Lightning | Ice |
+| Dark | nothing | Fairy |
+
+No two elements beat each other.
 
 | Match-up | Bonus |
 |---|---:|
@@ -60,7 +68,7 @@ Example: base HP 60 + HP IV 4 = 64.
 If a monster has two elements, calculate the bonus for each one and use the average. 
 Example: bonuses(1.25 + 0.80) / 2 = 1.025.
 
-Dark always gives a neutral bonus of ×1.00.
+Dark beats no element: a dark attack gets ×1.00, except ×0.80 against fairy (fairy beats dark).
 
 ## 4. Moves
 
@@ -74,6 +82,9 @@ Every species knows 4 moves (`SPECIES_MOVES` in `services/encounter/app/catalogu
 | Spark Burst / Splash Jet / Pebble Toss / Shade Claw | fire / water / earth / dark | 55 | 100% |
 | Blaze Lunge / Riptide / Rockfall / Night Bite | fire / water / earth / dark | 75 | 85% |
 | Inferno Ring / Deluge / Quake / Void Pulse | fire / water / earth / dark | 95 | 70% |
+| Pixie Dust / Ice Shard / Static Jolt | fairy / ice / lightning | 55 | 100% |
+| Moonbeam / Frost Fang / Thunder Fang | fairy / ice / lightning | 75 | 85% |
+| Starfall / Blizzard / Thunderstorm | fairy / ice / lightning | 95 | 70% |
 
 Stronger moves miss more often. The element bonus (section 3) uses the **move's** element against the defender's elements. Neutral moves always have bonus x1.00.
 
@@ -156,7 +167,7 @@ The wild monster is Duskfang (Dark, speed 80), difficulty 1.5:
 | Aquaris | Water | 71/61/63 | 50 | 213 |
 | Stonehorn | Earth | 87/45/85 | 25 | 261 |
 
-The team always acts first. Dark is neutral, so every bonus is x1.00 and auto-battle picks each monster's 75-power move.
+The team always acts first. Fire, water and earth neither beat dark nor lose to it, so every bonus is x1.00 and auto-battle picks each monster's 75-power move.
 
 ### Seed `a1b2c3d4e5f60004` (auto-battle)
 
@@ -178,6 +189,21 @@ Same team, same Duskfang, different luck: Flameling faints in turn 3, Aquaris in
 ### Balance
 
 With the 3 starters (IVs 5/5/5) and auto-battle, over 2,000 seeds: easy and medium encounters are always won, dusk-hunt about 88% and storm-coast about 75% of the time, the boss never. A team of the four strongest species wins every hard encounter and the boss about 89% of the time.
+
+A new player has only the chosen starter (IVs 7/7/7). Alone, every starter wins every easy encounter (100%) and ember-cave and shadow-woods 84-99% of the time, so nobody gets stuck with one monster.
+
+The fairy, ice and lightning encounters follow the same steps: easy ones are always won by a single starter; the hard ones are won 53-87% of the time by the 3 starters; their bosses are like volcano-lair.
+
+**Mega bosses** (celestial-throne, eternal-winter, sky-tempest, scale 2.0) are the end of the game. Over 600 seeds each, with auto-battle:
+
+| Team (IVs) | Seraphae | Glaciarch | Voltaryx |
+|---|---:|---:|---:|
+| 3 starters or the four rares (5/5/5) | 0-1% | 0-4% | 0-3% |
+| The four old epics, mon-012..015 (5/5/5) | 25% | 35% | 46% |
+| Four counters of its weakness (5/5/5) | 53% | 51% | 49% |
+| The same counters (8/8/8) | 65% | 60% | 61% |
+
+Counters used: Glacivern, Snowmane, Leviathor, Terrawyrm for Seraphae; Infernox, Thundris, Blazewing, Stormhound for Glaciarch; Terrawyrm, Sylvaria, Mossback, Glimmerwing for Voltaryx. So a strong team built against the boss's element wins about half the time without perfect IVs, and anything weaker loses. Each mega boss also has one move that beats the elements that counter it. The reward is the mega boss itself (rarity legendary, base stats about those of an epic).
 
 ## 10. Challenges between friends (US-27)
 

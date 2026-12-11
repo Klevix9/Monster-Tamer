@@ -19,7 +19,15 @@ from .catalogue import DEFAULT_MOVES, MOVES, Move
 MAX_ROUNDS = 50
 HP_FACTOR = 3  # battle HP = final HP x 3
 BASE_POWER = 50  # a move of power 50 does the base damage
-BEATS = {"water": "fire", "fire": "earth", "earth": "water"}  # key beats value; dark is neutral
+# key beats every element in its set; dark beats nothing, only fairy beats dark
+BEATS = {
+    "water": {"fire"},
+    "fire": {"earth", "ice"},
+    "earth": {"water", "lightning"},
+    "ice": {"earth", "fairy"},
+    "lightning": {"water", "ice"},
+    "fairy": {"dark", "lightning"},
+}
 BONUS_WIN, BONUS_LOSE = 1.25, 0.80
 SEED_ALPHABET = string.ascii_lowercase + string.digits
 SEED_LENGTH = 16
@@ -93,9 +101,9 @@ def element_bonus(attacker: tuple[str, ...], defender: tuple[str, ...]) -> float
     total = 0.0
     for a in attacker:
         for d in defender:
-            if BEATS.get(a) == d:
+            if d in BEATS.get(a, ()):
                 total += BONUS_WIN
-            elif BEATS.get(d) == a:
+            elif a in BEATS.get(d, ()):
                 total += BONUS_LOSE
             else:
                 total += 1.0

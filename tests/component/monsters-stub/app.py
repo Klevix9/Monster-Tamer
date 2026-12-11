@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 STARTERS = ["mon-001", "mon-002", "mon-003"]
-KNOWN = {f"mon-{i:03d}" for i in range(1, 16)}
+KNOWN = {f"mon-{i:03d}" for i in range(1, 28)}
 
 
 def monster(monster_id):

@@ -37,7 +37,7 @@
               },
               {
                 "name": "res.body.length",
-                "value": "eq 15",
+                "value": "eq 27",
                 "enabled": true
               }
             ],
@@ -602,7 +602,7 @@
         },
         {
           "type": "http-request",
-          "name": "My collection",
+          "name": "US-06 A new player starts with no monsters",
           "seq": 2,
           "settings": {},
           "app": null,
@@ -620,252 +620,6 @@
             "body": {
               "mode": "none"
             },
-            "script": {
-              "res": "bru.setVar(\"ownedId\", res.body[0].owned_id);\nbru.setVar(\"ownedId2\", res.body[1].owned_id);"
-            },
-            "vars": {},
-            "assertions": [
-              {
-                "name": "res.status",
-                "value": "eq 200",
-                "enabled": true
-              },
-              {
-                "name": "res.body.length",
-                "value": "gte 3",
-                "enabled": true
-              }
-            ],
-            "tests": "",
-            "docs": "",
-            "params": []
-          },
-          "examples": []
-        },
-        {
-          "type": "http-request",
-          "name": "Validate a good team",
-          "seq": 3,
-          "settings": {},
-          "app": null,
-          "tags": [],
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/teams/validate",
-            "headers": [],
-            "auth": {
-              "bearer": {
-                "token": "{{token}}"
-              },
-              "mode": "bearer"
-            },
-            "body": {
-              "json": "{\n  \"name\": \"Check\",\n  \"members\": [\n    \"{{ownedId}}\"\n  ]\n}",
-              "mode": "json"
-            },
-            "script": {},
-            "vars": {},
-            "assertions": [
-              {
-                "name": "res.status",
-                "value": "eq 200",
-                "enabled": true
-              },
-              {
-                "name": "res.body.valid",
-                "value": "eq true",
-                "enabled": true
-              }
-            ],
-            "tests": "",
-            "docs": "",
-            "params": []
-          },
-          "examples": []
-        },
-        {
-          "type": "http-request",
-          "name": "Validate a broken team",
-          "seq": 4,
-          "settings": {},
-          "app": null,
-          "tags": [],
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/teams/validate",
-            "headers": [],
-            "auth": {
-              "bearer": {
-                "token": "{{token}}"
-              },
-              "mode": "bearer"
-            },
-            "body": {
-              "json": "{\n  \"name\": \"Check\",\n  \"members\": [\n    \"{{ownedId}}\",\n    \"{{ownedId}}\"\n  ]\n}",
-              "mode": "json"
-            },
-            "script": {},
-            "vars": {},
-            "assertions": [
-              {
-                "name": "res.status",
-                "value": "eq 200",
-                "enabled": true
-              },
-              {
-                "name": "res.body.valid",
-                "value": "eq false",
-                "enabled": true
-              },
-              {
-                "name": "res.body.violations[0].rule",
-                "value": "eq duplicate_member",
-                "enabled": true
-              }
-            ],
-            "tests": "",
-            "docs": "",
-            "params": []
-          },
-          "examples": []
-        },
-        {
-          "type": "http-request",
-          "name": "Validate without token",
-          "seq": 5,
-          "settings": {},
-          "app": null,
-          "tags": [],
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/teams/validate",
-            "headers": [],
-            "auth": {
-              "mode": "none"
-            },
-            "body": {
-              "json": "{\n  \"name\": \"Check\",\n  \"members\": [\n    \"{{ownedId}}\"\n  ]\n}",
-              "mode": "json"
-            },
-            "script": {},
-            "vars": {},
-            "assertions": [
-              {
-                "name": "res.status",
-                "value": "eq 401",
-                "enabled": true
-              }
-            ],
-            "tests": "",
-            "docs": "",
-            "params": []
-          },
-          "examples": []
-        },
-        {
-          "type": "http-request",
-          "name": "Create team",
-          "seq": 6,
-          "settings": {},
-          "app": null,
-          "tags": [],
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/teams",
-            "headers": [],
-            "auth": {
-              "bearer": {
-                "token": "{{token}}"
-              },
-              "mode": "bearer"
-            },
-            "body": {
-              "json": "{\n  \"name\": \"Bruno team\",\n  \"members\": [\n    \"{{ownedId}}\"\n  ]\n}",
-              "mode": "json"
-            },
-            "script": {
-              "res": "bru.setVar(\"teamId\", res.body.team_id);"
-            },
-            "vars": {},
-            "assertions": [
-              {
-                "name": "res.status",
-                "value": "eq 201",
-                "enabled": true
-              },
-              {
-                "name": "res.body.name",
-                "value": "eq \"Bruno team\"",
-                "enabled": true
-              }
-            ],
-            "tests": "",
-            "docs": "",
-            "params": []
-          },
-          "examples": []
-        },
-        {
-          "type": "http-request",
-          "name": "Create broken team",
-          "seq": 7,
-          "settings": {},
-          "app": null,
-          "tags": [],
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/teams",
-            "headers": [],
-            "auth": {
-              "bearer": {
-                "token": "{{token}}"
-              },
-              "mode": "bearer"
-            },
-            "body": {
-              "json": "{\n  \"name\": \"Too small\",\n  \"members\": []\n}",
-              "mode": "json"
-            },
-            "script": {},
-            "vars": {},
-            "assertions": [
-              {
-                "name": "res.status",
-                "value": "eq 422",
-                "enabled": true
-              },
-              {
-                "name": "res.body.violations[0].rule",
-                "value": "eq team_size",
-                "enabled": true
-              }
-            ],
-            "tests": "",
-            "docs": "",
-            "params": []
-          },
-          "examples": []
-        },
-        {
-          "type": "http-request",
-          "name": "List my teams",
-          "seq": 8,
-          "settings": {},
-          "app": null,
-          "tags": [],
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/teams",
-            "headers": [],
-            "auth": {
-              "bearer": {
-                "token": "{{token}}"
-              },
-              "mode": "bearer"
-            },
-            "body": {
-              "mode": "none"
-            },
             "script": {},
             "vars": {},
             "assertions": [
@@ -876,394 +630,7 @@
               },
               {
                 "name": "res.body.length",
-                "value": "gte 1",
-                "enabled": true
-              }
-            ],
-            "tests": "",
-            "docs": "",
-            "params": []
-          },
-          "examples": []
-        },
-        {
-          "type": "http-request",
-          "name": "Get my team",
-          "seq": 9,
-          "settings": {},
-          "app": null,
-          "tags": [],
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/teams/{{teamId}}",
-            "headers": [],
-            "auth": {
-              "bearer": {
-                "token": "{{token}}"
-              },
-              "mode": "bearer"
-            },
-            "body": {
-              "mode": "none"
-            },
-            "script": {},
-            "vars": {},
-            "assertions": [
-              {
-                "name": "res.status",
-                "value": "eq 200",
-                "enabled": true
-              },
-              {
-                "name": "res.body.team_id",
-                "value": "eq {{teamId}}",
-                "enabled": true
-              }
-            ],
-            "tests": "",
-            "docs": "",
-            "params": []
-          },
-          "examples": []
-        },
-        {
-          "type": "http-request",
-          "name": "Get unknown team",
-          "seq": 10,
-          "settings": {},
-          "app": null,
-          "tags": [],
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/teams/00000000-0000-4000-8000-000000000000",
-            "headers": [],
-            "auth": {
-              "bearer": {
-                "token": "{{token}}"
-              },
-              "mode": "bearer"
-            },
-            "body": {
-              "mode": "none"
-            },
-            "script": {},
-            "vars": {},
-            "assertions": [
-              {
-                "name": "res.status",
-                "value": "eq 404",
-                "enabled": true
-              },
-              {
-                "name": "res.body.error",
-                "value": "eq team_not_found",
-                "enabled": true
-              }
-            ],
-            "tests": "",
-            "docs": "",
-            "params": []
-          },
-          "examples": []
-        },
-        {
-          "type": "http-request",
-          "name": "Get team of another player",
-          "seq": 11,
-          "settings": {},
-          "app": null,
-          "tags": [],
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/teams/{{teamId}}",
-            "headers": [],
-            "auth": {
-              "bearer": {
-                "token": "{{otherToken}}"
-              },
-              "mode": "bearer"
-            },
-            "body": {
-              "mode": "none"
-            },
-            "script": {},
-            "vars": {},
-            "assertions": [
-              {
-                "name": "res.status",
-                "value": "eq 403",
-                "enabled": true
-              },
-              {
-                "name": "res.body.error",
-                "value": "eq forbidden",
-                "enabled": true
-              }
-            ],
-            "tests": "",
-            "docs": "",
-            "params": []
-          },
-          "examples": []
-        },
-        {
-          "type": "http-request",
-          "name": "Update team",
-          "seq": 12,
-          "settings": {},
-          "app": null,
-          "tags": [],
-          "request": {
-            "method": "PUT",
-            "url": "{{baseUrl}}/teams/{{teamId}}",
-            "headers": [],
-            "auth": {
-              "bearer": {
-                "token": "{{token}}"
-              },
-              "mode": "bearer"
-            },
-            "body": {
-              "json": "{\n  \"name\": \"Bruno team 2\",\n  \"members\": [\n    \"{{ownedId}}\",\n    \"{{ownedId2}}\"\n  ]\n}",
-              "mode": "json"
-            },
-            "script": {},
-            "vars": {},
-            "assertions": [
-              {
-                "name": "res.status",
-                "value": "eq 200",
-                "enabled": true
-              },
-              {
-                "name": "res.body.name",
-                "value": "eq \"Bruno team 2\"",
-                "enabled": true
-              },
-              {
-                "name": "res.body.members.length",
-                "value": "eq 2",
-                "enabled": true
-              }
-            ],
-            "tests": "",
-            "docs": "",
-            "params": []
-          },
-          "examples": []
-        },
-        {
-          "type": "http-request",
-          "name": "Update team with broken team",
-          "seq": 13,
-          "settings": {},
-          "app": null,
-          "tags": [],
-          "request": {
-            "method": "PUT",
-            "url": "{{baseUrl}}/teams/{{teamId}}",
-            "headers": [],
-            "auth": {
-              "bearer": {
-                "token": "{{token}}"
-              },
-              "mode": "bearer"
-            },
-            "body": {
-              "json": "{\n  \"name\": \"Bad\",\n  \"members\": [\n    \"00000000-0000-4000-8000-000000000001\"\n  ]\n}",
-              "mode": "json"
-            },
-            "script": {},
-            "vars": {},
-            "assertions": [
-              {
-                "name": "res.status",
-                "value": "eq 422",
-                "enabled": true
-              },
-              {
-                "name": "res.body.violations[0].rule",
-                "value": "eq not_owned",
-                "enabled": true
-              }
-            ],
-            "tests": "",
-            "docs": "",
-            "params": []
-          },
-          "examples": []
-        },
-        {
-          "type": "http-request",
-          "name": "Activate team",
-          "seq": 14,
-          "settings": {},
-          "app": null,
-          "tags": [],
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/teams/{{teamId}}/activate",
-            "headers": [],
-            "auth": {
-              "bearer": {
-                "token": "{{token}}"
-              },
-              "mode": "bearer"
-            },
-            "body": {
-              "mode": "none"
-            },
-            "script": {},
-            "vars": {},
-            "assertions": [
-              {
-                "name": "res.status",
-                "value": "eq 200",
-                "enabled": true
-              },
-              {
-                "name": "res.body.active",
-                "value": "eq true",
-                "enabled": true
-              }
-            ],
-            "tests": "",
-            "docs": "",
-            "params": []
-          },
-          "examples": []
-        },
-        {
-          "type": "http-request",
-          "name": "Activate unknown team",
-          "seq": 15,
-          "settings": {},
-          "app": null,
-          "tags": [],
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/teams/00000000-0000-4000-8000-000000000000/activate",
-            "headers": [],
-            "auth": {
-              "bearer": {
-                "token": "{{token}}"
-              },
-              "mode": "bearer"
-            },
-            "body": {
-              "mode": "none"
-            },
-            "script": {},
-            "vars": {},
-            "assertions": [
-              {
-                "name": "res.status",
-                "value": "eq 404",
-                "enabled": true
-              }
-            ],
-            "tests": "",
-            "docs": "",
-            "params": []
-          },
-          "examples": []
-        },
-        {
-          "type": "http-request",
-          "name": "Delete team of another player",
-          "seq": 16,
-          "settings": {},
-          "app": null,
-          "tags": [],
-          "request": {
-            "method": "DELETE",
-            "url": "{{baseUrl}}/teams/{{teamId}}",
-            "headers": [],
-            "auth": {
-              "bearer": {
-                "token": "{{otherToken}}"
-              },
-              "mode": "bearer"
-            },
-            "body": {
-              "mode": "none"
-            },
-            "script": {},
-            "vars": {},
-            "assertions": [
-              {
-                "name": "res.status",
-                "value": "eq 403",
-                "enabled": true
-              }
-            ],
-            "tests": "",
-            "docs": "",
-            "params": []
-          },
-          "examples": []
-        },
-        {
-          "type": "http-request",
-          "name": "Delete team",
-          "seq": 17,
-          "settings": {},
-          "app": null,
-          "tags": [],
-          "request": {
-            "method": "DELETE",
-            "url": "{{baseUrl}}/teams/{{teamId}}",
-            "headers": [],
-            "auth": {
-              "bearer": {
-                "token": "{{token}}"
-              },
-              "mode": "bearer"
-            },
-            "body": {
-              "mode": "none"
-            },
-            "script": {},
-            "vars": {},
-            "assertions": [
-              {
-                "name": "res.status",
-                "value": "eq 204",
-                "enabled": true
-              }
-            ],
-            "tests": "",
-            "docs": "",
-            "params": []
-          },
-          "examples": []
-        },
-        {
-          "type": "http-request",
-          "name": "Delete team again",
-          "seq": 18,
-          "settings": {},
-          "app": null,
-          "tags": [],
-          "request": {
-            "method": "DELETE",
-            "url": "{{baseUrl}}/teams/{{teamId}}",
-            "headers": [],
-            "auth": {
-              "bearer": {
-                "token": "{{token}}"
-              },
-              "mode": "bearer"
-            },
-            "body": {
-              "mode": "none"
-            },
-            "script": {},
-            "vars": {},
-            "assertions": [
-              {
-                "name": "res.status",
-                "value": "eq 404",
+                "value": "eq 0",
                 "enabled": true
               }
             ],
@@ -1276,7 +643,7 @@
         {
           "type": "http-request",
           "name": "US-07 Starter options",
-          "seq": 19,
+          "seq": 3,
           "settings": {},
           "app": null,
           "tags": [],
@@ -1321,7 +688,7 @@
         {
           "type": "http-request",
           "name": "US-07 A monster that is not a starter is rejected",
-          "seq": 20,
+          "seq": 4,
           "settings": {},
           "app": null,
           "tags": [],
@@ -1362,7 +729,7 @@
         {
           "type": "http-request",
           "name": "US-07 Choose a starter",
-          "seq": 21,
+          "seq": 5,
           "settings": {},
           "app": null,
           "tags": [],
@@ -1408,7 +775,7 @@
         {
           "type": "http-request",
           "name": "US-07 A second choice is rejected",
-          "seq": 22,
+          "seq": 6,
           "settings": {},
           "app": null,
           "tags": [],
@@ -1448,8 +815,721 @@
         },
         {
           "type": "http-request",
-          "name": "US-13 Give a monster a nickname",
+          "name": "Win a second monster",
+          "seq": 7,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/internal/players/{{playerId}}/rewards",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"run_id\": \"{{firstRunId}}\",\n  \"monster_id\": \"mon-004\",\n  \"ivs\": {\n    \"hp\": 5,\n    \"attack\": 5,\n    \"defence\": 5\n  },\n  \"gender\": \"male\"\n}",
+              "mode": "json"
+            },
+            "script": {
+              "req": "const uuid = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n    const r = Math.random() * 16 | 0;\n    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);\n  });\nbru.setVar(\"firstRunId\", uuid());"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              },
+              {
+                "name": "res.body.monster_id",
+                "value": "eq mon-004",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "My collection",
+          "seq": 8,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/collection",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {
+              "res": "bru.setVar(\"ownedId\", res.body[0].owned_id);\nbru.setVar(\"ownedId2\", res.body[1].owned_id);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.length",
+                "value": "eq 2",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Validate a good team",
+          "seq": 9,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/teams/validate",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"name\": \"Check\",\n  \"members\": [\n    \"{{ownedId}}\"\n  ]\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.valid",
+                "value": "eq true",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Validate a broken team",
+          "seq": 10,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/teams/validate",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"name\": \"Check\",\n  \"members\": [\n    \"{{ownedId}}\",\n    \"{{ownedId}}\"\n  ]\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.valid",
+                "value": "eq false",
+                "enabled": true
+              },
+              {
+                "name": "res.body.violations[0].rule",
+                "value": "eq duplicate_member",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Validate without token",
+          "seq": 11,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/teams/validate",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"name\": \"Check\",\n  \"members\": [\n    \"{{ownedId}}\"\n  ]\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Create team",
+          "seq": 12,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/teams",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"name\": \"Bruno team\",\n  \"members\": [\n    \"{{ownedId}}\"\n  ]\n}",
+              "mode": "json"
+            },
+            "script": {
+              "res": "bru.setVar(\"teamId\", res.body.team_id);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              },
+              {
+                "name": "res.body.name",
+                "value": "eq \"Bruno team\"",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Create broken team",
+          "seq": 13,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/teams",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"name\": \"Too small\",\n  \"members\": []\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 422",
+                "enabled": true
+              },
+              {
+                "name": "res.body.violations[0].rule",
+                "value": "eq team_size",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "List my teams",
+          "seq": 14,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/teams",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.length",
+                "value": "gte 1",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Get my team",
+          "seq": 15,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/teams/{{teamId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.team_id",
+                "value": "eq {{teamId}}",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Get unknown team",
+          "seq": 16,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/teams/00000000-0000-4000-8000-000000000000",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 404",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq team_not_found",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Get team of another player",
+          "seq": 17,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/teams/{{teamId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{otherToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 403",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq forbidden",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Update team",
+          "seq": 18,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/teams/{{teamId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"name\": \"Bruno team 2\",\n  \"members\": [\n    \"{{ownedId}}\",\n    \"{{ownedId2}}\"\n  ]\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.name",
+                "value": "eq \"Bruno team 2\"",
+                "enabled": true
+              },
+              {
+                "name": "res.body.members.length",
+                "value": "eq 2",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Update team with broken team",
+          "seq": 19,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/teams/{{teamId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"name\": \"Bad\",\n  \"members\": [\n    \"00000000-0000-4000-8000-000000000001\"\n  ]\n}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 422",
+                "enabled": true
+              },
+              {
+                "name": "res.body.violations[0].rule",
+                "value": "eq not_owned",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Activate team",
+          "seq": 20,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/teams/{{teamId}}/activate",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.active",
+                "value": "eq true",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Activate unknown team",
+          "seq": 21,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/teams/00000000-0000-4000-8000-000000000000/activate",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 404",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Delete team of another player",
+          "seq": 22,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/teams/{{teamId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{otherToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 403",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Delete team",
           "seq": 23,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/teams/{{teamId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 204",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Delete team again",
+          "seq": 24,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/teams/{{teamId}}",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 404",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-13 Give a monster a nickname",
+          "seq": 25,
           "settings": {},
           "app": null,
           "tags": [],
@@ -1495,7 +1575,7 @@
         {
           "type": "http-request",
           "name": "US-13 A nickname the rules do not allow is rejected",
-          "seq": 24,
+          "seq": 26,
           "settings": {},
           "app": null,
           "tags": [],
@@ -1536,7 +1616,7 @@
         {
           "type": "http-request",
           "name": "US-13 IVs cannot be changed",
-          "seq": 25,
+          "seq": 27,
           "settings": {},
           "app": null,
           "tags": [],
@@ -1572,7 +1652,7 @@
         {
           "type": "http-request",
           "name": "US-13 Someone else's monster cannot be changed",
-          "seq": 26,
+          "seq": 28,
           "settings": {},
           "app": null,
           "tags": [],
@@ -1613,7 +1693,7 @@
         {
           "type": "http-request",
           "name": "US-13 The collection shows the nickname",
-          "seq": 27,
+          "seq": 29,
           "settings": {},
           "app": null,
           "tags": [],
@@ -1681,7 +1761,7 @@
               },
               {
                 "name": "res.body.length",
-                "value": "eq 3",
+                "value": "eq 0",
                 "enabled": true
               }
             ],
@@ -1718,7 +1798,7 @@
               },
               {
                 "name": "res.body.length",
-                "value": "eq 3",
+                "value": "eq 0",
                 "enabled": true
               }
             ],
@@ -5397,50 +5477,8 @@
         },
         {
           "type": "http-request",
-          "name": "US-06 First collection holds the three starters",
+          "name": "US-06 A new player starts with no monsters",
           "seq": 8,
-          "settings": {},
-          "app": null,
-          "tags": [],
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/collection",
-            "headers": [],
-            "auth": {
-              "bearer": {
-                "token": "{{token}}"
-              },
-              "mode": "bearer"
-            },
-            "body": {
-              "mode": "none"
-            },
-            "script": {
-              "res": "bru.setVar(\"ownedIds\", JSON.stringify(res.body.map(m => m.owned_id)));"
-            },
-            "vars": {},
-            "assertions": [
-              {
-                "name": "res.status",
-                "value": "eq 200",
-                "enabled": true
-              },
-              {
-                "name": "res.body.length",
-                "value": "eq 3",
-                "enabled": true
-              }
-            ],
-            "tests": "test(\"the starters are mon-001, mon-002 and mon-003 with IVs 5/5/5\", function () {\n  expect(res.body.map(m => m.monster_id).sort()).to.eql([\"mon-001\", \"mon-002\", \"mon-003\"]);\n  expect(res.body.every(m => m.source === \"starter\" && m.ivs.hp === 5 && m.ivs.attack === 5 && m.ivs.defence === 5)).to.equal(true);\n});",
-            "docs": "",
-            "params": []
-          },
-          "examples": []
-        },
-        {
-          "type": "http-request",
-          "name": "US-06 Asking again does not grant the starters twice",
-          "seq": 9,
           "settings": {},
           "app": null,
           "tags": [],
@@ -5467,11 +5505,59 @@
               },
               {
                 "name": "res.body.length",
-                "value": "eq 3",
+                "value": "eq 0",
                 "enabled": true
               }
             ],
             "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-07 Choose a starter",
+          "seq": 9,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/collection/starter",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{\n  \"monster_id\": \"mon-001\"\n}",
+              "mode": "json"
+            },
+            "script": {
+              "res": "bru.setVar(\"ownedIds\", JSON.stringify([res.body.owned_id]));"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              },
+              {
+                "name": "res.body.monster_id",
+                "value": "eq mon-001",
+                "enabled": true
+              },
+              {
+                "name": "res.body.source",
+                "value": "eq starter",
+                "enabled": true
+              }
+            ],
+            "tests": "test(\"the chosen starter has IVs 7/7/7\", function () {\n  expect(res.body.ivs).to.eql({ hp: 7, attack: 7, defence: 7 });\n});",
             "docs": "",
             "params": []
           },
@@ -5507,7 +5593,7 @@
               },
               {
                 "name": "res.body.length",
-                "value": "eq 15",
+                "value": "eq 27",
                 "enabled": true
               }
             ],
@@ -5564,7 +5650,7 @@
         },
         {
           "type": "http-request",
-          "name": "US-14 Create a team with the three starters",
+          "name": "US-14 Create a team with the starter",
           "seq": 12,
           "settings": {},
           "app": null,
@@ -5601,7 +5687,7 @@
               },
               {
                 "name": "res.body.members.length",
-                "value": "eq 3",
+                "value": "eq 1",
                 "enabled": true
               }
             ],
@@ -5907,12 +5993,12 @@
               },
               {
                 "name": "res.body.team.length",
-                "value": "eq 3",
+                "value": "eq 1",
                 "enabled": true
               },
               {
                 "name": "res.body.team[0].stats.hp",
-                "value": "eq 65",
+                "value": "eq 67",
                 "enabled": true
               },
               {
@@ -5921,7 +6007,7 @@
                 "enabled": true
               }
             ],
-            "tests": "test(\"the team is a snapshot with final stats (species + IV)\", function () {\n  const m = res.body.team.find(x => x.monster_id === \"mon-001\");\n  expect(m.stats).to.eql({ hp: 65, attack: 75, defence: 45, speed: 75 });\n});",
+            "tests": "test(\"the team is a snapshot with final stats (species + IV)\", function () {\n  const m = res.body.team.find(x => x.monster_id === \"mon-001\");\n  expect(m.stats).to.eql({ hp: 67, attack: 77, defence: 47, speed: 75 });\n});",
             "docs": "",
             "params": []
           },
@@ -6464,7 +6550,7 @@
                 "enabled": true
               }
             ],
-            "tests": "test(\"4 monsters after a win with the reward from the encounter, 3 after a loss\", function () {\n  if (bru.getVar(\"status\") === \"success\") {\n    expect(res.body.length).to.equal(4);\n    const reward = res.body.find(m => m.source === \"encounter\");\n    expect(reward.monster_id).to.equal(\"mon-005\");\n    expect(reward.owned_id).to.equal(bru.getVar(\"rewardOwned\"));\n    expect(reward.ivs.hp).to.be.within(0, 10);\n  } else {\n    expect(res.body.length).to.equal(3);\n  }\n});",
+            "tests": "test(\"2 monsters after a win with the reward from the encounter, 1 after a loss\", function () {\n  if (bru.getVar(\"status\") === \"success\") {\n    expect(res.body.length).to.equal(2);\n    const reward = res.body.find(m => m.source === \"encounter\");\n    expect(reward.monster_id).to.equal(\"mon-005\");\n    expect(reward.owned_id).to.equal(bru.getVar(\"rewardOwned\"));\n    expect(reward.ivs.hp).to.be.within(0, 10);\n  } else {\n    expect(res.body.length).to.equal(1);\n  }\n});",
             "docs": "",
             "params": []
           },
@@ -6550,7 +6636,7 @@
               },
               {
                 "name": "res.body.team.length",
-                "value": "eq 3",
+                "value": "eq 1",
                 "enabled": true
               },
               {
@@ -7103,7 +7189,7 @@
                 "enabled": true
               }
             ],
-            "tests": "test(\"the same monsters as before\", function () {\n  const wins = [bru.getVar(\"status\"), bru.getVar(\"status3\")].filter((s) => s === \"success\").length;\n  expect(res.body.length).to.equal(3 + wins); // the starters + one reward per won run (US-19 and US-22)\n});",
+            "tests": "test(\"the same monsters as before\", function () {\n  const wins = [bru.getVar(\"status\"), bru.getVar(\"status3\")].filter((s) => s === \"success\").length;\n  expect(res.body.length).to.equal(1 + wins); // the chosen starter + one reward per won run (US-19 and US-22)\n});",
             "docs": "",
             "params": []
           },
@@ -7566,14 +7652,14 @@
         },
         {
           "type": "http-request",
-          "name": "US-27 The second player gets the starters",
+          "name": "US-27 The second player chooses a starter",
           "seq": 62,
           "settings": {},
           "app": null,
           "tags": [],
           "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/collection",
+            "method": "POST",
+            "url": "{{baseUrl}}/collection/starter",
             "headers": [],
             "auth": {
               "bearer": {
@@ -7582,21 +7668,22 @@
               "mode": "bearer"
             },
             "body": {
-              "mode": "none"
+              "json": "{\n  \"monster_id\": \"mon-003\"\n}",
+              "mode": "json"
             },
             "script": {
-              "res": "bru.setVar(\"otherOwnedIds\", JSON.stringify(res.body.map(m => m.owned_id)));"
+              "res": "bru.setVar(\"otherOwnedIds\", JSON.stringify([res.body.owned_id]));"
             },
             "vars": {},
             "assertions": [
               {
                 "name": "res.status",
-                "value": "eq 200",
+                "value": "eq 201",
                 "enabled": true
               },
               {
-                "name": "res.body.length",
-                "value": "eq 3",
+                "name": "res.body.monster_id",
+                "value": "eq mon-003",
                 "enabled": true
               }
             ],
@@ -7687,7 +7774,7 @@
               },
               {
                 "name": "res.body.opponent_team.length",
-                "value": "eq 3",
+                "value": "eq 1",
                 "enabled": true
               },
               {

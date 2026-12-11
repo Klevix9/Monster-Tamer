@@ -21,6 +21,6 @@ assert {
 tests {
   test("the same monsters as before", function () {
     const wins = [bru.getVar("status"), bru.getVar("status3")].filter((s) => s === "success").length;
-    expect(res.body.length).to.equal(3 + wins); // the starters + one reward per won run (US-19 and US-22)
+    expect(res.body.length).to.equal(1 + wins); // the chosen starter + one reward per won run (US-19 and US-22)
   });
 }

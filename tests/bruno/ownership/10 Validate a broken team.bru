@@ -1,0 +1,31 @@
+meta {
+  name: Validate a broken team
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/teams/validate
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "name": "Check",
+    "members": [
+      "{{ownedId}}",
+      "{{ownedId}}"
+    ]
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.valid: eq false
+  res.body.violations[0].rule: eq duplicate_member
+}

@@ -1,0 +1,30 @@
+meta {
+  name: US-27 The second player chooses a starter
+  type: http
+  seq: 62
+}
+
+post {
+  url: {{baseUrl}}/collection/starter
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{otherToken}}
+}
+
+body:json {
+  {
+    "monster_id": "mon-003"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.monster_id: eq mon-003
+}
+
+script:post-response {
+  bru.setVar("otherOwnedIds", JSON.stringify([res.body.owned_id]));
+}

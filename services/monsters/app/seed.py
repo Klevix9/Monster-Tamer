@@ -6,8 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-Element = Literal["fire", "water", "earth", "dark"]
-Rarity = Literal["common", "rare", "epic"]
+Element = Literal["fire", "water", "earth", "dark", "fairy", "ice", "lightning"]
+Rarity = Literal["common", "rare", "epic", "legendary"]
 
 MONSTER_ID_PATTERN = r"^[a-z0-9-]{1,40}$"
 STAT_MIN, STAT_MAX = 1, 255

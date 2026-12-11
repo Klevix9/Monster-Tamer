@@ -2,7 +2,6 @@
 
 import uuid
 
-from fakes import STARTERS
 from helpers import make_token
 
 
@@ -38,44 +37,52 @@ def test_collection_with_bad_token_is_401(client, monsters):
 
 # starters
 
-def test_new_player_gets_the_three_starters(client):
+def test_new_player_starts_with_an_empty_collection(client, repo, monsters):
+    player = uuid.uuid4()
+    response = client.get("/collection", headers=auth(player))
+    assert response.status_code == 200
+    assert response.json() == []
+    assert repo.has_player(player)
+    assert monsters.calls == 0  # Monsters is only asked when the player chooses a starter
+
+
+def test_the_chosen_starter_shows_in_the_collection(client):
+    player = uuid.uuid4()
+    client.post("/collection/starter", json={"monster_id": "mon-003"}, headers=auth(player))
+    body = client.get("/collection", headers=auth(player)).json()
+    assert [m["monster_id"] for m in body] == ["mon-003"]
+    m = body[0]
+    assert m["source"] == "starter"
+    assert m["ivs"] == {"hp": 7, "attack": 7, "defence": 7}
+    assert m["gender"] in ("male", "female")
+    assert uuid.UUID(m["owned_id"])
+    assert m["obtained_at"]
+
+
+def test_collection_works_even_if_monsters_is_down(client, monsters):
+    monsters.fail = True
     response = client.get("/collection", headers=auth())
     assert response.status_code == 200
-    body = response.json()
-    assert [m["monster_id"] for m in body] == STARTERS
-    for m in body:
-        assert m["source"] == "starter"
-        assert m["ivs"] == {"hp": 5, "attack": 5, "defence": 5}
-        assert m["gender"] in ("male", "female")
-        assert uuid.UUID(m["owned_id"])
-        assert m["obtained_at"]
+    assert response.json() == []
 
 
-def test_returning_player_does_not_get_starters_again(client, monsters):
-    player = uuid.uuid4()
-    first = client.get("/collection", headers=auth(player)).json()
-    second = client.get("/collection", headers=auth(player)).json()
-
-    assert second == first
-    assert monsters.calls == 1
-
-
-def test_monsters_down_on_first_visit_is_503_and_retry_works(client, monsters):
+def test_choosing_a_starter_while_monsters_is_down_is_503_and_retry_works(client, monsters):
     player = uuid.uuid4()
     monsters.fail = True
-    response = client.get("/collection", headers=auth(player))
+    response = client.post("/collection/starter", json={"monster_id": "mon-001"}, headers=auth(player))
     assert response.status_code == 503
     assert response.json()["error"] == "service_unavailable"
 
     monsters.fail = False
-    assert len(client.get("/collection", headers=auth(player)).json()) == len(STARTERS)
+    response = client.post("/collection/starter", json={"monster_id": "mon-001"}, headers=auth(player))
+    assert response.status_code == 201
 
 
 # my collection
 
 def test_players_only_see_their_own_monsters(client, repo):
     alice, bob = uuid.uuid4(), uuid.uuid4()
-    client.get("/collection", headers=auth(alice))
+    client.post("/collection/starter", json={"monster_id": "mon-001"}, headers=auth(alice))
     repo.add(bob, "mon-011")
 
     alice_ids = {m["owned_id"] for m in client.get("/collection", headers=auth(alice)).json()}
@@ -99,24 +106,23 @@ def test_two_of_the_same_species_are_separate_entries(client, repo):
 
 # internal starters endpoint
 
-def test_internal_starters_201_then_200_with_same_monsters(client):
+def test_internal_starters_201_then_200_and_no_monsters(client):
     player = uuid.uuid4()
     first = client.post(f"/internal/players/{player}/starters")
     second = client.post(f"/internal/players/{player}/starters")
 
     assert first.status_code == 201
     assert second.status_code == 200
-    assert first.json() == second.json()
-    assert [m["monster_id"] for m in first.json()] == STARTERS
+    assert first.json() == second.json() == []
 
 
-def test_internal_then_collection_does_not_grant_twice(client, monsters):
+def test_internal_starters_lists_the_chosen_starter(client):
     player = uuid.uuid4()
-    client.post(f"/internal/players/{player}/starters")
-    body = client.get("/collection", headers=auth(player)).json()
+    client.post("/collection/starter", json={"monster_id": "mon-002"}, headers=auth(player))
+    response = client.post(f"/internal/players/{player}/starters")
 
-    assert len(body) == len(STARTERS)
-    assert monsters.calls == 1
+    assert response.status_code == 200
+    assert [m["monster_id"] for m in response.json()] == ["mon-002"]
 
 
 def test_internal_starters_rejects_bad_player_id(client):

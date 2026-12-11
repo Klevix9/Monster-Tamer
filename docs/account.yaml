@@ -14,8 +14,8 @@ info:
     with a private key that only this service has; the other services check it with the public
     key. Claims: sub (player id), iss monster-tamer-account, aud monster-tamer, iat, exp, jti.
 
-    The starter monsters (US-06) are given by Ownership the first time the player opens the
-    collection (GET /collection), so registration does not depend on Ownership being up.
+    The player is registered in Ownership the first time they open the collection (GET /collection),
+    so registration does not depend on Ownership being up. They then choose one starter (US-07).
 
 servers:
   - url: https://localhost:8443

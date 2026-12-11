@@ -11,8 +11,8 @@ info:
       - the same monster can't be in a team twice (two of the same species is fine)
       - max 3 teams per player, one of them is active
       - the first team is active, if you delete it your oldest other team becomes active
-      - a new player gets the 3 starters (mon-001, mon-002, mon-003) once,
-        the first time they open their collection, all with IVs 5/5/5
+      - a new player starts with no monsters and chooses ONE starter
+        (mon-001, mon-002 or mon-003) once, with IVs 7/7/7
 
     Each owned monster has its own owned_id, so duplicates of a species are separate
     entries in the collection (US-09 criterion 3).
@@ -39,10 +39,10 @@ paths:
   /collection:
     get:
       tags: [collection]
-      summary: List the monsters I own (US-09), a new player gets the starters first (US-06)
+      summary: List the monsters I own (US-09), a new player starts with none (US-06)
       description: |
-        The first time, the 3 starters are added and then the collection is returned.
-        After that they are never added again. Two of the same species show as two entries.
+        The first time, the player is registered with an empty collection. Their first
+        monster is the starter they choose (POST /collection/starter). Two of the same species show as two entries.
       security:
         - oauth2: []
       responses:
@@ -132,8 +132,8 @@ paths:
       tags: [collection]
       summary: The starter I may choose and the one I chose (US-07, optional/green)
       description: |
-        On top of the 3 starters every player gets (US-06), a player chooses ONE more
-        starter, once. It has IVs 7/7/7 instead of 5/5/5.
+        A new player has no monsters (US-06) and chooses ONE starter, once.
+        It has IVs 7/7/7.
       security:
         - oauth2: []
       responses:
@@ -404,9 +404,10 @@ paths:
       tags: [internal]
       summary: Give a new player the starter monsters (called by Account, US-06)
       description: |
-        Idempotent. The first call grants the starters and returns 201. Any later
-        call grants nothing and returns 200 with the monsters granted the first time.
-        Account doesn't have to call this, GET /collection gives the starters anyway.
+        Idempotent. The first call registers the player with no monsters and returns 201.
+        Any later call returns 200. Both return the player's starter monsters: none until
+        the player chooses one (POST /collection/starter), then the chosen one.
+        Account doesn't have to call this, GET /collection registers the player anyway.
       security:
         - serviceToken: []
       responses:
@@ -476,7 +477,7 @@ paths:
         The first call adds the monster and returns 201. A repeat with the same
         run_id adds nothing and returns 200 with the same monster.
         Encounter works out the IVs and gender from its seed (docs/EncounterRules.md).
-        A new player also gets the starters first.
+        A new player is registered first (with no starter).
         A collection of 50 monsters is full: the answer is 409 collection_full and nothing is added.
         Only Encounter can call this. Players can never trigger it directly.
       security:
@@ -654,7 +655,7 @@ components:
           type: string
           format: date-time
         ivs:
-          description: Extra points added to the stats in fights (see docs/EncounterRules.md). Starters have 5/5/5.
+          description: Extra points added to the stats in fights (see docs/EncounterRules.md). The chosen starter has 7/7/7.
           type: object
           required: [hp, attack, defence]
           properties:

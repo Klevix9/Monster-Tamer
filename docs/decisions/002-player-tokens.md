@@ -34,15 +34,17 @@ Note: after logout, a token still works in the other services until it expires
 
 ## Starter grant
 
-- A new player gets all 3 starters (mon-001, mon-002, mon-003), once.
-- They are given on the first `GET /collection`. Account can also call the
+- A new player starts with no monsters and chooses one starter (mon-001, mon-002 or
+  mon-003), once, with `POST /collection/starter`. (Until December 2026 every player got all
+  3 starters; players from then keep them.)
+- The player is registered on the first `GET /collection`. Account can also call the
   internal endpoint after registration, but it is not needed.
 - Only once, also with two requests at the same time: the player row in the
   `players` table is added in the same transaction, and a second request
   finds it and adds nothing.
-- If monsters is down, the answer is 503 and nothing is saved, so the player
-  can try again.
-- Starters have IVs 5/5/5 so everyone starts equal. Gender is random.
+- If monsters is down when the player chooses, the answer is 503 and nothing is
+  saved, so the player can try again.
+- The chosen starter has IVs 7/7/7 so everyone starts equal. Gender is random.
 - The list of starters comes from the monsters service.
 
 ## Database

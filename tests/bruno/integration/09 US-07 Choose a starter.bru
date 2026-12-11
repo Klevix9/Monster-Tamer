@@ -1,0 +1,37 @@
+meta {
+  name: US-07 Choose a starter
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/collection/starter
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "monster_id": "mon-001"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.monster_id: eq mon-001
+  res.body.source: eq starter
+}
+
+script:post-response {
+  bru.setVar("ownedIds", JSON.stringify([res.body.owned_id]));
+}
+
+tests {
+  test("the chosen starter has IVs 7/7/7", function () {
+    expect(res.body.ivs).to.eql({ hp: 7, attack: 7, defence: 7 });
+  });
+}

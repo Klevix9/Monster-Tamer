@@ -263,7 +263,7 @@ components:
   schemas:
     Element:
       type: string
-      enum: [fire, water, earth, dark]
+      enum: [fire, water, earth, dark, fairy, ice, lightning]
 
     Elements:
       type: array
@@ -274,7 +274,7 @@ components:
 
     Rarity:
       type: string
-      enum: [common, rare, epic]
+      enum: [common, rare, epic, legendary]
 
     Stats:
       type: object

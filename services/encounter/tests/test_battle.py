@@ -35,6 +35,23 @@ def test_rounding_half_goes_up():
     assert [round_half_up(x) for x in (97.5, 43.2, 0.5, 1.49)] == [98, 43, 1, 1]
 
 
+def test_fairy_ice_and_lightning_bonuses():
+    assert element_bonus(("fairy",), ("dark",)) == 1.25 and element_bonus(("dark",), ("fairy",)) == 0.80
+    assert element_bonus(("ice",), ("fairy",)) == 1.25 and element_bonus(("fire",), ("ice",)) == 1.25
+    assert element_bonus(("lightning",), ("water",)) == 1.25 and element_bonus(("earth",), ("lightning",)) == 1.25
+    assert element_bonus(("lightning",), ("earth",)) == 0.80
+
+
+def test_no_two_elements_beat_each_other():
+    from app.battle import BEATS
+    assert all(a not in BEATS.get(d, ()) for a, beaten in BEATS.items() for d in beaten)
+
+
+def test_every_new_species_has_its_own_moves():
+    from app.catalogue import ENCOUNTERS, SPECIES_MOVES
+    assert all(e.wild_monster_id in SPECIES_MOVES for e in ENCOUNTERS)
+
+
 def test_element_bonuses():
     assert element_bonus(("water",), ("fire",)) == 1.25
     assert element_bonus(("fire",), ("water",)) == 0.80

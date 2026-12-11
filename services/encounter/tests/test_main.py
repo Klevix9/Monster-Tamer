@@ -42,7 +42,7 @@ def test_list_encounters(client):
     first = body[0]
     assert {"encounter_id", "name", "description", "difficulty", "enemy_scale", "wild_monster_id",
             "reward_monster_id", "max_team_size", "available"} <= first.keys()
-    assert {e["difficulty"] for e in body} <= {"easy", "medium", "hard", "boss"}
+    assert {e["difficulty"] for e in body} <= {"easy", "medium", "hard", "boss", "mega"}
     assert all(e["reward_monster_id"] == e["wild_monster_id"] for e in body)  # the reward is the wild monster
 
 

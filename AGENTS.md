@@ -33,7 +33,7 @@ services/<name>/app/        service code (main.py, db.py, repository.py, auth.py
 services/<name>/tests/      pytest unit tests with fakes (no Docker, no database)
 services/<name>/requirements.txt   EXACT pinned versions (everything installed), requirements-dev.txt = pytest etc.
 gateway/                    nginx config + Dockerfile       frontend/   static UI + nginx + Dockerfile
-seed/                       15 monsters + PNGs              certs/      certificate/secret generator (output in certs/out)
+seed/                       27 monsters + PNGs              certs/      certificate/secret generator (output in certs/out)
 tests/bruno/                Bruno collection (.bru files)   tests/component/  compose files per component test
 tests/locust/               performance tests               tests/run-component.sh, run-integration.sh
 tools/                      dev_token.py, backup/restore, export_bruno.js, build_report.js, render_architecture.js,

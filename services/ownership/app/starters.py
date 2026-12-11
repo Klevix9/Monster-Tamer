@@ -1,4 +1,4 @@
-"""Starter rule: a new player gets all the starter monsters, once."""
+"""Starter rule: a new player starts with no monsters and chooses one starter, once (US-06, US-07)."""
 
 import secrets
 import uuid
@@ -6,9 +6,7 @@ from typing import Protocol
 
 from .repository import NewOwnedMonster, OwnershipRepository
 
-# same IVs for everyone so all players start equal
-STARTER_IV = 5
-PARTNER_IV = 7  # US-07: the starter the player chooses is a bit stronger
+PARTNER_IV = 7  # US-07: IVs of the one starter the player chooses (the same for everyone)
 GENDERS = ("male", "female")
 
 
@@ -17,7 +15,7 @@ class StarterSource(Protocol):
     def monster_exists(self, monster_id: str) -> bool: ...
 
 
-def new_starter(monster_id: str, iv: int = STARTER_IV) -> NewOwnedMonster:
+def new_starter(monster_id: str, iv: int = PARTNER_IV) -> NewOwnedMonster:
     return NewOwnedMonster(
         owned_id=uuid.uuid4(),
         monster_id=monster_id,
@@ -29,9 +27,9 @@ def new_starter(monster_id: str, iv: int = STARTER_IV) -> NewOwnedMonster:
     )
 
 
-def ensure_starters(repo: OwnershipRepository, monsters: StarterSource, player_id: uuid.UUID) -> bool:
-    # returns True if the starters were given now
+def ensure_starters(repo: OwnershipRepository, player_id: uuid.UUID) -> bool:
+    # registers the player with an empty collection; the first monster is the chosen starter
+    # returns True if the player was registered now
     if repo.has_player(player_id):
         return False
-    starters = [new_starter(monster_id) for monster_id in monsters.starter_ids()]
-    return repo.grant_starters(player_id, starters)
+    return repo.grant_starters(player_id, [])

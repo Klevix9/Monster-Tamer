@@ -30,7 +30,7 @@
 <div class="cover">
   <h1>Monster Tamers</h1>
   <div class="sub">Final report · Advanced Software Engineering (Lab) 2026/27 · University of Pisa</div>
-  <p style="margin-top:6mm">A monster collecting game: register, receive three starter monsters, build a team of up to four, send it into encounters that the server plays and decides, win the wild monster, keep your progress and history. The backend is five microservices behind an HTTPS API gateway (<code>docker compose up</code>); the frontend is a separate container.</p>
+  <p style="margin-top:6mm">A monster collecting game: register, choose one starter monster, build a team of up to four, send it into encounters that the server plays and decides, win the wild monster, keep your progress and history. The backend is five microservices behind an HTTPS API gateway (<code>docker compose up</code>); the frontend is a separate container.</p>
   <p>Repository: <code>github.com/Klevix9/Monster-Tamer</code> (branch <code>main</code>). Operational commands, versions and troubleshooting are in the README; test assets in <code>tests/</code>.</p>
 </div>
 
@@ -44,12 +44,12 @@
 <p>Group name: Unnamed. Every member is expected to explain the whole project; the table shows who led what.</p>
 
 <h2>2. Monsters overview</h2>
-<p>The catalogue has 15 monsters (<code>seed/monsters.json</code>, images in <code>seed/images</code>), stored in the Monsters database at startup. Each has: <b>HP, attack, defence, speed</b>, 1 or 2 <b>elements</b> (fire, water, earth, dark), a <b>rarity</b> (common, rare, epic) and an image. Three common monsters are <i>starters</i>: Flameling (fire), Aquaris (water), Stonehorn (earth).</p>
+<p>The catalogue has 27 monsters (<code>seed/monsters.json</code>, images in <code>seed/images</code>), stored in the Monsters database at startup. Each has: <b>HP, attack, defence, speed</b>, 1 or 2 <b>elements</b> (fire, water, earth, dark, fairy, ice, lightning), a <b>rarity</b> (common, rare, epic, legendary) and an image. Three common monsters are <i>starters</i>: Flameling (fire), Aquaris (water), Stonehorn (earth); a new player chooses one of them. The three legendary monsters are the mega bosses of the end game.</p>
 <div class="grid">
   <img src="img/mon-001.jpg"><img src="img/mon-002.jpg"><img src="img/mon-003.jpg"><img src="img/mon-004.jpg"><img src="img/mon-005.jpg"><img src="img/mon-006.jpg"><img src="img/mon-007.jpg"><img src="img/mon-008.jpg">
   <img src="img/mon-009.jpg"><img src="img/mon-010.jpg"><img src="img/mon-011.jpg"><img src="img/mon-012.jpg"><img src="img/mon-013.jpg"><img src="img/mon-014.jpg"><img src="img/mon-015.jpg">
 </div>
-<p><b>What affects an encounter:</b> HP, attack, defence and elements (speed and gender are shown but do not change the battle). Every <i>owned</i> monster also has three individual values (IV, 0 to 10) for HP, attack and defence, and a gender; two copies of one species are separate entries with their own id. A monster's final stat is <i>species stat + IV</i>. Starters get IV 5/5/5 so everybody starts equal; reward monsters get IVs drawn from the battle seed.</p>
+<p><b>What affects an encounter:</b> HP, attack, defence and elements (speed and gender are shown but do not change the battle). Every <i>owned</i> monster also has three individual values (IV, 0 to 10) for HP, attack and defence, and a gender; two copies of one species are separate entries with their own id. A monster's final stat is <i>species stat + IV</i>. The chosen starter gets IV 7/7/7 so everybody starts equal; reward monsters get IVs drawn from the battle seed.</p>
 
 <h2>3. Architecture</h2>
 <figure>
@@ -60,7 +60,7 @@
   <tr><th>Service</th><th>Responsibility</th><th>Technology</th><th>Owned data</th><th>Main endpoints</th></tr>
   <tr><td><b>Gateway</b></td><td>single entry, TLS, routing, blocks <code>/internal/*</code>, CORS for the frontend</td><td>nginx 1.31</td><td>none</td><td>all public paths, <code>/health</code></td></tr>
   <tr><td><b>Account</b></td><td>registration, login, JWT signing, logout, profile</td><td>Python 3.15, FastAPI, pg8000</td><td>players, scrypt hashes, failed attempts, logged-out token ids</td><td><code>POST /auth/register</code>, <code>/auth/token</code>, <code>/auth/login</code>, <code>/auth/logout</code>, <code>GET/PATCH /me</code></td></tr>
-  <tr><td><b>Monsters</b></td><td>catalogue, stats, images</td><td>same</td><td>15 monsters + PNG images</td><td><code>GET /monsters</code>, <code>/monsters/{id}</code>, <code>/monsters/{id}/image</code>; internal <code>/internal/monsters</code>, <code>/internal/starters</code></td></tr>
+  <tr><td><b>Monsters</b></td><td>catalogue, stats, images</td><td>same</td><td>27 monsters + PNG images</td><td><code>GET /monsters</code>, <code>/monsters/{id}</code>, <code>/monsters/{id}/image</code>; internal <code>/internal/monsters</code>, <code>/internal/starters</code></td></tr>
   <tr><td><b>Ownership</b></td><td>owned monsters, starters, teams and their rules, rewards</td><td>same</td><td>owned monsters (IV, gender, source), teams</td><td><code>GET /collection</code>, <code>/teams</code> (CRUD, <code>validate</code>, <code>activate</code>); internal team check, reward</td></tr>
   <tr><td><b>Encounter</b></td><td>list encounters, start runs, play the battle, ensure reward and history</td><td>same</td><td>runs: team snapshot, wild snapshot, seed, outcome, delivery state</td><td><code>GET /encounters</code>, <code>POST /encounters/{id}/runs</code>, <code>GET /runs/{id}</code>, <code>POST /runs/{id}/resolve</code>, <code>/abandon</code></td></tr>
   <tr><td><b>Historian</b></td><td>permanent record of finished runs</td><td>same</td><td>history entries (append only)</td><td><code>GET /history</code>, <code>/history/{run_id}</code>; internal <code>POST /internal/history</code></td></tr>
@@ -72,7 +72,7 @@
   <li><b>Encounter</b> needs facts it does not own, so it calls: <b>Ownership</b> for the team (is it the player's, is it valid, with each monster's IVs); <b>Monsters</b> for species stats and elements; and, after a run, <b>Ownership</b> (reward) and <b>Historian</b> (record). <b>Ownership</b> calls <b>Monsters</b> for the starter list and to check that a reward monster exists. Account calls nobody. There are no cycles (Encounter &rarr; Ownership &rarr; Monsters; Encounter &rarr; Historian, Monsters).</li>
   <li><b>Where results, rewards and history are updated:</b> only the backend, in the Encounter service. The client sends no outcome, reward or stats; a body on <code>resolve</code> is rejected (400). Encounter saves the result in one atomic database update, <i>then</i> delivers the reward and the history entry. Both calls are idempotent on <code>run_id</code> and are retried every 5 seconds (and on <code>GET /runs/{id}</code>) until they succeed. A crash or an outage never loses a finished run and never duplicates a reward.</li>
   <li><b>Historian kept separate</b> (decision 002): it is a different load (append-only, read-mostly) and trust level (no live game state), and it is not on the path of playing. The price is a distributed write; the idempotent, retried delivery above is how we pay it. The alternative, history inside Encounter, is described in the decision file.</li>
-  <li><b>Starters are granted lazily</b> by Ownership on the first <code>GET /collection</code> (one transaction with the <code>players</code> row, so exactly once even with two simultaneous requests), so registration does not depend on Ownership being up.</li>
+  <li><b>Players are registered lazily</b> by Ownership on the first <code>GET /collection</code> (one transaction with the <code>players</code> row, so exactly once even with two simultaneous requests), so registration does not depend on Ownership being up. A new player has no monsters until they choose one starter (<code>POST /collection/starter</code>, once).</li>
 </ul>
 <h3>Security boundaries and architectural smells</h3>
 <ul>
@@ -94,17 +94,17 @@
   <tr><td>US-25 saved game protected</td><td>no write path for collection or history; <code>/internal</code> blocked; durable delivery; <code>tools/backup.sh</code></td><td>all</td></tr>
   <tr><td>US-28, 29, 30 interface</td><td>the frontend</td><td>Frontend</td></tr>
 </table>
-<p><b>Not implemented:</b> green US-07, 08, 13, 22, 26, 27, 31, 32, 33, and criterion 3 of US-29 (the frontend always reloads a screen). <b>Interpretations:</b> all three starters are given (a choice of one is US-07); a team has 1 to 4 monsters, the same owned monster cannot appear twice but two different monsters of one species can; at most 3 saved teams, one active; a full collection (50) skips the reward but the win stands; a run not resolved in 10 minutes is <code>expired</code> (a failure, still recorded); US-25 criterion 3 is met by saving the result first and retrying the side effects, criterion 4 by the backup scripts.</p>
+<p><b>Not implemented:</b> green US-07, 08, 13, 22, 26, 27, 31, 32, 33, and criterion 3 of US-29 (the frontend always reloads a screen). <b>Interpretations:</b> a new player starts with no monsters and chooses one starter (US-06, US-07); a team has 1 to 4 monsters, the same owned monster cannot appear twice but two different monsters of one species can; at most 3 saved teams, one active; a full collection (50) skips the reward but the win stands; a run not resolved in 10 minutes is <code>expired</code> (a failure, still recorded); US-25 criterion 3 is met by saving the result first and retrying the side effects, criterion 4 by the backup scripts.</p>
 
 <h2>5. Game rules</h2>
 <p><b>Objective.</b> Collect monsters. Win encounters to catch the wild monster, build stronger teams, and keep a history of your battles. <b>Actions:</b> register and log in, browse the catalogue, view your monsters, build up to 3 teams of 1 to 4 monsters (one is active), start an encounter with a team, see the result, see your history.</p>
 <table>
   <tr><th>Rule</th><th>Value</th></tr>
   <tr><td>Password</td><td>8 to 128 characters, at least one digit and one special character; 5 wrong logins lock the username for 15 minutes; login valid for 1 hour</td></tr>
-  <tr><td>Getting monsters</td><td>3 starters (mon-001, 002, 003, IV 5/5/5) the first time; afterwards by winning encounters. Collection limit 50 (a full collection skips the reward).</td></tr>
+  <tr><td>Getting monsters</td><td>1 starter of the player's choice (mon-001, 002 or 003, IV 7/7/7), once; afterwards by winning encounters. Collection limit 50 (a full collection skips the reward).</td></tr>
   <tr><td>Valid team</td><td>1 to 4 monsters you own; the same owned monster only once; same species twice is fine; at most 3 teams</td></tr>
-  <tr><td>Encounters</td><td>7 encounters, difficulty easy 0.8, medium 1.2, hard 1.5, boss 1.8 (multiplies the wild monster's HP, attack, defence); the reward is the wild monster; one run at a time; 10 minutes to resolve</td></tr>
-  <tr><td>Elements</td><td>water beats fire, fire beats earth, earth beats water (x1.25 attacking, x0.80 defending); dark is neutral; with two elements the pair bonuses are averaged</td></tr>
+  <tr><td>Encounters</td><td>19 encounters, difficulty easy 0.8, medium 1.2, hard 1.5, boss 1.8, mega 2.0 (multiplies the wild monster's HP, attack, defence); the reward is the wild monster; one run at a time; 10 minutes to resolve</td></tr>
+  <tr><td>Elements</td><td>water beats fire; fire beats earth and ice; earth beats water and lightning; ice beats earth and fairy; lightning beats water and ice; fairy beats dark and lightning; dark beats nothing (x1.25 attacking, x0.80 defending); with two elements the pair bonuses are averaged</td></tr>
   <tr><td>Battle</td><td>battle HP = final HP x 3; your first monster starts and attacks first each round; a fainted monster is replaced by the next; damage = attack x element bonus x luck(0.85-1.15) x 100 / (100 + defence), at least 1; win by taking the wild monster to 0; lose if all your monsters faint or after 50 rounds; damage is not kept</td></tr>
   <tr><td>Luck</td><td>every random number comes from a 16 character seed saved with the run, so the same seed and team always give the same result</td></tr>
 </table>

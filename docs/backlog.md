@@ -14,17 +14,17 @@ Unit tests are in `services/<name>/tests`.
 | US-03 progress when I return | red | done | `GET /collection`, `/teams`, `/history` after a new login | account, ownership, encounter, historian | `integration` "Returning player" 48-51 |
 | US-04 name and avatar | green | done | `PATCH /me` | account | `account` 20-24 |
 | US-05 account data protected | yellow | done | tokens (RS256, 1 h), scrypt hashes, `GET /me`, `POST /auth/logout` | account (+ all, token check) | `account` 17-19, 25-27, `integration` 06-07, 54-55 |
-| US-06 starter monsters | red | done | first `GET /collection` grants mon-001..003 once | ownership, monsters | `integration` 08-09, `ownership` 01-02 |
-| US-07 choose my first monster | green | done | `GET/POST /collection/starter`; "first steps" card on the main menu | ownership, monsters | `ownership` 19-22; `services/ownership/tests/test_starter_choice.py` |
+| US-06 starter monsters | red | done | first `GET /collection` registers the player with an empty collection | ownership, monsters | `integration` 08, `ownership` 01-02 |
+| US-07 choose my first monster | green | done | `GET/POST /collection/starter`; "first steps" card on the main menu | ownership, monsters | `integration` 09, `ownership` 03-06; `services/ownership/tests/test_starter_choice.py` |
 | US-08 choose a faction | green | done | `GET/POST /me/faction`; badge on the main menu | account | `account` 36-40; `services/account/tests/test_faction.py` |
-| US-09 view my monsters | red | done | `GET /collection` | ownership | `ownership` 01-02, `integration` 08-09 |
+| US-09 view my monsters | red | done | `GET /collection` | ownership | `ownership` 01, 08, `integration` 08 |
 | US-10 browse the catalogue | red | done | `GET /monsters` | monsters | `monsters` 01-04, `integration` 10 |
 | US-11 monster details | red | done | `GET /monsters/{id}`, `/monsters/{id}/image` | monsters | `monsters` 05-09, `integration` 11 |
 | US-12 reward in my collection | red | done | `POST /runs/{id}/resolve` (reward added by Ownership, `collection_full` skips it) | encounter, ownership | `integration` 30, 33, `ownership internal` 04-07 |
-| US-13 customize monsters | green | done | `PATCH /collection/{owned_id}` (nickname only); rename on the monster details screen | ownership | `ownership` 23-27; `services/ownership/tests/test_nickname.py` |
-| US-14 create a team | red | done | `POST /teams`, `POST /teams/{id}/activate` | ownership | `ownership` 06-07, 14-15, `integration` 12-13 |
-| US-15 change or remove monsters | red | done | `PUT/DELETE /teams/{id}`; a run keeps its own snapshot | ownership, encounter | `ownership` 12-13, 17-18 |
-| US-16 check a team | red | done | `POST /teams/validate` | ownership | `ownership` 03-05 |
+| US-13 customize monsters | green | done | `PATCH /collection/{owned_id}` (nickname only); rename on the monster details screen | ownership | `ownership` 25-29; `services/ownership/tests/test_nickname.py` |
+| US-14 create a team | red | done | `POST /teams`, `POST /teams/{id}/activate` | ownership | `ownership` 12-13, 20-21, `integration` 12-13 |
+| US-15 change or remove monsters | red | done | `PUT/DELETE /teams/{id}`; a run keeps its own snapshot | ownership, encounter | `ownership` 18-19, 23-24 |
+| US-16 check a team | red | done | `POST /teams/validate` | ownership | `ownership` 09-11 |
 | US-17 view encounters | red | done | `GET /encounters`, `GET /encounters/{id}` | encounter | `integration` 14-16 |
 | US-18 start an encounter | red | done | `POST /encounters/{id}/runs` | encounter, ownership, monsters | `integration` 17-20 |
 | US-19 resolve by the rules | red | done | `POST /runs/{id}/resolve` (no body allowed) | encounter | `integration` 28-32 |
@@ -45,8 +45,8 @@ Unit tests are in `services/<name>/tests`.
 
 ## Interpretations we chose
 
-- **US-06:** all three starters (mon-001, 002, 003) are given, not a choice of one (a choice is US-07, green). Given on the first visit to the collection, so registration does not depend on Ownership being up.
-- **US-07:** US-06 already gives all three starters, so US-07 is an extra choice: once, the player picks ONE more starter, with IVs 7/7/7 instead of 5/5/5. A second choice is refused (409), a monster that is not a starter too (422). A full collection refuses it and the choice stays open.
+- **US-06:** a new player starts with 0 monsters; the first visit to the collection registers them (so registration does not depend on Ownership being up). Their first monster is the starter they choose (US-07).
+- **US-07:** once, the player picks ONE starter (mon-001, 002 or 003), with IVs 7/7/7; it is their only monster until they win an encounter. A second choice is refused (409), a monster that is not a starter too (422). A full collection refuses it and the choice stays open.
 - **US-08:** four factions (Ember Order, Tide Circle, Stone Guard, Dusk Pact, one per element), chosen once and stored in the account database. The game rules do not allow changing faction. A faction is the player's banner on the main menu; it has no effect in battles.
 - **US-13:** the allowed attribute is the nickname (1-20 letters, digits, spaces, ' or -). Every other attribute (IVs, species, gender) cannot be changed: such a request is refused (400) and nothing changes. Someone else's monster: 403.
 - **US-26:** friends are found by username. A request waits until the other player accepts or declines; if both ask each other, the second request accepts the first. Removing works from both sides and also cancels a request I sent.

@@ -1,0 +1,29 @@
+meta {
+  name: Update team with broken team
+  type: http
+  seq: 19
+}
+
+put {
+  url: {{baseUrl}}/teams/{{teamId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "name": "Bad",
+    "members": [
+      "00000000-0000-4000-8000-000000000001"
+    ]
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body.violations[0].rule: eq not_owned
+}

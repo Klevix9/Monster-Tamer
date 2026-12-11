@@ -16,6 +16,6 @@ auth:bearer {
 
 assert {
   res.status: eq 200
-  res.body.team.length: eq 3
+  res.body.team.length: eq 1
   res.body.outcome.seed: eq {{seed}}
 }

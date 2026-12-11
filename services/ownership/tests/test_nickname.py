@@ -10,6 +10,7 @@ def auth(player):
 
 
 def first_monster(client, player):
+    client.post("/collection/starter", json={"monster_id": "mon-001"}, headers=auth(player))
     return client.get("/collection", headers=auth(player)).json()[0]
 
 

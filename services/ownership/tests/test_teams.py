@@ -10,9 +10,10 @@ def auth(player):
 
 
 def new_player(client, repo):
-    # a player with the 3 starters, returns (player, list of owned ids)
+    # a player who owns the 3 starter species, returns (player, list of owned ids)
     player = uuid.uuid4()
     client.get("/collection", headers=auth(player))
+    repo.add_starters(player)
     return player, [m.owned_id for m in repo.collection(player)]
 
 

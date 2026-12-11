@@ -120,16 +120,20 @@ class InMemoryRepo:
         return "ok"
 
     # add a monster directly, for test setup
-    def add(self, player_id, monster_id, source="encounter"):
+    def add(self, player_id, monster_id, source="encounter", ivs=(1, 2, 3)):
         self.players.add(player_id)
         owned_id = uuid.uuid4()
         self.owned.setdefault(player_id, []).append(
             OwnedMonster(
                 owned_id=owned_id, monster_id=monster_id, source=source,
-                iv_hp=1, iv_attack=2, iv_defence=3, gender="female", obtained_at=self._now(),
+                iv_hp=ivs[0], iv_attack=ivs[1], iv_defence=ivs[2], gender="female", obtained_at=self._now(),
             )
         )
         return owned_id
+
+    # test setup: a player who owns the three starter species (IVs 5/5/5), so teams can be built
+    def add_starters(self, player_id):
+        return [self.add(player_id, m, "starter", (5, 5, 5)) for m in STARTERS]
 
 
 class FakeMonsters:

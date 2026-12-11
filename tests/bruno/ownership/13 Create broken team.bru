@@ -1,0 +1,27 @@
+meta {
+  name: Create broken team
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/teams
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "name": "Too small",
+    "members": []
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body.violations[0].rule: eq team_size
+}

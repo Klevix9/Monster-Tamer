@@ -25,7 +25,7 @@ from .repository import (
     init_schema,
 )
 from .rules import MAX_COLLECTION, MAX_TEAMS, Violation, check_team
-from .starters import PARTNER_IV, StarterSource, ensure_starters, new_starter
+from .starters import StarterSource, ensure_starters, new_starter
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("ownership")
@@ -204,15 +204,6 @@ def _my_team(repo: OwnershipRepository, team_id: uuid.UUID, player: uuid.UUID) -
     return team
 
 
-def _grant(repo: OwnershipRepository, monsters: StarterSource, player_id: uuid.UUID) -> bool:
-    try:
-        return ensure_starters(repo, monsters, player_id)
-    except MonstersUnavailable as exc:
-        # nothing was saved, so the player can just try again
-        log.warning("Could not get starters from Monsters: %s", exc)
-        raise ApiError(503, "service_unavailable", "Please try again in a moment.") from exc
-
-
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok"}
@@ -220,8 +211,8 @@ def health() -> dict:
 
 @app.get("/collection", response_model=list[OwnedMonsterOut])
 def get_collection(player: Player, repo: Repo, monsters: Monsters) -> list[OwnedMonsterOut]:
-    # first visit: give the starters, then return the collection
-    _grant(repo, monsters, player)
+    # first visit: register the player (no monsters until they choose a starter)
+    ensure_starters(repo, player)
     return [_out(m) for m in repo.collection(player)]
 
 
@@ -236,17 +227,17 @@ def _starter_ids(monsters: StarterSource) -> list[str]:
 @app.get("/collection/starter", response_model=StarterChoiceOut)
 def starter_choice(player: Player, repo: Repo, monsters: Monsters) -> StarterChoiceOut:
     """US-07: which starter the player may choose (once), and the one chosen."""
-    _grant(repo, monsters, player)
+    ensure_starters(repo, player)
     return StarterChoiceOut(chosen=repo.chosen_starter(player), options=_starter_ids(monsters))
 
 
 @app.post("/collection/starter", response_model=OwnedMonsterOut, status_code=201)
 def choose_starter(body: StarterChoiceInput, player: Player, repo: Repo, monsters: Monsters) -> OwnedMonsterOut:
-    """US-07: one extra starter of the player's choice, with better IVs. Only once."""
-    _grant(repo, monsters, player)
+    """US-07: the player's first monster, one of the starters. Only once."""
+    ensure_starters(repo, player)
     if body.monster_id not in _starter_ids(monsters):
         raise ApiError(422, "not_a_starter", "You can only choose one of the starter monsters.")
-    partner = new_starter(body.monster_id, PARTNER_IV)
+    partner = new_starter(body.monster_id)
     result = repo.choose_starter(player, partner, MAX_COLLECTION)
     if result == "already":
         raise ApiError(409, "starter_already_chosen", "You have already chosen your starter.")
@@ -358,13 +349,11 @@ def _team_check(repo: OwnershipRepository, player_id: uuid.UUID, team: Team) -> 
     response_model=list[OwnedMonsterOut],
     responses={201: {"description": "Starters granted now"}},
 )
-def internal_grant_starters(
-    player_id: PlayerIdPath, repo: Repo, monsters: Monsters, response: Response
-) -> list[OwnedMonsterOut]:
+def internal_grant_starters(player_id: PlayerIdPath, repo: Repo, response: Response) -> list[OwnedMonsterOut]:
     # account can call this after registration (optional)
     # 201 the first time, 200 after that
     # TODO: check a service token here
-    granted_now = _grant(repo, monsters, player_id)
+    granted_now = ensure_starters(repo, player_id)
     response.status_code = 201 if granted_now else 200
     return [_out(m) for m in repo.collection(player_id) if m.source == "starter"]
 
@@ -382,7 +371,7 @@ def internal_reward(
     # TODO: check a service token here
     existing = repo.reward_for_run(body.run_id)
     if existing is None:
-        _grant(repo, monsters, player_id)
+        ensure_starters(repo, player_id)
         if len(repo.collection(player_id)) >= MAX_COLLECTION:
             # US-12: a full collection gets no reward (the encounter result stays a success)
             raise ApiError(409, "collection_full", f"The collection is full ({MAX_COLLECTION} monsters).")

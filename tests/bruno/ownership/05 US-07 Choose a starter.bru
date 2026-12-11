@@ -1,0 +1,27 @@
+meta {
+  name: US-07 Choose a starter
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/collection/starter
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "monster_id": "mon-002"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.monster_id: eq mon-002
+  res.body.ivs.hp: eq 7
+}

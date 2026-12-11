@@ -4,7 +4,7 @@ Two kinds of simulated players:
 
 * Browser  (weight 3): read-heavy. Logs in and browses the monster catalogue and the
   encounter list. The Monsters service reads from its database on every request.
-* Tamer    (weight 1): the whole game loop. Registers, logs in, takes the starters,
+* Tamer    (weight 1): the whole game loop. Registers, logs in, chooses a starter,
   builds a team, then repeats start encounter -> resolve -> look at history.
   This is the write path: Encounter, Ownership (reward), Historian, three databases.
 
@@ -24,6 +24,7 @@ from locust import HttpUser, between, task
 CA_FILE = os.environ.get("CA_FILE", str(Path(__file__).resolve().parents[2] / "certs" / "out" / "ca.crt"))
 PASSWORD = "Pikachu@12"
 ENCOUNTERS = ["pebble-path", "river-ambush", "ember-cave"]  # easy and medium ones
+STARTERS = ["mon-001", "mon-002", "mon-003"]
 _counter = itertools.count(1)
 
 
@@ -85,11 +86,13 @@ class Tamer(Player):
 
     def on_start(self) -> None:
         super().on_start()
-        with self.client.get("/collection", name="GET /collection", catch_response=True) as r:
-            if r.status_code != 200 or len(r.json()) < 1:
-                r.failure("no starters")
+        # a new player has no monsters until they choose a starter
+        with self.client.post("/collection/starter", json={"monster_id": random.choice(STARTERS)},
+                              name="POST /collection/starter", catch_response=True) as r:
+            if r.status_code != 201:
+                r.failure(f"choose starter answered {r.status_code}")
                 return
-            members = [m["owned_id"] for m in r.json()]
+            members = [r.json()["owned_id"]]
         with self.client.post("/teams", json={"name": "Load team", "members": members},
                               name="POST /teams", catch_response=True) as r:
             if r.status_code == 201:

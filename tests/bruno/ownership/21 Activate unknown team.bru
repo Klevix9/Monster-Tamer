@@ -1,0 +1,19 @@
+meta {
+  name: Activate unknown team
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{baseUrl}}/teams/00000000-0000-4000-8000-000000000000/activate
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 404
+}

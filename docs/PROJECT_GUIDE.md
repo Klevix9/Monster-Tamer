@@ -53,7 +53,7 @@ Key decisions and reasons:
 | Python 3.15 + FastAPI + pg8000 (pure Python driver) | no system libraries in images, fewer CVEs; TLS via `ssl.SSLContext` |
 | TLS everywhere with our own CA, services verify names | requirement; `certs/generate-certs.sh` |
 | OAuth2 password grant + RS256 JWT, distributed validation | only Account can sign; others verify with a public key, no per-request call; cost: logout visible only to Account |
-| Starters granted lazily on first `GET /collection` | exactly once (one transaction), registration independent of Ownership |
+| Player registered lazily on first `GET /collection` (empty collection), one starter chosen once | exactly once (one transaction), registration independent of Ownership |
 | Server plays the battle from a stored 16-char seed | client cannot cheat; results are recomputable and testable |
 | Result saved atomically first; reward and history delivered after, idempotent on `run_id`, retried every 5 s | no lost or duplicated rewards even with outages (US-25) |
 | One active run per player via partial unique index | correct under concurrent requests |
@@ -69,16 +69,16 @@ username `[A-Za-z0-9_]{3,20}`, password 8-128 with digit + special; 409 taken, c
 (form, RFC 6749 errors `invalid_grant`, `unsupported_grant_type`, 429 + `Retry-After`), `POST /auth/login` (JSON, 401),
 `POST /auth/logout` (204, deny-list), `GET/PATCH /me`. scrypt N=2^14,r=8,p=1 with a dummy hash for unknown users.
 
-**monsters**: seeds 15 monsters + PNGs (BYTEA) at startup (validated allow-lists), serves `/monsters`, `/monsters/{id}`,
+**monsters**: seeds 27 monsters + PNGs (BYTEA) at startup (validated allow-lists), serves `/monsters`, `/monsters/{id}`,
 `/image`; internal `/internal/monsters?ids=` (max 20, order kept, duplicates allowed) and `/internal/starters`.
 
 **ownership**: tables players, owned_monsters (IVs 0-10, gender, source, run_id unique), teams, team_members.
-`GET /collection` grants starters once (mon-001/002/003, IV 5/5/5); `/teams` CRUD + `validate` + `activate`
+`GET /collection` registers a new player with no monsters; `POST /collection/starter` gives one chosen starter once (IV 7/7/7); `/teams` CRUD + `validate` + `activate`
 (1-4 members, owned, no owned monster twice, max 3 teams, first team active, deleting the active one promotes the
 oldest); internal team check (now returns IVs and gender), internal starters, internal reward (idempotent on
 `run_id`, 409 `collection_full` at 50 monsters, 409 `run_already_rewarded`).
 
-**encounter**: static catalogue of 7 encounters (`catalogue.py`; difficulty easy 0.8, medium 1.2, hard 1.5, boss 1.8;
+**encounter**: static catalogue of 19 encounters (`catalogue.py`; difficulty easy 0.8, medium 1.2, hard 1.5, boss 1.8, mega 2.0;
 reward = wild monster). `battle.py` is pure and implements `docs/EncounterRules.md` exactly (tests reproduce its worked
 example: seed `a1b2c3d4e5f60718` wins in round 9, reward IVs 0/10/1 female; seed `0123456789abcdef` loses with 17 HP
 left). Table `runs` (team and wild snapshots as JSONB, status, outcome, reward, `reward_state`, `history_state`).
@@ -98,7 +98,7 @@ gateway allows that origin via CORS).
 
 ## 5. Game flow (what the integration test plays)
 
-register -> login -> `GET /collection` (3 starters) -> `POST /teams` -> `POST /encounters/{id}/runs` ->
+register -> login -> `POST /collection/starter` (1 starter) -> `POST /teams` -> `POST /encounters/{id}/runs` ->
 `POST /runs/{id}/resolve` -> `GET /collection` (+1 monster on a win) -> `GET /history` -> `GET /history/{id}`;
 second player gets 403 on all of it; returning player after a new login sees collection, team, history.
 
