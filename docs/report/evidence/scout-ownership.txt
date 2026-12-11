@@ -1,0 +1,5 @@
+Image: mt-backend-final-ownership:latest
+Filter: --only-fixed --only-severity critical,high
+v Indexed 166 packages
+v No vulnerable package detected
+v Report written to tmp/backend-merge/scan-ownership.sarif

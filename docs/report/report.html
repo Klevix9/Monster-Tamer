@@ -1,253 +1,200 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>Monster Tamers - Final report</title>
+<html lang="en"><head><meta charset="utf-8"><title>Monster Tamers - Final project report</title>
 <style>
-  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
-  body { font-family: "DejaVu Sans", "Segoe UI", Arial, sans-serif; font-size: 9.6pt; line-height: 1.38; color: #1b2330; }
-  h1 { font-size: 21pt; margin: 0 0 2mm 0; color: #14304f; }
-  h2 { font-size: 14pt; color: #14304f; border-bottom: 1.5px solid #3b6aa0; padding-bottom: 1mm; margin: 7mm 0 2.5mm 0; page-break-after: avoid; }
-  h3 { font-size: 10.6pt; margin: 4mm 0 1.2mm 0; color: #1e3a5f; page-break-after: avoid; }
-  p { margin: 1.4mm 0; }
-  ul { margin: 1mm 0 1mm 4.5mm; padding-left: 2mm; } li { margin: 0.6mm 0; }
-  table { border-collapse: collapse; width: 100%; margin: 2mm 0; font-size: 8.6pt; page-break-inside: auto; }
-  th, td { border: 1px solid #b7c3d4; padding: 1.1mm 1.8mm; text-align: left; vertical-align: top; }
-  th { background: #e6edf6; } tr { page-break-inside: avoid; }
-  code { font-family: "DejaVu Sans Mono", Consolas, monospace; font-size: 8.3pt; background: #f1f4f8; padding: 0 0.8mm; border-radius: 2px; }
-  pre { font-family: "DejaVu Sans Mono", Consolas, monospace; font-size: 7.8pt; background: #f1f4f8; border: 1px solid #d5dde8; padding: 2mm; margin: 2mm 0; white-space: pre-wrap; page-break-inside: avoid; }
-  .cover { margin-top: 22mm; } .sub { color: #5a6b80; font-size: 11pt; }
-  .note { background: #fff6e0; border-left: 3px solid #d9a100; padding: 1.5mm 3mm; margin: 2mm 0; page-break-inside: avoid; }
-  .ok { color: #166534; font-weight: 600; } .no { color: #9a3412; font-weight: 600; }
-  figure { margin: 2mm 0; text-align: center; page-break-inside: avoid; } figcaption { font-size: 8.2pt; color: #4a5a70; text-align: left; margin-top: 1mm; }
-  img.wide { width: 100%; } .grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 1.5mm; margin: 2mm 0; } .grid img { width: 100%; border: 1px solid #c9d3e0; }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
-  .pb { page-break-before: always; }
-</style>
-</head>
-<body>
+@page{size:A4;margin:16mm 14mm}*{box-sizing:border-box}body{margin:0;color:#243347;font:9.5pt/1.35 Arial,sans-serif}h1{font-size:27pt;line-height:1.12;color:#173b59;margin:0 0 3mm}h2{font-size:15pt;line-height:1.2;color:#173b59;border-bottom:1px solid #819caf;margin:5mm 0 3mm;padding-bottom:1.6mm;break-after:avoid}h3{font-size:10.3pt;color:#234e6b;margin:3mm 0 1.2mm;break-after:avoid}p{margin:1.5mm 0}ul,ol{margin:1.5mm 0;padding-left:5mm}li{margin:1mm 0}table{width:100%;border-collapse:collapse;font-size:8.1pt;line-height:1.3;margin:2.5mm 0}th,td{border:1px solid #bdcbd5;padding:1.4mm 1.7mm;text-align:left;vertical-align:top}th{background:#e8eff4;color:#173b59}tr,figure,pre{break-inside:avoid}thead{display:table-header-group}code{font:8pt Consolas,monospace;overflow-wrap:anywhere}pre{white-space:pre-wrap;background:#f0f4f7;border-left:3px solid #809eb3;padding:2.5mm;font:8.2pt/1.4 Consolas,monospace;margin:2mm 0}figure{margin:2.5mm 0}figcaption,.small{font-size:7.7pt;color:#516779}a{color:#245e86;text-decoration:none}.sheet{break-before:page}.sheet:first-child{break-before:auto}.sheet>h2:first-child{margin-top:0}.subtitle{font-size:10.4pt;color:#526c80}.kicker{font-size:8pt;text-transform:uppercase;letter-spacing:1px;color:#57768b;margin-bottom:3mm}.grid{display:grid;grid-template-columns:repeat(9,1fr);gap:2mm 1.3mm;margin:3mm 0}.grid div{text-align:center}.grid img{height:15.5mm;max-width:100%;object-fit:contain;display:block;margin:auto}.grid small{font-size:6.4pt;color:#526778}.wide{width:100%;display:block}.trace{font-size:7.45pt;line-height:1.24}.trace td,.trace th{padding:1.2mm 1.3mm}.trace td:first-child{white-space:nowrap}.callout{background:#eef4f7;border-left:3px solid #6f94ad;padding:2mm 3mm;margin:2.5mm 0}.flow{display:flex;align-items:center;gap:2mm;margin:3mm 0}.flow b{background:#e8eff4;border:1px solid #b2c4d2;padding:2mm;text-align:center;flex:1;font-size:8pt}.flow span{color:#63869f}.cols{display:grid;grid-template-columns:1fr 1fr;gap:5mm}.compact{font-size:8pt}#section-12 p{margin:2.3mm 0}#section-12 li{margin:2mm 0}
+</style></head><body>
 
-<div class="cover">
-  <h1>Monster Tamers</h1>
-  <div class="sub">Final report · Advanced Software Engineering (Lab) 2026/27 · University of Pisa</div>
-  <p style="margin-top:6mm">A monster collecting game: register, choose one starter monster, build a team of up to four, send it into encounters that the server plays and decides, win the wild monster, keep your progress and history. The backend is five microservices behind an HTTPS API gateway (<code>docker compose up</code>); the frontend is a separate container.</p>
-  <p>Repository: <code>github.com/Klevix9/Monster-Tamer</code> (branch <code>main</code>). Operational commands, versions and troubleshooting are in the README; test assets in <code>tests/</code>.</p>
-</div>
-
+<section class="sheet">
+<div class="kicker">University of Pisa · Advanced Software Engineering (Lab) 2026/27</div>
+<h1>Monster Tamers</h1><p class="subtitle">Final project report · Group “Unnamed” · 11 December 2026</p>
+<p>Monster Tamers is a monster-collecting game. A player chooses one starter, builds a team of up to four, fights wild monsters and keeps the defeated species as a reward. Friends can also challenge each other. Five FastAPI microservices run behind one HTTPS gateway; a separate container serves the frontend. The README contains the commands to run, test, reset and troubleshoot the project.</p>
+<p class="small">Repository: <a href="https://github.com/Klevix9/Monster-Tamer">github.com/Klevix9/Monster-Tamer</a> · Software revision: <code>5bb7acc</code> on <code>main</code>. Sections 7 and 10 identify the validation evidence and its scope.</p>
+<div class="flow"><b>Choose a starter</b><span>→</span><b>Build a team</b><span>→</span><b>Play an encounter</b><span>→</span><b>Reward and saved history</b></div>
 <h2>1. Group and members</h2>
-<table>
-  <tr><th>Name</th><th>Email</th><th>Main contributions</th></tr>
-  <tr><td>Klevi Xhani</td><td>k.xhani1@studenti.unipi.it</td><td>Architecture and API design (OpenAPI), game rules, account, encounter and historian services, CI, project coordination</td></tr>
-  <tr><td>Laiba Tanveer</td><td>l.tanveer@studenti.unipi.it</td><td>Monsters and ownership services, JWT checking, Bruno component tests, encounter rules</td></tr>
-  <tr><td>Giacomo Fagiuoli</td><td>g.fagiuoli@studenti.unipi.it</td><td>Frontend (screens, navigation, screen-to-endpoint mapping), documentation</td></tr>
-</table>
-<p>Group name: Unnamed. Every member is expected to explain the whole project; the table shows who led what.</p>
-
+<table><thead><tr><th>Member</th><th>Email</th><th>Main area of responsibility</th></tr></thead><tbody>
+<tr><td>Klevi Xhani</td><td>k.xhani1@studenti.unipi.it</td><td>Backend functionality and shared infrastructure</td></tr>
+<tr><td>Laiba Tanveer</td><td>l.tanveer@studenti.unipi.it</td><td>In-game content, report and miscellaneous project work</td></tr>
+<tr><td>Giacomo Fagiuoli</td><td>g.fagiuoli@studenti.unipi.it</td><td>Frontend screens, navigation and API presentation</td></tr>
+</tbody></table><p>These are the members’ main areas, rather than exclusive authorship of individual files. Every member is responsible for understanding the whole project.</p>
 <h2>2. Monsters overview</h2>
-<p>The catalogue has 27 monsters (<code>seed/monsters.json</code>, images in <code>seed/images</code>), stored in the Monsters database at startup. Each has: <b>HP, attack, defence, speed</b>, 1 or 2 <b>elements</b> (fire, water, earth, dark, fairy, ice, lightning), a <b>rarity</b> (common, rare, epic, legendary) and an image. Three common monsters are <i>starters</i>: Flameling (fire), Aquaris (water), Stonehorn (earth); a new player chooses one of them. The three legendary monsters are the mega bosses of the end game.</p>
-<div class="grid">
-  <img src="img/mon-001.jpg"><img src="img/mon-002.jpg"><img src="img/mon-003.jpg"><img src="img/mon-004.jpg"><img src="img/mon-005.jpg"><img src="img/mon-006.jpg"><img src="img/mon-007.jpg"><img src="img/mon-008.jpg">
-  <img src="img/mon-009.jpg"><img src="img/mon-010.jpg"><img src="img/mon-011.jpg"><img src="img/mon-012.jpg"><img src="img/mon-013.jpg"><img src="img/mon-014.jpg"><img src="img/mon-015.jpg">
-</div>
-<p><b>What affects an encounter:</b> HP, attack, defence and elements (speed and gender are shown but do not change the battle). Every <i>owned</i> monster also has three individual values (IV, 0 to 10) for HP, attack and defence, and a gender; two copies of one species are separate entries with their own id. A monster's final stat is <i>species stat + IV</i>. The chosen starter gets IV 7/7/7 so everybody starts equal; reward monsters get IVs drawn from the battle seed.</p>
+<p>The catalogue contains <b>27 species</b>, with images, HP, attack, defence, speed, one or two elements, and a rarity. Elements are fire, water, earth, dark, fairy, ice and lightning; rarities are common, rare, epic and legendary. The three legendary species are end-game mega bosses.</p>
+<div class="grid"><div><img src="img/mon-001.jpg" alt="Flameling"><small>Flameling</small></div><div><img src="img/mon-002.jpg" alt="Aquaris"><small>Aquaris</small></div><div><img src="img/mon-003.jpg" alt="Stonehorn"><small>Stonehorn</small></div><div><img src="img/mon-004.jpg" alt="Emberpup"><small>Emberpup</small></div><div><img src="img/mon-005.jpg" alt="Bubbleback"><small>Bubbleback</small></div><div><img src="img/mon-006.jpg" alt="Pebblit"><small>Pebblit</small></div><div><img src="img/mon-007.jpg" alt="Shadowling"><small>Shadowling</small></div><div><img src="img/mon-008.jpg" alt="Blazewing"><small>Blazewing</small></div><div><img src="img/mon-009.jpg" alt="Tidecaller"><small>Tidecaller</small></div><div><img src="img/mon-010.jpg" alt="Mossback"><small>Mossback</small></div><div><img src="img/mon-011.jpg" alt="Duskfang"><small>Duskfang</small></div><div><img src="img/mon-012.jpg" alt="Infernox"><small>Infernox</small></div><div><img src="img/mon-013.jpg" alt="Leviathor"><small>Leviathor</small></div><div><img src="img/mon-014.jpg" alt="Voidreaper"><small>Voidreaper</small></div><div><img src="img/mon-015.jpg" alt="Terrawyrm"><small>Terrawyrm</small></div><div><img src="img/mon-016.jpg" alt="Pixibell"><small>Pixibell</small></div><div><img src="img/mon-017.jpg" alt="Glimmerwing"><small>Glimmerwing</small></div><div><img src="img/mon-018.jpg" alt="Sylvaria"><small>Sylvaria</small></div><div><img src="img/mon-019.jpg" alt="Frostling"><small>Frostling</small></div><div><img src="img/mon-020.jpg" alt="Snowmane"><small>Snowmane</small></div><div><img src="img/mon-021.jpg" alt="Glacivern"><small>Glacivern</small></div><div><img src="img/mon-022.jpg" alt="Sparkit"><small>Sparkit</small></div><div><img src="img/mon-023.jpg" alt="Stormhound"><small>Stormhound</small></div><div><img src="img/mon-024.jpg" alt="Thundris"><small>Thundris</small></div><div><img src="img/mon-025.jpg" alt="Seraphae"><small>Seraphae</small></div><div><img src="img/mon-026.jpg" alt="Glaciarch"><small>Glaciarch</small></div><div><img src="img/mon-027.jpg" alt="Voltaryx"><small>Voltaryx</small></div></div>
+<p>Each owned monster is a distinct copy with its own ID, three IVs (0–10), gender and optional nickname. Final HP, attack and defence are species stats plus IVs. Speed and gender are displayed but do not decide battle order or damage. Four moves per species are defined by Encounter, which owns the battle rules.</p>
+<p><b>Starter rule:</b> a new collection is empty. The player chooses Flameling, Aquaris or Stonehorn once, with IVs 7/7/7. This is the player’s first monster; it is not an extra monster added to three automatic starters. Later monsters come from encounter rewards.</p>
+<p class="small">Catalogue and original art: <code>seed/monsters.json</code>, <code>seed/images/</code>. The small JPEGs in <code>docs/report/img/</code> are report illustrations.</p>
+</section>
 
-<h2>3. Architecture</h2>
-<figure>
-  <img class="wide" src="../architecture.png">
-  <figcaption>Figure 1. Frontend, gateway, five microservices and their databases. Black arrows: public routes through the gateway. Red arrows: internal calls (<code>/internal/*</code>, caller to callee; the gateway answers 404 to them). Not drawn, to keep it readable: every service except Account verifies the player's JWT with Account's public key; every call, including those to databases, uses TLS with certificates from our own CA.</figcaption>
-</figure>
-<table>
-  <tr><th>Service</th><th>Responsibility</th><th>Technology</th><th>Owned data</th><th>Main endpoints</th></tr>
-  <tr><td><b>Gateway</b></td><td>single entry, TLS, routing, blocks <code>/internal/*</code>, CORS for the frontend</td><td>nginx 1.31</td><td>none</td><td>all public paths, <code>/health</code></td></tr>
-  <tr><td><b>Account</b></td><td>registration, login, JWT signing, logout, profile</td><td>Python 3.15, FastAPI, pg8000</td><td>players, scrypt hashes, failed attempts, logged-out token ids</td><td><code>POST /auth/register</code>, <code>/auth/token</code>, <code>/auth/login</code>, <code>/auth/logout</code>, <code>GET/PATCH /me</code></td></tr>
-  <tr><td><b>Monsters</b></td><td>catalogue, stats, images</td><td>same</td><td>27 monsters + PNG images</td><td><code>GET /monsters</code>, <code>/monsters/{id}</code>, <code>/monsters/{id}/image</code>; internal <code>/internal/monsters</code>, <code>/internal/starters</code></td></tr>
-  <tr><td><b>Ownership</b></td><td>owned monsters, starters, teams and their rules, rewards</td><td>same</td><td>owned monsters (IV, gender, source), teams</td><td><code>GET /collection</code>, <code>/teams</code> (CRUD, <code>validate</code>, <code>activate</code>); internal team check, reward</td></tr>
-  <tr><td><b>Encounter</b></td><td>list encounters, start runs, play the battle, ensure reward and history</td><td>same</td><td>runs: team snapshot, wild snapshot, seed, outcome, delivery state</td><td><code>GET /encounters</code>, <code>POST /encounters/{id}/runs</code>, <code>GET /runs/{id}</code>, <code>POST /runs/{id}/resolve</code>, <code>/abandon</code></td></tr>
-  <tr><td><b>Historian</b></td><td>permanent record of finished runs</td><td>same</td><td>history entries (append only)</td><td><code>GET /history</code>, <code>/history/{run_id}</code>; internal <code>POST /internal/history</code></td></tr>
-  <tr><td><b>Frontend</b></td><td>screens only, no game logic</td><td>HTML/JS modules, nginx-unprivileged</td><td>token in <code>sessionStorage</code></td><td>calls the gateway at <code>https://localhost:8443</code></td></tr>
-</table>
-<h3>How responsibilities and data are split, and why services call each other</h3>
-<ul>
-  <li><b>One database per service</b>, each on a private Docker network that only its service joins: no shared persistence, and a stolen service cannot read another service's tables.</li>
-  <li><b>Encounter</b> needs facts it does not own, so it calls: <b>Ownership</b> for the team (is it the player's, is it valid, with each monster's IVs); <b>Monsters</b> for species stats and elements; and, after a run, <b>Ownership</b> (reward) and <b>Historian</b> (record). <b>Ownership</b> calls <b>Monsters</b> for the starter list and to check that a reward monster exists. Account calls nobody. There are no cycles (Encounter &rarr; Ownership &rarr; Monsters; Encounter &rarr; Historian, Monsters).</li>
-  <li><b>Where results, rewards and history are updated:</b> only the backend, in the Encounter service. The client sends no outcome, reward or stats; a body on <code>resolve</code> is rejected (400). Encounter saves the result in one atomic database update, <i>then</i> delivers the reward and the history entry. Both calls are idempotent on <code>run_id</code> and are retried every 5 seconds (and on <code>GET /runs/{id}</code>) until they succeed. A crash or an outage never loses a finished run and never duplicates a reward.</li>
-  <li><b>Historian kept separate</b> (decision 002): it is a different load (append-only, read-mostly) and trust level (no live game state), and it is not on the path of playing. The price is a distributed write; the idempotent, retried delivery above is how we pay it. The alternative, history inside Encounter, is described in the decision file.</li>
-  <li><b>Players are registered lazily</b> by Ownership on the first <code>GET /collection</code> (one transaction with the <code>players</code> row, so exactly once even with two simultaneous requests), so registration does not depend on Ownership being up. A new player has no monsters until they choose one starter (<code>POST /collection/starter</code>, once).</li>
-</ul>
-<h3>Security boundaries and architectural smells</h3>
-<ul>
-  <li>Boundaries: browser &#x2194; gateway (TLS, only public paths); gateway &#x2194; services (TLS, <code>/internal</code> blocked); service &#x2194; service (TLS); service &#x2194; own database (TLS, SCRAM, private network). Containers run as non-root.</li>
-  <li>Smells avoided: no shared database (own store per service); no cyclic dependencies; one gateway (no direct client-to-service calls); no hard-coded endpoints (service URLs, keys and passwords come from environment and Docker secrets); timeouts (3 s) on every inter-service call; each service has its own health check. We accept the permitted <i>endpoint-based interaction</i> (REST calls with fixed paths between services). Token checking code is copied into the services instead of a shared library, to avoid a shared-library coupling (the files are identical and covered by the same tests).</li>
-</ul>
+<section class="sheet">
+<h2>3. Architecture and design choices</h2>
+<figure><img class="wide" src="img/architecture.svg" alt="Frontend outside the backend network, HTTPS gateway, five services and private databases; internal service calls"><figcaption>Figure 1. Red arrows show internal calls, from caller to receiver. The gateway forwards all public API paths; repeated gateway-to-service arrows are omitted. Each database has a separate private network. Server certificates are verified on backend connections; internal callers do not present a service identity.</figcaption></figure>
+<table><thead><tr><th>Component</th><th>Owned data and responsibility</th><th>Main public paths</th></tr></thead><tbody>
+<tr><td>Account :5000</td><td>Players, password hashes, lockouts, revoked tokens, profile, faction and friendships</td><td><code>/auth/*</code>, <code>/me</code>, <code>/me/faction</code>, <code>/me/friends</code></td></tr>
+<tr><td>Ownership :5001</td><td>Owned monsters, chosen starter, teams and rewards</td><td><code>/collection</code>, <code>/collection/starter</code>, <code>/teams</code></td></tr>
+<tr><td>Monsters :5002</td><td>Catalogue, species stats and PNG images</td><td><code>/monsters</code>, <code>/monsters/{id}</code>, <code>/monsters/{id}/image</code></td></tr>
+<tr><td>Encounter :5003</td><td>Runs, team snapshots, seeds, turns, outcomes, pending deliveries and challenges</td><td><code>/encounters</code>, <code>/runs/*</code>, <code>/challenges</code></td></tr>
+<tr><td>Historian :5004</td><td>Append-only finished encounter records</td><td><code>/history</code>, <code>/history/{run_id}</code></td></tr>
+<tr><td>Gateway :8443</td><td>NGINX HTTPS routing, CORS, body limits and internal-path blocking; no game data</td><td>All public paths; <code>/internal/*</code> returns 404</td></tr>
+<tr><td>Frontend :5173</td><td>Static HTML/JavaScript served by NGINX, outside the backend Compose network</td><td>Browser calls <code>https://localhost:8443</code> only</td></tr>
+</tbody></table>
+<h3>Why these boundaries and technologies</h3>
+<p>All five services use <b>Python 3.15.2, FastAPI and pg8000</b>. Typed request models provide consistent input checks. PostgreSQL transactions and unique keys enforce atomic changes and prevent duplicate rewards. NGINX provides one routing and TLS entry point. Containers run as non-root; dependencies are pinned.</p>
+<p>We split the fixed catalogue from changing collections, live battles from permanent history, and credentials from game data. Each service owns its database and schema. Historian is separate because its append-only records have different access rules from live runs; the cost is a distributed write, handled by idempotent retry (<code>docs/decisions/002-historian.md</code>).</p>
+<p>Encounter calls Ownership for teams/rewards, Monsters for species stats, Historian for finished records, and Account for friendship checks. Ownership calls Monsters for starter options and species existence. Other services call nobody: there is no cycle or shared database. Configurable service URLs, three-second timeouts and health checks reduce coupling. Fixed REST paths are the accepted endpoint-based interaction.</p>
+<p>Monsters validates and upserts the seed at startup; images live in its database. Local JWT checks keep Account off the critical path, at the cost of delayed logout. The gateway refreshes Docker DNS after dependency address changes.</p>
+</section>
 
-<h2 class="pb">4. User stories</h2>
-<p>All mandatory (red and yellow) stories are implemented. The full backlog with acceptance criteria and dependencies is <code>docs/Project_Backlog_with_criteria.xlsx</code>; <code>docs/backlog.md</code> maps every story to endpoints, services and Bruno tests. Compact view:</p>
-<table>
-  <tr><th>Stories</th><th>Endpoints</th><th>Services</th></tr>
-  <tr><td>US-01 register, US-02 log in, US-05 protection, US-03 progress</td><td><code>/auth/register</code>, <code>/auth/token</code>, <code>/auth/login</code>, <code>/auth/logout</code>, <code>/me</code></td><td>Account (+ token check everywhere)</td></tr>
-  <tr><td>US-04 name and avatar (green)</td><td><code>PATCH /me</code></td><td>Account</td></tr>
-  <tr><td>US-06 starters, US-09 collection, US-12 reward</td><td><code>GET /collection</code>; reward via <code>/internal/players/{id}/rewards</code></td><td>Ownership, Monsters, Encounter</td></tr>
-  <tr><td>US-10 catalogue, US-11 details</td><td><code>/monsters</code>, <code>/monsters/{id}</code>, <code>/image</code></td><td>Monsters</td></tr>
-  <tr><td>US-14, 15, 16 teams</td><td><code>/teams</code>, <code>/teams/{id}</code>, <code>/teams/validate</code>, <code>/teams/{id}/activate</code></td><td>Ownership</td></tr>
-  <tr><td>US-17, 18, 19, 20 encounters, US-21 abandon (green)</td><td><code>/encounters</code>, <code>/encounters/{id}/runs</code>, <code>/runs/{id}</code>, <code>/resolve</code>, <code>/abandon</code></td><td>Encounter (+ Ownership, Monsters)</td></tr>
-  <tr><td>US-23, 24 history</td><td><code>/history</code>, <code>/history/{run_id}</code></td><td>Historian</td></tr>
-  <tr><td>US-25 saved game protected</td><td>no write path for collection or history; <code>/internal</code> blocked; durable delivery; <code>tools/backup.sh</code></td><td>all</td></tr>
-  <tr><td>US-28, 29, 30 interface</td><td>the frontend</td><td>Frontend</td></tr>
-</table>
-<p><b>Not implemented:</b> green US-07, 08, 13, 22, 26, 27, 31, 32, 33, and criterion 3 of US-29 (the frontend always reloads a screen). <b>Interpretations:</b> a new player starts with no monsters and chooses one starter (US-06, US-07); a team has 1 to 4 monsters, the same owned monster cannot appear twice but two different monsters of one species can; at most 3 saved teams, one active; a full collection (50) skips the reward but the win stands; a run not resolved in 10 minutes is <code>expired</code> (a failure, still recorded); US-25 criterion 3 is met by saving the result first and retrying the side effects, criterion 4 by the backup scripts.</p>
+<section class="sheet">
+<h2>4. User stories and traceability</h2>
+<p>The course workbook covers US-01–28; the repository also documents interface stories US-29–33. The implementation and interpretations are mapped in <code>docs/backlog.md</code>. The table below describes the current code, including the remaining screen-state limitation. Bruno references are folder names and request sequence numbers.</p>
+<table class="trace"><thead><tr><th>Stories</th><th>Implemented behaviour and API</th><th>Services / verification</th></tr></thead><tbody>
+<tr><td>US-01, 02</td><td>Register and log in: <code>POST /auth/register</code>, <code>/auth/token</code>, <code>/auth/login</code></td><td>Account; <code>account</code> 01–16; <code>integration</code> 01–05</td></tr>
+<tr><td>US-03, 05</td><td>Saved progress on return; protected resources, one-hour token, logout and lockout</td><td>All; <code>account</code> 17–19, 25–35; <code>integration</code> 06–07, 48–55</td></tr>
+<tr><td>US-04</td><td>Display name and allow-listed avatar: <code>PATCH /me</code> (optional)</td><td>Account; <code>account</code> 20–24</td></tr>
+<tr><td>US-06, 07</td><td>Register an empty collection, then choose one starter once: <code>GET /collection</code>, <code>GET/POST /collection/starter</code></td><td>Ownership, Monsters; <code>ownership</code> 01–06; <code>integration</code> 08–09</td></tr>
+<tr><td>US-08</td><td>Choose one faction, with no battle effect: <code>GET/POST /me/faction</code> (optional)</td><td>Account; <code>account</code> 36–40</td></tr>
+<tr><td>US-09–11</td><td>Collection, catalogue and species details/images: <code>GET /collection</code>, <code>/monsters</code>, <code>/monsters/{id}</code>, <code>/image</code></td><td>Ownership, Monsters; <code>ownership</code> 08; <code>monsters</code> 01–09; <code>integration</code> 10–11</td></tr>
+<tr><td>US-12</td><td>One reward per winning run, delivered internally; full collection skips the reward</td><td>Encounter, Ownership; <code>ownership internal</code> 04–07; <code>integration</code> 30, 33</td></tr>
+<tr><td>US-13</td><td>Nickname only; species, IVs and gender cannot be changed: <code>PATCH /collection/{owned_id}</code> (optional)</td><td>Ownership; <code>ownership</code> 25–29</td></tr>
+<tr><td>US-14–16</td><td>Create, edit, delete, activate and validate teams: <code>/teams</code>, <code>/teams/{id}</code>, <code>/validate</code>, <code>/activate</code></td><td>Ownership; <code>ownership</code> 09–24; <code>integration</code> 12–13</td></tr>
+<tr><td>US-17, 18</td><td>Browse encounters and start one using a valid owned team: <code>GET /encounters</code>, <code>POST /encounters/{id}/runs</code></td><td>Encounter, Ownership, Monsters; <code>integration</code> 14–20, 26</td></tr>
+<tr><td>US-19, 20</td><td>Server-decided outcome and details: <code>POST /runs/{id}/resolve</code>, <code>GET /runs/{id}</code></td><td>Encounter; <code>integration</code> 21, 28–32</td></tr>
+<tr><td>US-21, 22</td><td>Abandon or choose a move each turn: <code>POST /runs/{id}/abandon</code>, <code>/turns</code> (optional)</td><td>Encounter; <code>integration</code> 39–47; battle unit tests</td></tr>
+<tr><td>US-23, 24</td><td>Read own encounter history and details: <code>GET /history</code>, <code>/history/{run_id}</code></td><td>Historian; <code>historian</code> 11–22; <code>integration</code> 34–38</td></tr>
+<tr><td>US-25</td><td>Prevent client tampering; save outcome before retried reward/history; database backup/restore scripts</td><td>All; two-player 403 tests, <code>integration</code> 24–27, 52–53; <code>tests/verify_recovery.py</code></td></tr>
+<tr><td>US-26</td><td>Request, accept, decline and remove friends: <code>/me/friends</code> and friend actions (optional)</td><td>Account; <code>account</code> 41–61; <code>integration</code> 59–60</td></tr>
+<tr><td>US-27</td><td>Stored automatic fight against a friend's active team: <code>POST/GET /challenges</code>, <code>GET /challenges/{id}</code> (optional)</td><td>Encounter, Account, Ownership, Monsters; <code>integration</code> 56–66</td></tr>
+<tr><td>US-28–30</td><td>Separate web frontend, screens and main menu. <b>US-29 criterion 3 remains incomplete:</b> Back resumes existing screen DOM, but reopening a screen rebuilds it.</td><td>Frontend; source inspection and manual UI checks. Backend tests do not establish full UI acceptance.</td></tr>
+<tr><td>US-31–33</td><td>Hover/keyboard focus, delayed loading feedback and breadcrumbs (optional)</td><td>Frontend styles and <code>guarded()</code>/<code>showTrail()</code>; manual verification</td></tr>
+</tbody></table>
+<h3>Interpretations that affect acceptance</h3>
+<p>US-06 and US-07 are implemented together as <b>one chosen first starter</b>, replacing the earlier three-automatic-starter interpretation. Team duplicates mean the same <i>owned ID</i>; two copies of one species are allowed. A faction is chosen once and has no battle bonus. A challenge is played immediately against the friend's active team, without requiring the friend online; it gives no reward or encounter-history entry.</p>
+<p class="small">The workbook and backlog remain separate deliverables maintained by the group. This report does not imply that every original acceptance criterion is complete; the explicit interpretations and US-29 exception above must be considered when comparing them.</p>
+</section>
 
+<section class="sheet">
 <h2>5. Game rules</h2>
-<p><b>Objective.</b> Collect monsters. Win encounters to catch the wild monster, build stronger teams, and keep a history of your battles. <b>Actions:</b> register and log in, browse the catalogue, view your monsters, build up to 3 teams of 1 to 4 monsters (one is active), start an encounter with a team, see the result, see your history.</p>
-<table>
-  <tr><th>Rule</th><th>Value</th></tr>
-  <tr><td>Password</td><td>8 to 128 characters, at least one digit and one special character; 5 wrong logins lock the username for 15 minutes; login valid for 1 hour</td></tr>
-  <tr><td>Getting monsters</td><td>1 starter of the player's choice (mon-001, 002 or 003, IV 7/7/7), once; afterwards by winning encounters. Collection limit 50 (a full collection skips the reward).</td></tr>
-  <tr><td>Valid team</td><td>1 to 4 monsters you own; the same owned monster only once; same species twice is fine; at most 3 teams</td></tr>
-  <tr><td>Encounters</td><td>19 encounters, difficulty easy 0.8, medium 1.2, hard 1.5, boss 1.8, mega 2.0 (multiplies the wild monster's HP, attack, defence); the reward is the wild monster; one run at a time; 10 minutes to resolve</td></tr>
-  <tr><td>Elements</td><td>water beats fire; fire beats earth and ice; earth beats water and lightning; ice beats earth and fairy; lightning beats water and ice; fairy beats dark and lightning; dark beats nothing (x1.25 attacking, x0.80 defending); with two elements the pair bonuses are averaged</td></tr>
-  <tr><td>Battle</td><td>battle HP = final HP x 3; your first monster starts and attacks first each round; a fainted monster is replaced by the next; damage = attack x element bonus x luck(0.85-1.15) x 100 / (100 + defence), at least 1; win by taking the wild monster to 0; lose if all your monsters faint or after 50 rounds; damage is not kept</td></tr>
-  <tr><td>Luck</td><td>every random number comes from a 16 character seed saved with the run, so the same seed and team always give the same result</td></tr>
-</table>
-<p>Full rules: <code>docs/game-rules.md</code> and <code>docs/EncounterRules.md</code>. The battle code is checked against the worked example of the rules (two seeds, the same rounds, remaining HP and reward IVs).</p>
+<p><b>Accounts and collections.</b> Usernames have 3–20 letters, digits or underscores. Passwords have 8–128 characters, including a digit and special character. Collections hold up to 50 monsters. The starter is chosen once with IVs 7/7/7; rewards have seeded random IVs 0–10 and gender. Only nicknames are editable.</p>
+<p><b>Teams.</b> A team has 1–4 monsters owned by the player, with no repeated owned ID. Up to three teams are saved, one active; deleting the active team promotes the oldest remaining one. Shared validation returns every broken rule.</p>
+<table class="compact"><thead><tr><th>Move element</th><th>Strong against (×1.25)</th><th>Weak against (×0.80)</th></tr></thead><tbody>
+<tr><td>Water</td><td>Fire</td><td>Earth, lightning</td></tr><tr><td>Fire</td><td>Earth, ice</td><td>Water</td></tr><tr><td>Earth</td><td>Water, lightning</td><td>Fire, ice</td></tr><tr><td>Ice</td><td>Earth, fairy</td><td>Fire, lightning</td></tr><tr><td>Lightning</td><td>Water, ice</td><td>Earth, fairy</td></tr><tr><td>Fairy</td><td>Dark, lightning</td><td>Ice</td></tr><tr><td>Dark</td><td>None</td><td>Fairy</td></tr>
+</tbody></table>
+<p>Other pairs are neutral (×1). The <b>move's element</b> is compared with the defender's elements; for two elements the bonuses are averaged. Neutral moves always use ×1.</p>
+<p><b>Battles.</b> There are 19 encounters: easy ×0.8, medium ×1.2, hard ×1.5, boss ×1.8 and mega ×2.0 scale wild stats. Each species knows four moves with power, accuracy and element. The player's active monster attacks first; wild moves, hits and luck come from a saved secret seed. Fainted team members are replaced in order. Battle HP is final HP ×3. Damage is rounded half-up, at least 1:</p>
+<pre>attack × (move power / 50) × element bonus × luck × 100 / (100 + defence)
+luck ∈ [0.85, 1.15]</pre>
+<p><b>Endings.</b> Defeat the wild monster to win. Losing all team members or reaching 50 turns means failure. Only one run may be active; ten minutes without an accepted turn or resolve expires it, and every accepted turn refreshes the deadline. Abandonment and expiry are recorded failures. Battle damage is not carried into the next encounter. A full collection skips a reward without cancelling the win. Friend challenges use automatic moves and can draw after 50 turns.</p>
+<h2>6. Game flow and durable progress</h2>
+<table class="compact"><thead><tr><th>Step through the HTTPS gateway</th><th>Backend effect</th></tr></thead><tbody>
+<tr><td>Log in; <code>GET /collection</code>; <code>POST /collection/starter</code> with <code>{monster_id}</code></td><td>JWT issued; empty collection registered lazily; chosen owned monster returned (201).</td></tr>
+<tr><td><code>POST /teams</code> with <code>{name,members:[owned_id]}</code></td><td>Ownership validates the team and returns <code>team_id</code> (201).</td></tr>
+<tr><td><code>POST /encounters/{id}/runs</code> with <code>{team_id}</code></td><td>Encounter checks ownership/rules and stores team, wild snapshot, seed and deadline; returns <code>run_id</code> (201).</td></tr>
+<tr><td>Optional <code>POST /runs/{id}/turns</code> with <code>{move_id}</code>; then <code>POST /runs/{id}/resolve</code> with no body</td><td>Server applies chosen turns or auto-battles the remainder; outcome is saved atomically before external writes.</td></tr>
+<tr><td><code>GET /runs/{id}</code>, <code>/collection</code>, <code>/history</code></td><td>Observe the saved outcome, reward status, collection and history. A new login sees persisted progress.</td></tr>
+</tbody></table>
+<p>Reward and history delivery are idempotent on <code>run_id</code> and retried every five seconds and on run reads. An outage may leave a saved win with a pending reward; recovery completes it without duplicates. There is no distributed transaction. Concurrent state updates are guarded; results cannot be overwritten by a second resolve.</p>
+<p class="small">Malformed input: 400; absent/invalid token: 401 before resource lookup; another player's resource: 403; missing resource: 404; duplicate/ended run: 409; invalid team/move: 422; unavailable dependency while starting: 503. Rules and the worked battle example: <code>docs/game-rules.md</code>, <code>docs/EncounterRules.md</code>.</p>
+</section>
 
-<h2 class="pb">6. Game flow</h2>
-<p>API sequence for one player who is already logged in (<code>Authorization: Bearer &lt;token&gt;</code> on every call). Reproducible with Bruno: folder <code>integration</code> of <code>tests/bruno</code>, <code>bash tests/run-integration.sh</code>.</p>
-<table>
-  <tr><th style="width:11%">Step</th><th style="width:30%">Request</th><th>Key input / output and what the backend does</th></tr>
-  <tr><td rowspan="3"><b>1 Prepare</b></td><td><code>GET /collection</code></td><td>first visit: Ownership asks Monsters for the starters and grants them once &rarr; 3 owned monsters with <code>owned_id</code>, IVs, gender</td></tr>
-  <tr><td><code>POST /teams/validate</code></td><td>body <code>{name, members:[owned_id]}</code> &rarr; <code>{valid, violations[]}</code>, nothing saved</td></tr>
-  <tr><td><code>POST /teams</code></td><td>same body &rarr; 201 team (first team becomes active); 422 with every broken rule otherwise</td></tr>
-  <tr><td rowspan="2"><b>2 Encounter</b></td><td><code>GET /encounters</code></td><td>7 encounters with difficulty, wild monster, reward</td></tr>
-  <tr><td><code>POST /encounters/{id}/runs</code></td><td>body <code>{team_id}</code>. Encounter &rarr; Ownership (team is yours and valid, IVs), &rarr; Monsters (stats). Stores a <i>snapshot</i> of the team and the scaled wild monster &rarr; 201 run <code>in_progress</code>, expires in 10 min</td></tr>
-  <tr><td rowspan="2"><b>3 Result</b></td><td><code>POST /runs/{id}/resolve</code> (no body)</td><td>server draws a seed, plays the battle, saves status + outcome atomically &rarr; 200 <code>success|failure</code>, <code>outcome{seed, rounds, ...}</code>, <code>reward{monster_id, owned_id, status}</code>. Then: Encounter &rarr; Ownership (reward, idempotent on run id), &rarr; Historian (entry, idempotent), retried if they fail</td></tr>
-  <tr><td><code>GET /runs/{id}</code></td><td>the stored result, unchanged (US-20)</td></tr>
-  <tr><td><b>4 Progress</b></td><td><code>GET /collection</code>, <code>GET /history</code>, <code>GET /history/{run_id}</code></td><td>collection has 4 monsters after a win (source <code>encounter</code>); history lists the run, newest first; the entry holds the team <i>as it was</i> and the seed</td></tr>
-</table>
-<p><b>Failure and invalid-input cases (all tested):</b> a second <code>start</code> while a run is open &rarr; 409 <code>run_in_progress</code>; a body on <code>resolve</code> &rarr; 400 <code>body_not_allowed</code>, run unchanged; resolving twice &rarr; 409, same result; someone else's team or run &rarr; 403; invalid team &rarr; 422; no token &rarr; 401; Ownership or Historian down during <code>resolve</code> &rarr; result kept, <code>reward.status = pending</code>, delivered later (also demonstrated by stopping the Historian container, resolving, restarting it and watching the entry appear); run resolved after 10 minutes &rarr; 409 <code>run_expired</code>, status <code>expired</code>, recorded.</p>
+<section class="sheet">
+<h2>7. Testing and results</h2>
+<p>Validation on <b>11 December 2026</b> used an isolated checkout of the software now at <code>5bb7acc</code>, fresh test certificates, real Docker containers and PostgreSQL. Existing user volumes were retained. All test clients verified the development CA. Commands and full scope are recorded in the README and <code>docs/backend-validation.md</code>.</p>
+<table><thead><tr><th>Layer</th><th>Scope</th><th>Observed result</th></tr></thead><tbody>
+<tr><td>Unit (pytest)</td><td>Account 61; Ownership 110; Monsters 28; Encounter 80; Historian 31. Fake stores/services and real handlers/token checks.</td><td><b>310 passed</b>; Python 3.14 locally; CI selects image Python.</td></tr>
+<tr><td>Bruno component</td><td>Four isolated service/database setups: Account 61, Ownership 44, Monsters 14, Historian 22 requests.</td><td><b>141 requests passed</b></td></tr>
+<tr><td>Bruno gateway</td><td>66 integration requests using real login, plus 9 public Monsters requests.</td><td><b>75 requests passed</b></td></tr>
+<tr><td>Durable recovery</td><td>Ownership/Historian stopped during completion; Encounter restarted; dependencies restored; repeated resolve/reads.</td><td>Saved result survived; exactly one reward and one history entry; repeat resolve refused.</td></tr>
+<tr><td>Configuration / smoke</td><td>Clean backend build/start; Compose parse; six OpenAPI files; CI copy; chosen-starter smoke assertions; certificate preflight fixture.</td><td>Passed</td></tr>
+</tbody></table>
+<h3>What each level proves</h3>
+<p>Component tests start one service with its own database. Ownership uses a small TLS Monsters stub, so a failed test can be attributed to Ownership. <code>tools/dev_token.py</code> signs real test tokens; Account and integration tests log in normally. Encounter has no component folder: its 80 unit tests and the gateway suite cover its dependencies and state transitions.</p>
+<p>Assertions check bodies and error codes, not only successful statuses. Cases include malformed UUIDs, empty/oversized teams, a fourth team, wrong ownership, unknown species, invalid moves, forged/expired tokens, lockout, duplicate rewards and immutable results. The worked battle example checks rounds and reward values. The exported collection has <b>207 unique requests</b>; overlapping catalogue tests make <b>216 executed requests</b> across component and gateway runs.</p>
+<p>For example, <code>ownership/13 Create broken team.bru</code> sends <code>{"name":"Too small","members":[]}</code> to <code>POST /teams</code> and asserts <code>422</code> plus <code>violations[0].rule == team_size</code>. Internal reward fixtures run only in components; gateway integration earns rewards through the real public gameplay path.</p>
+<h3>Performance through the gateway (Locust)</h3>
+<p>Browser users read catalogue, images, encounters and profile (weight 3). Tamer users choose a starter, create a team and repeat start/resolve/history (weight 1). The workload covers common reads and the multi-service write path, rather than every endpoint.</p>
+<table><tr><th>Docker run</th><th>Requests</th><th>Failures</th><th>Mean latency</th><th>Aggregate p95</th></tr><tr><td>20 users, 60 seconds</td><td>929 (CSV)</td><td>0</td><td>162 ms</td><td>400 ms</td></tr></table>
+<p>These are short laptop measurements, not a production capacity guarantee. Each database request opens a new TLS connection; pooling is a future improvement. CI also runs a 10-user, 20-second workload and fails on request errors.</p>
+<h3>CI and evidence scope</h3>
+<p><a href="https://github.com/Klevix9/Monster-Tamer/actions/runs/48856131849">GitHub Actions CI for 5bb7acc</a> completed successfully. Its workflow defines service tests/scans, gateway/frontend image scans, component tests, backend smoke, integration, Locust, Ruff and the CI-copy check. This report revision is an editorial update after that run. Local logs and scan reports are retained under <code>docs/report/evidence/</code>.</p>
+<p class="small">The local backend validation does not establish a fresh frontend browser regression result. Section 12 preserves the team's earlier account of tool use; its Docker limitation describes that earlier environment. The dated local Docker checks above were completed later.</p>
+</section>
 
-<h2>7. Testing</h2>
+<section class="sheet">
+<h2>8. Security - Data</h2>
+<h3>A meaningful input: an encounter reward</h3>
+<p>Encounter sends Ownership <code>{run_id,monster_id,ivs,gender}</code> on an internal path. Ownership checks UUIDs, species-ID syntax, integer IVs in 0–10, male/female gender and absence of unknown fields. It verifies species existence, collection capacity and uniqueness of <code>run_id</code>. Invalid input gets 400; a conflicting prior reward or full collection gets 409; transient catalogue failure gets 503 without adding a reward. The same reward retried adds nothing.</p>
+<p>Team validation checks owned IDs, size and duplicates. SQL uses parameters rather than string building; errors avoid echoing rejected values. The gateway limits request bodies to 1 MB; Account limits OAuth2 forms to 4 KB. The frontend displays player text with <code>textContent</code> under a Content-Security-Policy.</p>
+<table><thead><tr><th>Sensitive data</th><th>Protection</th></tr></thead><tbody>
+<tr><td>Passwords</td><td>Account stores salted scrypt hashes only: N=2^14, r=8, p=1, random 16-byte salt; constant-time comparison.</td></tr>
+<tr><td>JWT signing key</td><td>Docker secret mounted only in Account; other services receive the public verification key.</td></tr>
+<tr><td>Database credentials</td><td>One random password per database, read from <code>/run/secrets</code>; not environment values or image contents.</td></tr>
+<tr><td>TLS private keys</td><td>Ignored <code>certs/out/</code>; each container receives only its own key. The CA private key is not mounted.</td></tr>
+<tr><td>Profile and saved game</td><td>Own databases, isolated networks, verified TLS and authorization. Includes username, chosen display name/avatar, faction and friendships.</td></tr>
+</tbody></table>
+<p>Passwords are hashed, not reversibly encrypted. No email address is collected by the game. PostgreSQL volumes are not encrypted by the application; host disk protection is outside the project. Backup/restore scripts use <code>pg_dump</code> per database; backups contain sensitive profile/game data and must be kept private.</p>
+<h2>9. Security - Authentication and authorization</h2>
+<p>The frontend sends form credentials to <code>POST /auth/token</code> (OAuth2 password grant). <code>/auth/login</code> provides the same credential check for JSON clients. Account signs an RS256 JWT with a 2048-bit RSA key; each service validates it locally and derives player identity from <code>sub</code>.</p>
+<table class="compact"><thead><tr><th>Claim</th><th>Meaning / value</th></tr></thead><tbody>
+<tr><td><code>sub</code></td><td>Player UUID</td></tr><tr><td><code>iss</code></td><td><code>monster-tamer-account</code></td></tr><tr><td><code>aud</code></td><td><code>monster-tamer</code></td></tr><tr><td><code>iat</code>, <code>exp</code></td><td>Issue time and expiry, one hour apart</td></tr><tr><td><code>jti</code></td><td>Unique token ID used by Account's logout deny-list</td></tr>
+</tbody></table>
+<p>Services require RS256, a valid signature, issuer, audience, issue/expiry times and UUID subject, with 30 seconds of clock leeway. Account additionally requires <code>jti</code> and checks revocation. Missing, forged, wrong-algorithm or expired tokens get 401 before resource lookup. There is no refresh token.</p>
+<p>Owner comparisons reject another player's team, run or history with 403; unknown resources get 404. Challenges also require accepted friendship. The client cannot send an outcome, reward or damage. The gateway blocks internal writes from public callers; internal service callers themselves are not authenticated.</p>
+<p>Five failed logins lock a username for 15 minutes (429, <code>Retry-After</code>). Unknown users and incorrect passwords receive the same ordinary failure and hashing work; registration/friend lookup can still reveal usernames. Logout revocation is checked only by Account, so other services may accept the token until its one-hour expiry.</p>
+</section>
+
+<section class="sheet">
+<h2>10. Security - Analyses</h2>
+<p>CI for <code>5bb7acc</code> passed. The workflow, copied in <code>docs/ci/ci.yml</code>, checks code, dependencies and images. Scan results are time-dependent; pinned Python packages do not update cached OS layers.</p>
+<table><thead><tr><th>Check</th><th>Failure condition / scope</th><th>Observed result</th></tr></thead><tbody>
+<tr><td>Bandit</td><td><code>-r app -ll</code> per service; medium/high findings fail CI</td><td>No findings in all five services</td></tr>
+<tr><td>pip-audit</td><td>Known vulnerabilities in pinned runtime dependencies fail CI</td><td>No known vulnerabilities; common runtime pins across services</td></tr>
+<tr><td>Ruff</td><td>Configured Python lint findings fail CI</td><td>All checks passed</td></tr>
+<tr><td>Trivy</td><td>CI builds five service images, gateway and frontend; fixable CRITICAL/HIGH findings fail</td><td>CI succeeded for <code>5bb7acc</code></td></tr>
+<tr><td>Docker Scout</td><td>Local scan of the five service images and gateway, filtered to fixable CRITICAL/HIGH</td><td>Zero matching findings in all six images</td></tr>
+</tbody></table>
+<h3>Relevant corrections and their purpose</h3>
+<p>Service images apply Debian security updates. The gateway uses <code>nginx/nginx-unprivileged:1.31.9-trixie</code> with OS upgrades and non-root execution. Cached OS layers needed clean rebuilds to pick up available fixes.</p>
+<p>Further fixes include TLS 1.2 in test stubs, exact dependency pins, a justified B105 suppression and matching CI/image Python. Dynamic Docker DNS preserves gateway routing after dependency restarts, with upstream certificate verification retained.</p>
+<figure><img class="wide" src="img/backend-bandit.png" alt="Final Bandit summary for five services, showing no findings"><figcaption>Figure 2. Screenshot of the final static-analysis summary, generated from the five recorded Bandit JSON results dated 11 December 2026.</figcaption></figure>
+<figure id="scout"><img class="wide" src="img/backend-scout.png" alt="Docker Scout output overview for six backend images, each showing no vulnerable package detected under the selected filter"><figcaption>Figure 3. Screenshot of recorded Docker Scout output excerpts: six backend images, <code>--only-fixed --only-severity critical,high</code>, 11 December 2026. Both figures capture local evidence pages, not Docker Desktop or Actions UI. Source JSON, output excerpts and SARIF reports are in <code>docs/report/evidence/</code>.</figcaption></figure>
+<p>Local Scout covered six backend images; the unchanged frontend was not scanned locally. Results cover only the selected severity/fixability filter.</p>
+</section>
+
+<section class="sheet">
+<h2>11. Security - Threat model (STRIDE)</h2>
+<p><b>Assets:</b> player credentials, JWT signing key, saved collections/teams/history, fair encounter/challenge outcomes and game availability. <b>Attack surface:</b> the static frontend and public gateway; internal APIs and databases if the backend network is breached.</p>
+<p><b>Trust boundaries:</b> browser → gateway; gateway → services; service → service; service → its private database. Backend hops use verified TLS; database access also requires credentials and SCRAM. The frontend is outside the backend network. Server-certificate verification authenticates the destination, not the internal caller.</p>
+<table><thead><tr><th>STRIDE</th><th>Concrete threat and implemented mitigation</th><th>Residual risk</th></tr></thead><tbody>
+<tr><td><b>Spoofing</b></td><td>Forged player token: RS256-only signature, issuer, audience and expiry checks. Password guessing: scrypt and five-failure lockout.</td><td>A stolen token remains usable until expiry; internal callers have no service identity.</td></tr>
+<tr><td><b>Tampering</b></td><td>Sending a fake result/reward: server-only calculation and blocked public internal routes. Changing another player's state: owner checks. SQL injection: parameters. Retry duplication: unique run IDs.</td><td>A compromised backend container can invoke internal writes; database credentials permit changing that database.</td></tr>
+<tr><td><b>Repudiation</b></td><td>Denying a result/reward: saved team and wild snapshots, seed, chosen moves and immutable outcome allow replay; history stores completed runs.</td><td>No centralized signed audit log or alerting; replay needs the move sequence as well as seed and snapshots.</td></tr>
+<tr><td><b>Information disclosure</b></td><td>Stolen database or sniffed traffic: password hashes, secret files, private DB networks and TLS. XSS mitigation: CSP and textContent. Generic ordinary login failures.</td><td>Unencrypted volumes/backups; successful XSS can read sessionStorage; registration and friend lookup disclose usernames.</td></tr>
+<tr><td><b>Denial of service</b></td><td>Large/slow requests: body limits and three-second dependency timeouts. Abandoned work: one active run per player and expiry. Dependencies failing: durable retry.</td><td>No gateway rate limit or challenge cap; targeted login failures can lock out a known username. Retry and TLS connections consume resources.</td></tr>
+<tr><td><b>Elevation of privilege</b></td><td>Direct internal access or another player's turn/data: gateway 404 on internal paths, verified-sub identity, owner comparisons, two-player tests, non-root containers and private DB networks.</td><td>Internal caller authentication remains a hardening task; network isolation is insufficient after a container compromise.</td></tr>
+</tbody></table>
+<h3>Architectural review and accepted tradeoffs</h3>
+<p>There is no shared persistence, cyclic service dependency or direct browser-to-service path. Services have timeouts and health checks; addresses are configured rather than embedded in business logic. We accept endpoint-based REST interaction and repeated token-verification code to avoid a shared service library.</p>
+<p>Separating Historian keeps permanent records independent of live gameplay but introduces eventual delivery. Saved outcomes plus idempotent retries address transient failure; they do not form a distributed transaction. Lazy player registration keeps sign-up independent of Ownership availability. Database snapshots protect a started battle from later team changes.</p>
+<h3>Designed hardening, not implemented</h3>
+<ul><li>Authenticate internal callers using service credentials or mutual TLS; do not describe the current TLS configuration as mutual TLS.</li><li>Add gateway rate limiting and bounds for repeated challenges.</li><li>Share token revocation if immediate global logout becomes a requirement.</li><li>Add database connection pooling, host-level encryption/backup protection, and centralized audit/alerting.</li></ul>
+</section>
+
+<section class="sheet">
+<div id="section-12">
+<h2>12. Use of generative AI</h2>
+<p><b>Tool:</b> Claude (Anthropic), mostly through Claude Code, its coding agent.</p>
+<p><b>How we used it:</b></p>
 <ul>
-  <li><b>Unit tests</b> (pytest, no Docker): account 48, ownership 94, monsters 28, encounter 51, historian 28 = <b>249 tests</b>, with fake databases and fake services. They include the battle examples of the rules, expiry with a controllable clock, forged JWTs (wrong key, <code>alg: none</code>, HS256 with the public key, expired), lockout, idempotent delivery, and concurrency-relevant repository contracts. The Postgres repositories were additionally exercised against a real Postgres (atomic <i>finish run</i>, one run per player, lockout counting).</li>
-  <li><b>Component tests</b> (Bruno, one service alone with its own database): <b>monsters, ownership, account, historian</b> (4 services; the requirement is 3). Ownership runs against <code>monsters-stub</code>, a fake Monsters service that answers to the name <code>monsters</code>. Command: <code>bash tests/run-component.sh &lt;service&gt;</code> (compose file per service in <code>tests/component</code>).</li>
-  <li><b>Integration tests</b> (Bruno, <code>tests/bruno/integration</code>, 49 requests): the whole backend through the gateway with real registrations and logins: starters, team, encounter, resolve, reward visible in the collection, history, a second player getting 403 on the first one's run, team and history, internal paths blocked, returning player (collection, team, history persisted), logout.</li>
-  <li><b>Test design:</b> 149 Bruno requests in total, each endpoint with valid and invalid input; assertions check bodies and error codes (e.g. <code>invalid_credentials</code> for a wrong password <i>and</i> for an unknown user, <code>Retry-After</code> within 900 s, the token header is RS256 and <code>sub</code> equals the player id, the history entry equals the result); boundary cases: username 3/20 characters, password 8 characters, 5th wrong password, 4 vs 5 team members, 3 vs 4 teams, limit 0 and 101 in <code>/history</code>, run expiry at exactly 10 minutes.</li>
-  <li><b>Performance</b> (Locust, <code>tests/locust</code>): two user types. <i>Browser</i> reads the catalogue, encounters and profile; <i>Tamer</i> registers, builds a team and repeats start &rarr; resolve &rarr; history: the write path across Encounter, Ownership, Historian and three databases. We chose these endpoints because they are the most used (catalogue) and the most expensive (resolve touches 5 services). Local run, 20 users, 40 s, <b>664 requests, 0 failures, about 17 requests/s</b>: reads with a database about 65 ms (median), <code>/encounters</code> without a database 13 ms, register 160 ms (scrypt on purpose), login 190 ms, start run 220 ms, resolve 270 ms (95th percentile 450 ms). Observation: about 50 ms of every database-backed call is opening a new TLS connection to Postgres (we open one per request, no pool); the next improvement would be a connection pool. <i>These numbers were taken on one machine without Docker (the gateway was a stand-in proxy), so they only show the shape of the costs; rerun with the README commands for real figures.</i></li>
-  <li><b>Reproducibility:</b> collections, exports (<code>docs/bruno</code>), Locust files (<code>docs/locust</code>), compose files and the CI workflow (<code>docs/ci/ci.yml</code>) are in the repository; commands are in the README.</li>
+<li><b>As a supervisor.</b> At the start it gave us an idea of where to begin: it read the backlog and the course checklist and proposed an order of work and how to split the services. During the project it checked our merges: before a pull request went into main it ran the unit tests, Bruno and Ruff, compared the branch with main and the other open pull requests, and told us what was broken or would conflict.</li>
+<li><b>Monster creation.</b> It helped design the monsters: their names, elements and balanced stats, and the monster art.</li>
 </ul>
-
-<h2 class="pb">8. Security: data</h2>
-<h3>Validated input: creating a team (<code>POST /teams</code>, Ownership)</h3>
-<p>The request carries a name and a list of <code>owned_id</code> values. Checks, in order: (1) the player comes from the token (<code>sub</code>), never from the body; (2) the schema: exactly <code>name</code> (1 to 30 characters) and <code>members</code> (at most 10 UUIDs), unknown fields are refused, wrong types give <code>400 invalid_request</code> without echoing the value; (3) the game rules, checked against the database: every id is owned by <i>this</i> player, 1 to 4 members, no owned monster twice, at most 3 teams (<code>422</code> listing every broken rule, nothing saved); (4) all SQL uses parameters (Bandit finds no injection pattern). The same allow-list approach is used elsewhere: username <code>[A-Za-z0-9_]{3,20}</code> and password rules (Account), display name and avatar allow-list (<code>PATCH /me</code>), encounter and run ids (<code>^[a-z0-9-]{1,40}$</code> / UUID), the seed files (known elements and rarities, stats 1 to 255, images must be real PNGs inside <code>seed/images</code>), the Historian entry (strict schema), OAuth2 form bodies (max 4 KB, no repeated fields). The frontend only inserts API text with <code>textContent</code>, and the page has a Content-Security-Policy (<code>connect-src</code> only the gateway).</p>
-<h3>Sensitive data at rest</h3>
-<table>
-  <tr><th>Data</th><th>Datastore</th><th>Protection</th></tr>
-  <tr><td>Passwords</td><td>account-db <code>players.password_hash</code></td><td>never stored in clear: salted scrypt (N=2<sup>14</sup>, r=8, p=1, 16-byte random salt per password, parameters stored in the hash); compared in constant time; never logged or returned. A copy of the database does not reveal passwords.</td></tr>
-  <tr><td>JWT signing key</td><td>Docker secret <code>jwt_private_key</code>, mounted only in Account</td><td>other services get only the public key, so they can check tokens but never make them</td></tr>
-  <tr><td>Database passwords</td><td>one Docker secret per database (random, 64 hex characters)</td><td>read from <code>/run/secrets</code>, not from environment variables, not in the images, not in git</td></tr>
-  <tr><td>TLS keys</td><td><code>certs/out</code> (not in git), mounted read-only, each service gets only its own key</td><td>dev CA key is never mounted in any container</td></tr>
-  <tr><td>Other personal data</td><td>none stored (no email, no real name): the username is a pseudonym</td><td>Game data (collection, teams, history) is not sensitive but is protected against other players by authorisation (section 9)</td></tr>
-</table>
-<p><b>Credentials and secrets, in practice:</b> <code>bash certs/generate-certs.sh</code> creates them on the developer's machine (first run only); nothing real is committed or written in this report. Limits we accept: dev keys are group/world readable (<code>chmod 644</code>) because containers run with a different uid than the host user; Postgres volumes are not encrypted at rest (host disk encryption is out of scope).</p>
-
-<h2>9. Security: authentication and authorization</h2>
-<p><b>Organisation: OAuth2 password grant, JWT, distributed validation.</b> Account is the authorisation server: <code>POST /auth/token</code> (form data, RFC 6749 section 4.3) returns a bearer token; <code>POST /auth/login</code> is the same check with JSON for the frontend. Every resource service validates the JWT itself with Account's public key, with no call to Account per request. <i>Rationale:</i> no per-request network hop and no single point of failure for playing; the cost is that logout cannot be seen by the other services until the token expires (at most 1 hour, accepted and listed as a limitation).</p>
-<figure>
-<svg viewBox="0 0 900 250" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="DejaVu Sans, Arial, sans-serif" font-size="12">
-  <defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker></defs>
-  <g font-weight="700" text-anchor="middle">
-    <rect x="20" y="8" width="120" height="30" rx="6" fill="#fff" stroke="#334155"/><text x="80" y="28">Player / UI</text>
-    <rect x="240" y="8" width="120" height="30" rx="6" fill="#2e3a4b"/><text x="300" y="28" fill="#fff">Gateway</text>
-    <rect x="460" y="8" width="150" height="30" rx="6" fill="#dbe7f5" stroke="#3b6aa0"/><text x="535" y="28">Account (private key)</text>
-    <rect x="690" y="8" width="190" height="30" rx="6" fill="#dbe7f5" stroke="#3b6aa0"/><text x="785" y="28">Other service (public key)</text>
-  </g>
-  <g stroke="#94a3b8" stroke-dasharray="4 3"><line x1="80" y1="38" x2="80" y2="240"/><line x1="300" y1="38" x2="300" y2="240"/><line x1="535" y1="38" x2="535" y2="240"/><line x1="785" y1="38" x2="785" y2="240"/></g>
-  <g stroke="#334155" stroke-width="1.6" fill="none" marker-end="url(#m)">
-    <line x1="80" y1="70" x2="533" y2="70"/><line x1="535" y1="108" x2="82" y2="108" />
-    <line x1="80" y1="150" x2="783" y2="150"/><line x1="785" y1="218" x2="82" y2="218"/>
-  </g>
-  <g font-size="11.5">
-    <text x="90" y="62">1  POST /auth/token  (username, password; form data)</text>
-    <text x="90" y="100">2  access_token = RS256 JWT, expires in 1 hour</text>
-    <text x="90" y="142">3  GET /collection   Authorization: Bearer &lt;token&gt;   (through the gateway)</text>
-    <text x="400" y="176" fill="#166534" font-weight="600">4  check RS256 signature, iss, aud, exp;  sub = player id</text>
-    <text x="400" y="194" fill="#166534">    all queries are then filtered by this player id</text>
-    <text x="90" y="210">5  answer for this player only (or 401 / 403)</text>
-  </g>
-</svg>
-<figcaption>Figure 2. Login and use of the access token.</figcaption>
-</figure>
-<h3>Token format and validation</h3>
-<table>
-  <tr><th>Claim</th><th>Meaning</th></tr>
-  <tr><td><code>sub</code></td><td>player id (UUID). The only identity the services use</td></tr>
-  <tr><td><code>iss</code> = <code>monster-tamer-account</code>, <code>aud</code> = <code>monster-tamer</code></td><td>who issued it and who it is for; tokens with other values are refused</td></tr>
-  <tr><td><code>iat</code>, <code>exp</code></td><td>issued at, expiry = <code>iat</code> + 3600 s (30 s clock leeway); expired means 401 and the UI asks to log in again</td></tr>
-  <tr><td><code>jti</code></td><td>token id; logout puts it on a deny-list (in account-db) until <code>exp</code></td></tr>
-</table>
-<p>Header <code>alg</code> is <code>RS256</code> and only RS256 is accepted (tests cover <code>alg: none</code>, HS256 signed with the public key, a foreign key, missing claims, expired tokens). <b>Keys:</b> a 2048-bit RSA pair generated by the certificate script; the private key is a Docker secret mounted only in Account, the public key a secret in the other four services. <b>Expiry:</b> 1 hour, no refresh token (re-login); token responses carry <code>Cache-Control: no-store</code>.</p>
-<h3>Login protections</h3>
-<p>Same error for a wrong password and an unknown user (and the same amount of hashing work, so timing does not reveal which); 5 consecutive failures lock the username for 15 minutes (counted atomically in the database, <code>429</code> with <code>Retry-After</code>, also for the right password and on both login endpoints).</p>
-<h3>Authorization: one player cannot touch another's data</h3>
-<p>The player id is always taken from the verified <code>sub</code>, never from a body or path. Services compare it with the owner stored in the database: a team (<code>team.player_id</code>), a run (<code>run.player_id</code>) and a history entry (<code>player_id</code>) of another player answer <b>403</b>; the collection and history lists are filtered by the token's player; the token is checked before anything else, so no token is 401 even for resources that do not exist. Encounter additionally asks Ownership whether the team is the caller's. All of this is tested with two players in the Bruno integration collection and in unit tests. <code>/internal/*</code> cannot be reached from outside (gateway 404).</p>
-
-<h2 class="pb">10. Security: analyses</h2>
-<table>
-  <tr><th>What</th><th>Tool</th><th>When</th><th>Result now</th></tr>
-  <tr><td>Our code</td><td>Bandit (<code>bandit -r app -ll</code> in CI; we also fixed the low-severity findings)</td><td>every PR, per service</td><td>0 issues in all five services (about 2,800 lines)</td></tr>
-  <tr><td>Dependencies</td><td>pip-audit on the pinned <code>requirements.txt</code></td><td>every PR, per service</td><td>no known vulnerabilities</td></tr>
-  <tr><td>Images</td><td>Trivy (fixable CRITICAL/HIGH fail the build); Docker Scout for the overview</td><td>every PR: 5 services, gateway, frontend</td><td>CI is green only if no fixable critical/high is present</td></tr>
-  <tr><td>Behaviour</td><td>Bruno security cases, unit tests for forged tokens</td><td>every PR</td><td>all pass</td></tr>
-</table>
-<p><b>Findings and fixes:</b> Trivy flagged six nginx CVEs (gateway moved to nginx 1.31) and a <code>libzstd1</code> CVE in the Debian base (all images now run <code>apt-get upgrade</code>); Bandit flagged <code>assert</code> statements and a false positive on the OAuth2 token type <code>"bearer"</code> (replaced by explicit checks, one justified <code>nosec</code>). <b>Remaining:</b> service-to-service calls are not authenticated (next section); no rate limiting at the gateway. <b>Where to look:</b> GitHub Actions tab (jobs <i>service</i>, <i>gateway</i>, <i>frontend</i>); commands to reproduce in the README, section 8.</p>
-<div class="note">The Docker Scout overview is an image taken from the Docker Desktop or <code>docker scout quickview</code> output of the built images; add it as <code>docs/report/img/scout.png</code> before regenerating the PDF.</div>
-<figure id="scout"></figure>
-
-<h2>11. Security: threat model (STRIDE)</h2>
-<figure>
-<svg viewBox="0 0 900 150" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="DejaVu Sans, Arial, sans-serif" font-size="11.5">
-  <defs><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker></defs>
-  <rect x="5" y="25" width="150" height="100" fill="#fff" stroke="#334155" stroke-dasharray="5 3"/><text x="80" y="20" text-anchor="middle" fill="#9a3412" font-weight="700">Untrusted: browser, attacker</text>
-  <rect x="30" y="55" width="100" height="45" rx="6" fill="#fff" stroke="#334155"/><text x="80" y="82" text-anchor="middle">Player / UI</text>
-  <rect x="205" y="25" width="120" height="100" fill="#f6f8fa" stroke="#334155" stroke-dasharray="5 3"/><text x="265" y="20" text-anchor="middle" fill="#166534" font-weight="700">TB1 Gateway</text>
-  <rect x="225" y="55" width="80" height="45" rx="6" fill="#2e3a4b"/><text x="265" y="82" text-anchor="middle" fill="#fff">nginx</text>
-  <rect x="375" y="25" width="250" height="100" fill="#f6f8fa" stroke="#334155" stroke-dasharray="5 3"/><text x="500" y="20" text-anchor="middle" fill="#166534" font-weight="700">TB2 Backend network (TLS, /internal)</text>
-  <rect x="395" y="55" width="210" height="45" rx="6" fill="#dbe7f5" stroke="#3b6aa0"/><text x="500" y="82" text-anchor="middle">5 services (non-root)</text>
-  <rect x="675" y="25" width="150" height="100" fill="#f6f8fa" stroke="#334155" stroke-dasharray="5 3"/><text x="750" y="20" text-anchor="middle" fill="#166534" font-weight="700">TB3 private DB networks</text>
-  <rect x="695" y="55" width="110" height="45" rx="6" fill="#eef1f5" stroke="#64748b"/><text x="750" y="82" text-anchor="middle">5 Postgres (TLS)</text>
-  <g stroke="#334155" stroke-width="1.5" marker-end="url(#m2)"><line x1="130" y1="78" x2="224" y2="78"/><line x1="305" y1="78" x2="394" y2="78"/><line x1="605" y1="78" x2="694" y2="78"/></g>
-</svg>
-<figcaption>Figure 3. Trust boundaries. The only published backend port is the gateway's 8443 (plus the frontend's 5173).</figcaption>
-</figure>
-<p><b>Assets:</b> player credentials, the JWT private key, integrity of collections and history (the "saved game"), fairness of encounter results, availability. <b>Attack surface:</b> the gateway's public paths and the frontend; internal calls and databases only if the backend network is breached.</p>
-<table>
-  <tr><th></th><th>Threat</th><th>Mitigation implemented</th><th>Residual</th></tr>
-  <tr><td><b>S</b>poofing</td><td>forged or stolen token; password guessing; a container pretending to be another service</td><td>RS256 only, <code>iss</code>/<code>aud</code>/<code>exp</code> checked; scrypt + lockout 5/15 min; services check each other's TLS certificate against our CA</td><td>a stolen token works until expiry (1 h); <b>internal calls carry no service token</b>, so a compromised container on the backend network can call <code>/internal/*</code></td></tr>
-  <tr><td><b>T</b>ampering</td><td>client sends its own result, reward or stats; changing another player's team; SQL injection; changing history</td><td>resolve takes no body and the server computes everything from stored snapshots and a seed; owner checks (403); parameterised SQL; history is append-only and a different result for the same run is refused (409); rewards idempotent on run id</td><td>direct database access by an attacker inside TB3</td></tr>
-  <tr><td><b>R</b>epudiation</td><td>a player denies an action; no trace of an attack</td><td>every run stores team, seed and outcome (recomputable); history is permanent; services log registrations, lockouts and rejected tokens</td><td>no central audit log or alerting</td></tr>
-  <tr><td><b>I</b>nformation disclosure</td><td>stolen database; user enumeration; leaking input in errors; sniffing; token theft in the browser</td><td>password hashes only (salted scrypt); same message for wrong user/password; errors never echo input; TLS everywhere including to databases; secrets as files not environment; CSP and <code>textContent</code> against XSS</td><td>token in <code>sessionStorage</code> (readable by script if XSS); registration reveals taken usernames (409, accepted); unencrypted volumes</td></tr>
-  <tr><td><b>D</b>enial of service</td><td>flooding; locking a victim's account on purpose; stuck runs</td><td>1 MB body limit, 3 s timeouts, one run per player (database constraint), runs expire after 10 min, delivery retried by a loop that survives errors</td><td><b>no rate limiting</b> at the gateway; lockout can be abused against a known username (trade-off accepted)</td></tr>
-  <tr><td><b>E</b>levation of privilege</td><td>reading or changing another player's data (IDOR); reaching <code>/internal</code>; breaking out of a container</td><td>player id only from <code>sub</code>; 403 tests with two players; gateway 404 for <code>/internal/*</code>; containers as non-root user, slim images, no pip in the final image; databases on private networks</td><td>none identified beyond the service-token gap</td></tr>
-</table>
-
-<h2>12. Use of Generative AI</h2>
-<ul>
-  <li><b>Tools:</b> Claude Code (Anthropic's CLI coding agent, in a cloud session on a feature branch) for the last development stretch.</li>
-  <li><b>Activities:</b> implementation of the Account, Encounter and Historian services and the wiring of the frontend to the real API; unit tests, Bruno and Locust test suites; CI workflow; OpenAPI alignment; README and this report's first draft; code review of the earlier skeleton against the professor's feedback.</li>
-  <li><b>Advantages:</b> fast, consistent boilerplate across five services (same error format, auth, database access); tests written together with the code; it ran the services, the databases and a real browser to check its own work.</li>
-  <li><b>Limitations observed:</b> it initially duplicated feedback fixes that teammates had already made on other branches and overwrote a file with an older version, both caught by reviewing the diff; it cannot run Docker in its sandbox, so compose, nginx and CI were validated only by configuration checks, and are verified by CI instead; some prose needed shortening and correcting against the real code.</li>
-  <li><b>Verification:</b> every claim in this report is backed by a test or a command in the repository; the battle was checked against the hand-computed example of the rules; the whole loop was run end to end against real Postgres with TLS and in a real browser; security properties (forged tokens, 403, injection patterns) have tests, and Bandit/pip-audit/Trivy run on every change.</li>
-  <li><b>Agents and context files:</b> the agent was given the professor's checklist and feedback as the specification. <code>AGENTS.md</code> (repository root) holds the rules for AI agents: git etiquette, conventions, what must stay in sync, pitfalls already hit and how to verify; <code>docs/PROJECT_GUIDE.md</code> is the matching overview for humans.</li>
-</ul>
-
-<h2>13. Additional features (beyond the required ones)</h2>
-<ul>
-  <li><b>Profile (US-04) and abandon (US-21):</b> <code>PATCH /me</code> with display-name and avatar allow-lists; <code>POST /runs/{id}/abandon</code> records a failure.</li>
-  <li><b>Deterministic, auditable battles:</b> the seed is stored; any result can be recomputed from the stored snapshot (the unit tests do exactly this with the rules' example).</li>
-  <li><b>Durable completion with retry:</b> result first, then reward and history, both idempotent and retried; shown by stopping a service during a resolve.</li>
-  <li><b>Backup and restore</b> of all databases (<code>tools/backup.sh</code>, <code>tools/restore.sh</code>); collection limit with <code>409 collection_full</code>.</li>
-  <li><b>Frontend hardening:</b> Content-Security-Policy, no <code>innerHTML</code>, one request at a time, images loaded with the token (blob URLs).</li>
-</ul>
-<h3>Limitations</h3>
-<p>Unauthenticated internal calls; no gateway rate limiting; logout not visible to services other than Account; no connection pooling; green stories US-07, 08, 13, 22, 26, 27, 31 to 33 and US-29 criterion 3 not done; compose/nginx/CI paths could not be executed in the authors' last development environment (CI runs them).</p>
-</body>
-</html>
+<p><b>Advantages:</b> fast and consistent code across five services (the same error format, token check and database access); tests written together with the code; it could run the services and a real browser to check its own work.</p>
+<p><b>Limitations we saw:</b> once it redid fixes that a teammate had already made on another branch, and once it overwrote a file with an older version; we caught both by reading the diff. It could not run Docker in its environment, so compose, NGINX and CI were checked by CI. Some text was too long or did not match the code and had to be corrected.</p>
+<p><b>How we checked its work:</b> we read every change before merging, tested it on our own laptops (unit tests, Bruno, docker compose up), and CI ran on every PR. The battle code was checked against the hand-computed example in the rules. The rules for AI agents working on the repository are in AGENTS.md.</p>
+</div>
+<h2>13. Additional features and known limitations</h2>
+<p><b>Implemented optional features:</b> display name/avatar, chosen starter, faction, nickname, abandonment, turn-by-turn moves, friends and challenges. The UI provides hover/focus feedback, delayed loading and breadcrumbs. Team validation without saving reports all violations. Battles are replayable from saved inputs; finished outcomes and retry states persist through restarts. Backup/restore scripts are supplied.</p>
+<p><b>Client assumptions:</b> the frontend runs at <code>http://localhost:5173</code> (or the configured 127.0.0.1 origin) and calls the HTTPS gateway. The browser must trust the development CA. The token stays in sessionStorage and is lost when the tab closes. The frontend presents API responses; battle outcomes, rewards and team rules remain server decisions.</p>
+<p><b>Known limitations:</b> US-29 criterion 3 is incomplete: Back resumes existing DOM, while reopening rebuilds a screen. Internal callers lack authentication; there is no gateway rate limit, challenge cap, shared revocation, encrypted application volumes or connection pool. Concurrent reward deliveries near the collection limit can exceed 50 because the capacity check is not serialized. A full collection otherwise skips its reward. Performance figures are local and workload-specific.</p>
+<p class="small">Repository references: <code>README.md</code> (execution), <code>docs/*.yaml</code> (OpenAPI), <code>docs/backlog.md</code> and the workbook (stories), <code>docs/EncounterRules.md</code> (battle rules), <code>docs/security.md</code> (security notes), <code>tests/</code> (verification) and <code>docs/report/evidence/</code> (dated results). This report records implemented behaviour separately from the hardening work in section 11.</p>
+</section>
+</body></html>
