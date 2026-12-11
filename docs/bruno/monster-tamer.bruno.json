@@ -2143,6 +2143,163 @@
             "params": []
           },
           "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Create the active challenge team",
+          "seq": 12,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/teams",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{ \"name\": \"Active challenge team\", \"members\": [\"{{rewardOwnedId}}\"] }",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              },
+              {
+                "name": "res.body.active",
+                "value": "eq true",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Get the active challenge team",
+          "seq": 13,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/internal/players/{{playerId}}/active-team",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.valid",
+                "value": "eq true",
+                "enabled": true
+              },
+              {
+                "name": "res.body.members[0].owned_id",
+                "value": "eq {{rewardOwnedId}}",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Active team with a malformed player",
+          "seq": 14,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/internal/players/not-a-uuid/active-team",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_request",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Active team for an unknown player",
+          "seq": 15,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/internal/players/00000000-0000-4000-8000-000000000000/active-team",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 404",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq team_not_found",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
         }
       ]
     },
@@ -4287,6 +4444,354 @@
               {
                 "name": "res.body.error",
                 "value": "eq not_friends",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-26 Send another request",
+          "seq": 53,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/me/friends",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{ \"username\": \"{{friend}}\" }",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-26 Decline the request",
+          "seq": 54,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/me/friends/{{playerId}}/decline",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{friendToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.incoming.length",
+                "value": "eq 0",
+                "enabled": true
+              },
+              {
+                "name": "res.body.friends.length",
+                "value": "eq 0",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-26 Declining again is refused",
+          "seq": 55,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/me/friends/{{playerId}}/decline",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{friendToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 404",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq no_friend_request",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-26 Decline with a malformed id",
+          "seq": 56,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/me/friends/not-a-uuid/decline",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{friendToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_request",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Internal check after decline",
+          "seq": 57,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/internal/players/{{playerId}}/friends/{{friendId}}",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.friends",
+                "value": "eq false",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Internal friendship with a malformed id",
+          "seq": 58,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/internal/players/not-a-uuid/friends/{{friendId}}",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_request",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-26 Request before internal check",
+          "seq": 59,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/me/friends",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{token}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "json": "{ \"username\": \"{{friend}}\" }",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "US-26 Accept before internal check",
+          "seq": 60,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/me/friends/{{playerId}}/accept",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{friendToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.friends.length",
+                "value": "eq 1",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": []
+        },
+        {
+          "type": "http-request",
+          "name": "Internal check accepted friends",
+          "seq": 61,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/internal/players/{{playerId}}/friends/{{friendId}}",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.friends",
+                "value": "eq true",
                 "enabled": true
               }
             ],

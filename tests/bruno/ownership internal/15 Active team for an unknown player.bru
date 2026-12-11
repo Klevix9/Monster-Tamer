@@ -1,0 +1,16 @@
+meta {
+  name: Active team for an unknown player
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/internal/players/00000000-0000-4000-8000-000000000000/active-team
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.error: eq team_not_found
+}

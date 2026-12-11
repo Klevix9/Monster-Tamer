@@ -1,0 +1,20 @@
+meta {
+  name: US-26 Declining again is refused
+  type: http
+  seq: 55
+}
+
+post {
+  url: {{baseUrl}}/me/friends/{{playerId}}/decline
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{friendToken}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.error: eq no_friend_request
+}

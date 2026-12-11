@@ -1,0 +1,20 @@
+meta {
+  name: US-26 Decline with a malformed id
+  type: http
+  seq: 56
+}
+
+post {
+  url: {{baseUrl}}/me/friends/not-a-uuid/decline
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{friendToken}}
+}
+
+assert {
+  res.status: eq 400
+  res.body.error: eq invalid_request
+}

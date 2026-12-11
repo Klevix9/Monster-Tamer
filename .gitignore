@@ -12,6 +12,10 @@ __pycache__/
 venv/
 .DS_Store
 
+# Local delivery checks, isolated certificates and build previews.
+/tmp/
+/.venv-delivery/
+
 # Locust output
 tests/locust/results/
 locust-results*

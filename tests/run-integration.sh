@@ -4,8 +4,10 @@
 #   docker compose up --build -d --wait        (start the backend first)
 #   bash tests/run-integration.sh
 #
-# The `integration` folder plays the whole game with real logins. The `monsters` and `ownership`
-# folders are run too, with test tokens. Needs node/npx and python3 with PyJWT + cryptography.
+# The `integration` folder plays the whole game with real logins. The public `monsters`
+# folder runs too. Ownership's component fixtures call /internal and must not run through
+# the gateway; collection, team and reward behavior is covered by the integration folder.
+# Needs node/npx and python3 with PyJWT + cryptography.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -17,6 +19,4 @@ vars=(--env-var "playerId=$player"
 
 cd tests/bruno
 $BRU run integration --env integration --cacert ../../certs/out/ca.crt
-for folder in monsters ownership; do
-  $BRU run "$folder" --env integration --cacert ../../certs/out/ca.crt "${vars[@]}"
-done
+$BRU run monsters --env integration --cacert ../../certs/out/ca.crt "${vars[@]}"

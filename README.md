@@ -157,7 +157,7 @@ docker compose up --build --detach --wait
 bash tests/run-integration.sh
 ```
 
-The `integration` folder registers real players and plays the full loop: starter choice, team, encounter, resolve, reward in the collection, history, another player getting 403, internal paths blocked, logout. No tokens need to be prepared.
+The integration runner executes the `integration` and public `monsters` folders. Ownership component fixtures call internal reward routes and must stay component-only. The `integration` folder registers real players and plays the full loop: starter choice, team, encounter, resolve, reward in the collection, history, another player getting 403, internal paths blocked, logout. No tokens need to be prepared.
 
 Exports: [docs/bruno/monster-tamer.bruno.json](docs/bruno/monster-tamer.bruno.json) (whole collection in Bruno's JSON format, made with `tools/export_bruno.js`). The folder `tests/bruno` is the source of truth.
 
@@ -175,6 +175,16 @@ locust -f tests/locust/locustfile.py --headless -u 20 -r 5 -t 60s --host https:/
 
 On Windows with Docker Desktop use `--host https://127.0.0.1:8443`: Python tries `localhost` as IPv6 (`::1`) first, which hangs about 21 s per new connection there before falling back to IPv4. The gateway certificate is valid for `127.0.0.1` too.
 
+### Backend recovery verification
+
+Current backend-only validation and scope are recorded in [docs/backend-validation.md](docs/backend-validation.md).
+The recovery test creates a synthetic player, stops Ownership/Historian and restarts Encounter, then verifies one durable result, one reward and one history entry. Run it against a disposable project; stop any other stack using port 8443 first. Generate development certificates as in section 5 before starting new volumes. Do not regenerate credentials for existing database volumes.
+
+```bash
+docker compose -p mt-recovery-check up --build --detach --wait
+python tests/verify_recovery.py --compose docker-compose.yml --project mt-recovery-check --ca certs/out/ca.crt
+```
+
 ### Security analysis
 
 ```bash
@@ -187,7 +197,7 @@ trivy image --severity CRITICAL,HIGH --ignore-unfixed monster-tamers/account:loc
 docker scout quickview monster-tamers/account:local                                   # Docker Scout overview
 ```
 
-(`monsters` needs `--build-context seed=seed` in its `docker build`.)
+(`monsters` needs `--build-context seed=seed` in its `docker build`.) Before release image scans, use `docker compose build --pull --no-cache` to refresh cached OS security layers. The gateway uses `nginx/nginx-unprivileged:1.31.9-trixie`; its shared upstream zones refresh Docker DNS every five seconds so dependency address changes recover automatically. The frontend image remains unchanged and is outside this backend validation scope.
 
 ### CI (GitHub Actions)
 

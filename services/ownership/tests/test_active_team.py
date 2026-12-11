@@ -24,3 +24,9 @@ def test_the_active_team_is_returned_with_ivs(client, repo):
 def test_no_active_team_is_404(client):
     response = client.get(f"/internal/players/{uuid.uuid4()}/active-team")
     assert response.status_code == 404 and response.json()["error"] == "team_not_found"
+
+
+def test_active_team_rejects_malformed_player_id(client):
+    response = client.get("/internal/players/not-a-uuid/active-team")
+    assert response.status_code == 400
+    assert response.json()["error"] == "invalid_request"

@@ -1,0 +1,17 @@
+meta {
+  name: Get the active challenge team
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/internal/players/{{playerId}}/active-team
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.valid: eq true
+  res.body.members[0].owned_id: eq {{rewardOwnedId}}
+}

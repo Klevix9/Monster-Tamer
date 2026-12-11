@@ -141,8 +141,7 @@ paths:
         same run_id again with the same data returns 200 and stores nothing new.
         The same run_id with different data returns 409, so a result can never be
         changed after it is recorded.
-      security:
-        - serviceToken: []
+      security: []  # internal network only; no caller authentication
       requestBody:
         required: true
         content:
@@ -199,15 +198,6 @@ components:
         password:
           tokenUrl: /auth/token
           scopes: {}
-    serviceToken:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
-      description: |
-        Token for service-to-service calls. /internal paths are also unreachable
-        from outside because the gateway blocks them. Exact mechanism to be
-        decided in docs/security.md (service JWT or mutual TLS).
-
   parameters:
     RunId:
       name: run_id

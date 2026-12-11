@@ -40,6 +40,12 @@ DATABASES=(
 
 DAYS=365
 OUT="$(cd "$(dirname "$0")" && pwd)/out"
+for name in ca.crt ca.key jwt_private.pem jwt_public.pem "${SERVICES[@]/%/.crt}" "${SERVICES[@]/%/.key}" "${DATABASES[@]/%/_db_password}"; do
+  if [[ -d "$OUT/$name" ]]; then
+    echo "Expected a file, but found a directory: $OUT/$name. Move that directory aside before generating certificates." >&2
+    exit 1
+  fi
+done
 mkdir -p "$OUT"
 cd "$OUT"
 

@@ -1,7 +1,9 @@
-FROM nginxinc/nginx-unprivileged:1.31.7-alpine3.24
+FROM nginx/nginx-unprivileged:1.31.9-trixie
 
 USER root
-RUN apk upgrade --no-cache
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
 USER 101
 
 COPY gateway.conf /etc/nginx/conf.d/default.conf

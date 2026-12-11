@@ -1,0 +1,21 @@
+meta {
+  name: US-26 Decline the request
+  type: http
+  seq: 54
+}
+
+post {
+  url: {{baseUrl}}/me/friends/{{playerId}}/decline
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{friendToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.incoming.length: eq 0
+  res.body.friends.length: eq 0
+}

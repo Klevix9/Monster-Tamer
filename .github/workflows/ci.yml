@@ -186,7 +186,10 @@ jobs:
 
           # the other services answer for real (no more 501)
           first=$($CURL -H "$AUTH" https://localhost:8443/collection)
-          echo "$first" | jq -e '[.[].monster_id] == ["mon-001","mon-002","mon-003"]'
+          echo "$first" | jq -e '. == []'
+          $CURL -H "$AUTH" -H "Content-Type: application/json" -d '{"monster_id":"mon-001"}' \
+            https://localhost:8443/collection/starter | jq -e '.monster_id == "mon-001" and .ivs == {hp:7,attack:7,defence:7}'
+          $CURL -H "$AUTH" https://localhost:8443/collection | jq -e 'length == 1 and .[0].monster_id == "mon-001"'
           test "$(status https://localhost:8443/encounters)" = "401"
           $CURL -H "$AUTH" https://localhost:8443/encounters | jq -e 'length >= 5'
           $CURL -H "$AUTH" https://localhost:8443/history | jq -e '. == []'

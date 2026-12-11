@@ -1,0 +1,16 @@
+meta {
+  name: Internal check accepted friends
+  type: http
+  seq: 61
+}
+
+get {
+  url: {{baseUrl}}/internal/players/{{playerId}}/friends/{{friendId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.friends: eq true
+}

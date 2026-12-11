@@ -1,0 +1,16 @@
+meta {
+  name: Active team with a malformed player
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/internal/players/not-a-uuid/active-team
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 400
+  res.body.error: eq invalid_request
+}

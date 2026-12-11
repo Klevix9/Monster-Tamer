@@ -132,8 +132,7 @@ paths:
     get:
       tags: [internal]
       summary: Get several monsters with stats in one call (Encounter, Ownership)
-      security:
-        - serviceToken: []
+      security: []  # internal network only; no caller authentication
       parameters:
         - name: ids
           in: query
@@ -176,8 +175,7 @@ paths:
     get:
       tags: [internal]
       summary: Get the starter monsters a new player receives (Ownership)
-      security:
-        - serviceToken: []
+      security: []  # internal network only; no caller authentication
       responses:
         '200':
           description: The monsters marked is_starter in the seed (the game rules decide how many a player gets)
@@ -212,15 +210,6 @@ components:
         password:
           tokenUrl: /auth/token
           scopes: {}
-    serviceToken:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
-      description: |
-        Token for service-to-service calls. /internal paths are also unreachable
-        from outside because the gateway blocks them. Exact mechanism to be
-        decided in docs/security.md (service JWT or mutual TLS).
-
   parameters:
     MonsterId:
       name: monster_id

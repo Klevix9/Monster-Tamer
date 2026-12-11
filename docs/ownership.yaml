@@ -408,8 +408,7 @@ paths:
         Any later call returns 200. Both return the player's starter monsters: none until
         the player chooses one (POST /collection/starter), then the chosen one.
         Account doesn't have to call this, GET /collection registers the player anyway.
-      security:
-        - serviceToken: []
+      security: []  # internal network only; no caller authentication
       responses:
         '200':
           description: Starters were already granted before, nothing new added
@@ -442,8 +441,7 @@ paths:
       description: |
         Encounter calls this when a run starts and keeps the answer as the team
         snapshot for that run. Returns 403 if the team belongs to someone else.
-      security:
-        - serviceToken: []
+      security: []  # internal network only; no caller authentication
       responses:
         '200':
           description: The team, with whether it currently satisfies the rules
@@ -479,9 +477,8 @@ paths:
         Encounter works out the IVs and gender from its seed (docs/EncounterRules.md).
         A new player is registered first (with no starter).
         A collection of 50 monsters is full: the answer is 409 collection_full and nothing is added.
-        Only Encounter can call this. Players can never trigger it directly.
-      security:
-        - serviceToken: []
+        Encounter calls this. The gateway blocks players; any caller on the backend network can reach it.
+      security: []  # internal network only; no caller authentication
       requestBody:
         required: true
         content:
@@ -528,6 +525,25 @@ paths:
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
+  /internal/players/{player_id}/active-team:
+    get:
+      tags: [internal]
+      summary: Get the active team with IVs for a friend challenge (US-27)
+      description: Server TLS only; caller identity is not authenticated. The gateway blocks this path.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/PlayerId'
+      responses:
+        '200':
+          description: Active team and its validation result
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TeamCheck'}
+        '400':
+          $ref: '#/components/responses/MalformedRequest'
+        '404':
+          $ref: '#/components/responses/TeamNotFound'
+
   /health:
     get:
       tags: [internal]
@@ -551,15 +567,6 @@ components:
         password:
           tokenUrl: /auth/token
           scopes: {}
-    serviceToken:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
-      description: |
-        Token for service-to-service calls. /internal paths are also unreachable
-        from outside because the gateway blocks them. Exact mechanism to be
-        decided in docs/security.md (service JWT or mutual TLS).
-
   parameters:
     TeamId:
       name: team_id

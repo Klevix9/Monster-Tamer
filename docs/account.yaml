@@ -483,6 +483,31 @@ paths:
                 error: not_friends
                 message: You are not friends with this player.
 
+  /internal/players/{player_id}/friends/{other_id}:
+    get:
+      tags: [internal]
+      summary: Check accepted friendship for Encounter (US-27)
+      description: Server TLS only; caller identity is not authenticated. The gateway blocks this path.
+      security: []
+      parameters:
+        - {name: player_id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: other_id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Whether the two players are accepted friends (false also for unknown players)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [friends]
+                properties:
+                  friends: {type: boolean}
+        '400':
+          description: Malformed player id
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+
   /health:
     get:
       tags: [internal]

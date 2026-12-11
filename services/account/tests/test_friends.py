@@ -92,3 +92,9 @@ def test_unknown_players_bad_bodies_and_no_login(client):
     assert client.post("/me/friends", json={"username": "misty", "x": 1}, headers=ash).status_code == 400
     assert client.post("/me/friends/not-a-uuid/accept", headers=ash).status_code == 400
     assert client.get("/me/friends").status_code == 401
+
+
+def test_internal_friend_check_rejects_malformed_ids(client):
+    response = client.get("/internal/players/not-a-uuid/friends/not-a-uuid")
+    assert response.status_code == 400
+    assert response.json()["error"] == "invalid_request"

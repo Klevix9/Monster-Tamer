@@ -1,0 +1,16 @@
+meta {
+  name: Internal check after decline
+  type: http
+  seq: 57
+}
+
+get {
+  url: {{baseUrl}}/internal/players/{{playerId}}/friends/{{friendId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.friends: eq false
+}
