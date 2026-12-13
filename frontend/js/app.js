@@ -156,7 +156,11 @@ async function goToLogin() {
   await screens.login.show();
   showTrail();
 }
-document.querySelectorAll("button.back-btn").forEach((b) => b.addEventListener("click", guarded(() => back())));
+document.querySelectorAll("button.back-btn").forEach((b) => {
+  b.addEventListener("click", guarded(() => back()))
+  b.barrow = el("div", {cls: "barrow"});
+  b.prepend(b.barrow);}
+);
 
 // Login and registration
 const usernameInput = document.querySelector("#usrname-ipt");
@@ -305,7 +309,7 @@ screens.teams.onShow = async () => {
   const teams = await api.getTeams();
   const list = document.querySelector("#team-list");
   if (!teams.length) {
-    list.replaceChildren(el("p", { text: "No teams yet. Make one to start an encounter." }));
+    list.replaceChildren(el("p", { cls: "nothing-yet", text: "No teams yet. Make one to start an encounter." }));
     return;
   }
   list.replaceChildren(...teams.map((team) => {
@@ -602,7 +606,7 @@ screens.history.onShow = async () => {
   await loadNames();
   const entries = await api.getHistory();
   const list = document.querySelector("#history-list");
-  if (!entries.length) { list.replaceChildren(el("p", { text: "Nothing yet. Go and fight an encounter!" })); return; }
+  if (!entries.length) { list.replaceChildren(el("p", { cls: "nothing-yet", text: "Nothing yet. Go and fight an encounter!" })); return; }
   list.replaceChildren(...entries.map((e) => {
     const row = el("div", { cls: "row" },
       el("span", {}, el("b", { text: e.encounter_name }), " ", el("span", { cls: ["tag", e.status === "success" ? "win" : "lose"], text: e.status }),
@@ -665,7 +669,7 @@ screens.friends.onShow = async () => {
       friendButton("Cancel", () => api.removeFriend(f.player_id)))));
 
   const list = document.querySelector("#friend-list");
-  if (!friends.friends.length) list.replaceChildren(el("p", { text: "No friends yet. Add one by username." }));
+  if (!friends.friends.length) list.replaceChildren(el("p", { cls: "nothing-yet", text: "No friends yet. Add one by username." }));
   else list.replaceChildren(...friends.friends.map((f) => {
     const fightBtn = el("button", { text: "Challenge" });
     fightBtn.addEventListener("click", guarded(async () => {
@@ -682,7 +686,7 @@ screens.friends.onShow = async () => {
       el("span", { cls: ["tag", c.result === "won" ? "win" : c.result === "lost" ? "lose" : "draw"], text: c.result }), " ",
       challengeText(c), el("br"),
       el("small", { text: `${c.challenger_team.map((m) => nameOf(m.monster_id)).join(", ")} vs ${c.opponent_team.map((m) => nameOf(m.monster_id)).join(", ")} · ${new Date(c.created_at).toLocaleString()}` }))))
-    : [el("p", { text: "No challenges yet." })]));
+    : [el("p", { cls: "nothing-yet", text: "No challenges yet." })]));
 };
 
 document.querySelector("#friend-form").addEventListener("submit", (event) => {
