@@ -25,8 +25,7 @@ running it; where something could not be run, it says so.
 ## 2. State of the repository
 
 Branch `claude/gracious-thompson-d4xs4j` holds all of the work below. It was built on top of the teammates' stacked
-branches (`issue-36-starters-collection` ... `issue-40-bruno`, PRs #54-#58), so it contains them. `main` still has
-the older state (only monsters real). Merging is pending (see AGENTS.md, open items).
+branches (`issue-36-starters-collection` ... `issue-40-bruno`, PRs #54-#58), so it contains them. All the work below is merged into main.
 
 Who did what (from the git history): Klevi - architecture, OpenAPI, game rules, account (first registration),
 CI/Docker base; Laiba - monsters DB, ownership (starters, teams, rewards), JWT checking, Bruno for monsters/ownership,
