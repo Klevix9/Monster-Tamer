@@ -13,7 +13,7 @@
 <h2>1. Group and members</h2>
 <table><thead><tr><th>Member</th><th>Email</th><th>Main area of responsibility</th></tr></thead><tbody>
 <tr><td>Klevi Xhani</td><td>k.xhani1@studenti.unipi.it</td><td>Backend functionality and shared infrastructure</td></tr>
-<tr><td>Laiba Tanveer</td><td>l.tanveer@studenti.unipi.it</td><td>In-game content, report and miscellaneous project work</td></tr>
+<tr><td>Laiba Tanveer</td><td>l.tanveer@studenti.unipi.it</td><td> Backend: Monsters and Ownership services, token checks and their tests, other in-game content and report draft</td></tr>
 <tr><td>Giacomo Fagiuoli</td><td>g.fagiuoli@studenti.unipi.it</td><td>Frontend screens, navigation and API presentation</td></tr>
 </tbody></table><p>These are the members’ main areas, rather than exclusive authorship of individual files. Every member is responsible for understanding the whole project.</p>
 <h2>2. Monsters overview</h2>
@@ -181,10 +181,11 @@ luck ∈ [0.85, 1.15]</pre>
 <section class="sheet">
 <div id="section-12">
 <h2>12. Use of generative AI</h2>
-<p><b>Tool:</b> Claude (Anthropic), mostly through Claude Code, its coding agent.</p>
+<p><b>Tool:</b> Claude (Anthropic), mostly through Claude Code, its coding agent & ChatGPT.</p>
 <p><b>How we used it:</b></p>
 <ul>
 <li><b>As a supervisor.</b> At the start it gave us an idea of where to begin: it read the backlog and the course checklist and proposed an order of work and how to split the services. During the project it checked our merges: before a pull request went into main it ran the unit tests, Bruno and Ruff, compared the branch with main and the other open pull requests, and told us what was broken or would conflict.</li>
+<li><b>Writing and explaining code.</b> We used Claude and ChatGPT in chat to explain code, errors and to help write parts of the code, which we then read, changed where needed and tested.</li>
 <li><b>Monster creation.</b> It helped design the monsters: their names, elements and balanced stats, and the monster art.</li>
 </ul>
 <p><b>Advantages:</b> fast and consistent code across five services (the same error format, token check and database access); tests written together with the code; it could run the services and a real browser to check its own work.</p>
