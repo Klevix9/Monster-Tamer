@@ -4,3 +4,6 @@ prompt = no
 
 [subject]
 # The generator supplies the subject with -subj.
+
+# This placeholder is always replaced by -subj. It is needed because the openssl that comes with macOS (LibreSSL) refuses an empty section.
+CN = placeholder
