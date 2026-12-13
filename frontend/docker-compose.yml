@@ -1,7 +1,0 @@
-services:
-  monster-tamers-frontend:
-    build: .
-    ports:
-      - 5173:5173
-    volumes:
-      - ./style.css:/usr/share/nginx/html/style.css:ro
