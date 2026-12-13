@@ -599,7 +599,9 @@ async function resumeBattle() {
   sessionStorage.removeItem(RUN_KEY);
   return false;
 }
-document.querySelector("button.back-and-reload").addEventListener("click", guarded(() => back(true)));
+let brb = document.querySelector("button.back-and-reload");
+brb.addEventListener("click", guarded(() => back(true)));
+brb.prepend(el("div", {cls: "barrow"}));
 
 // History
 screens.history.onShow = async () => {

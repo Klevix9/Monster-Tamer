@@ -114,6 +114,7 @@ div.big-btns > button  {
 }
 
 button:hover, select:hover {
+    cursor: pointer;
     background-color: #585858;
 }
 
@@ -132,7 +133,7 @@ button:hover, select:hover {
 }
 
 button:has(> .barrow):hover {
-    cursor:pointer;
+    cursor: pointer;
     padding-right: 30px;
     transition-duration: 0.25s;
 }
