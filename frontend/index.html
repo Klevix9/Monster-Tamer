@@ -46,28 +46,30 @@
                         <div id="starter-options" class="choices"></div>
                     </div>
                 </div>
-                <div>
+                <div class="big-btns">
                     <button id="coll-btn">Collection</button>
                     <button id="team-btn">Teams</button>
                 </div>
-                <div>
+                <div class="big-btns">
                     <button id="enc-btn">Encounters</button>
                     <button id="hist-btn">History</button>
                 </div>
-                <div>
+                <div class="big-btns">
                     <button id="friends-btn">Friends</button>
                 </div>
-                <button id="logout-btn">Log out</button>
+                <div class="big-btns">
+                    <button id="logout-btn">Log out</button>
+                </div>
             </section>
 
             <section id="collection">
-                <button class="back-btn">&lt;- back</button>
+                <button class="back-btn">Back</button>
                 <h2>My monsters</h2>
                 <div id="coll-grid" class="grid"></div>
             </section>
 
             <section id="monster-details">
-                <button class="back-btn">&lt;- back</button>
+                <button class="back-btn">Back</button>
                 <div class="img-container"></div>
                 <h2 class="name-container"></h2>
                 <form id="nickname-form" class="nickname-form">
@@ -80,15 +82,15 @@
             </section>
 
             <section id="teams">
-                <button class="back-btn">&lt;- back</button>
+                <button class="back-btn">Back</button>
                 <h2>My teams</h2>
                 <button id="new-team-btn">New team</button>
                 <div id="team-list" class="list"></div>
             </section>
 
             <section id="team-editor">
+                <button class="back-btn">Back</button>
                 <div>
-                    <button class="back-btn">&lt;- back</button>
                     <button id="save-team-btn">Save</button>
                     <button id="activate-team-btn">Make active</button>
                     <button id="delete-team-btn">Delete</button>
@@ -100,7 +102,7 @@
             </section>
 
             <section id="encounters">
-                <button class="back-btn">&lt;- back</button>
+                <button class="back-btn">Back</button>
                 <h2>Encounters</h2>
                 <label for="encounter-team-selector">Send this team:</label>
                 <select id="encounter-team-selector"></select>
@@ -108,13 +110,13 @@
             </section>
 
             <section id="history">
-                <button class="back-btn">&lt;- back</button>
+                <button class="back-btn">Back</button>
                 <h2>History</h2>
                 <div id="history-list" class="list"></div>
             </section>
 
             <section id="friends">
-                <button class="back-btn">&lt;- back</button>
+                <button class="back-btn">Back</button>
                 <h2>Friends</h2>
                 <form id="friend-form" class="nickname-form">
                     <label for="friend-ipt">Add a friend by username:</label>
@@ -162,7 +164,7 @@
 
             <section id="encounter-resolution">
                 <div id="resolution-text"></div>
-                <button class="back-and-reload">&lt;- back</button>
+                <button class="back-and-reload">Back</button>
             </section>
         </div>
         <script type="module" src="js/app.js"></script>
