@@ -1,0 +1,53 @@
+screens:
+  login:
+    post:
+      - /auth/register
+      - /auth/token
+  main:
+    post:
+      - /auth/logout
+  collection:
+    get:
+      - /collection
+      - /monsters/{monster_id}
+      - /monsters/{monster_id}/image
+  monster_details:
+    get:
+      - /monsters/{monster_id} # Could be not done if coming from screens.collection for some of the monsters
+      - /monsters/{monster_id}/image
+  owned_monster_details: # For now this is just a logical separation from the monster_details screen.
+    get:
+      - /monsters/{monster_id} # Could be not done if coming from screens.collection for some of the monsters
+      - /monsters/{monster_id}/image
+  teams:
+    get:
+      - /teams
+      - /monsters/{monster_id}
+      - /monsters/{monster_id}/image
+  team_editor:
+    get:
+      - /collection
+      - /monsters/{monster_id} # Could maybe recycle screens.teams results instead for the monsters in the team
+      - /monsters/{monster_id}/image
+    post:
+      - /teams
+    put:
+      - /teams/{team_id}
+  history:
+    get:
+      - /history
+      - /monsters/{monster_id}
+      - /monsters/{monster_id}/image
+  encounters:
+    get:
+      - /encounters
+      - /teams
+      - /monsters/{monster_id}
+      - /monsters/{monster_id}/image
+  encounter_resolution:
+    post:
+      - /encounters/{encounter_id}/runs
+      - /runs/{run_id}/resolve
+  bestiary:
+    get:
+      - /monsters
